@@ -28,6 +28,10 @@ Faz 1 notları:
 
 ## Aşama 2 — Genel web sitesi ve başvurular ⏳
 
+Hazırlık: ✅ `docs/DESIGN_SYSTEM.md` (Retro Pixel Art + Modern Gaming UI, 2026 paleti, maskot kuralları, etkinlik teması genişleme planı). Ana sayfa ayrıntılı gereksinimleri bekleniyor.
+
+- Tasarım sistemini koda uygulama (tokenlar, piksel varyantlar, Pixelify Sans) ve `EventTheme` genişlemesi + `EventSection` tablosu
+
 - Ana sayfa (aktif etkinlik seçimi, geri sayım, SSS, ekip), etkinlik listesi/arşiv, etkinlik detay
 - Etkinlik teması (EventTheme → CSS değişkenleri), logo/kapak yükleme → **dosya depolama altyapısı** (local + S3 adaptörü, `StoredFile` tablosu)
 - **E-posta outbox + worker** (`BackgroundJob`, `EmailLog`)

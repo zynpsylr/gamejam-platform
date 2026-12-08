@@ -145,7 +145,7 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 
 - Next.js 16 Cache Components açık: oturum okuyan her bileşen `<Suspense>` içindedir. Kişisel veriler `use cache` ile **önbelleğe alınmaz**.
 - `proxy.ts` yalnızca oturum cookie'si yoksa `/login`'e yönlendiren iyimser bir kontroldür; asıl yetki kontrolü sunucu tarafında yapılır.
-- Tema: `next-themes` ile açık/koyu/sistem. Renkler CSS değişkenleri (`globals.css`). Etkinliğe özel renkler `EventTheme`'den CSS değişkeni olarak enjekte edilecek (Faz 2).
+- Tema: `next-themes` ile açık/koyu/sistem. Renkler CSS değişkenleri (`globals.css`). Etkinliğe özel renkler `EventTheme`'den CSS değişkeni olarak enjekte edilecek (Faz 2). Görsel kimlik, palet ve `EventTheme` genişleme planı: `docs/DESIGN_SYSTEM.md`.
 - Biçimlendirme: `src/utils/format.ts` — `tr-TR` yereli ve `Europe/Istanbul` saat dilimi. `datetime-local` girdileri Türkiye saati olarak yorumlanıp UTC'ye çevrilir.
 
 ## 7. Hata yönetimi
