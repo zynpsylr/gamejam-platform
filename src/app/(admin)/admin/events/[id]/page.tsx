@@ -1,0 +1,154 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  EventDatesForm,
+  EventFaqManager,
+  EventGeneralForm,
+  EventSettingsForm,
+  EventStatusPanel,
+  EventTeamManager,
+  EventThemeForm,
+} from "@/components/forms/event-forms";
+import { PageHeader } from "@/components/shared/page-header";
+import { PhaseBadge, PublishStatusBadge } from "@/components/shared/status-badge";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EVENT_STAFF_ROLES, ORGANIZER_ASSIGNABLE_ROLES } from "@/config/roles";
+import { isSystemAdmin, requireActor } from "@/lib/authorization";
+import { or404, uuidParamOr404 } from "@/lib/route";
+import { getManageableEvent, listRecentEventAudit } from "@/modules/events/queries";
+import { toLocalDateTimeInput } from "@/utils/datetime";
+
+export const metadata: Metadata = { title: "Etkinlik yönetimi" };
+
+export default async function EventDetailPage({ params }: PageProps<"/admin/events/[id]">) {
+  const actor = await requireActor();
+  const id = uuidParamOr404((await params).id);
+  const event = await or404(getManageableEvent(actor, id));
+  const audit = await listRecentEventAudit(actor, id);
+  const admin = isSystemAdmin(actor);
+  const readOnly = event.publishStatus === "ARCHIVED";
+
+  return (
+    <>
+      <PageHeader
+        title={event.name}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <span>{event.year}</span>
+            <PublishStatusBadge status={event.publishStatus} />
+            <PhaseBadge phase={event.phase} />
+            {event.copiedFrom ? (
+              <span className="text-xs">
+                Ayarlar{" "}
+                <Link href={`/admin/events/${event.copiedFrom.id}`} className="underline">
+                  {event.copiedFrom.name} ({event.copiedFrom.year})
+                </Link>{" "}
+                etkinliğinden kopyalandı
+              </span>
+            ) : null}
+          </span>
+        }
+        actions={
+          admin ? (
+            <Button asChild variant="outline">
+              <Link href={`/admin/events/new?copyFrom=${event.id}`}>Ayarları kopyalayarak yeni etkinlik</Link>
+            </Button>
+          ) : null
+        }
+      />
+      {readOnly ? (
+        <Alert tone="warning" className="mb-4">
+          Bu etkinlik arşivlenmiş. Geçmiş kayıtları korumak için düzenleme kapalı.
+        </Alert>
+      ) : null}
+      <Tabs defaultValue="status">
+        <TabsList>
+          <TabsTrigger value="status">Durum</TabsTrigger>
+          <TabsTrigger value="general">Genel bilgiler</TabsTrigger>
+          <TabsTrigger value="dates">Tarihler</TabsTrigger>
+          <TabsTrigger value="settings">Kontenjan ve iletişim</TabsTrigger>
+          <TabsTrigger value="theme">Görsel tema</TabsTrigger>
+          <TabsTrigger value="faq">SSS</TabsTrigger>
+          <TabsTrigger value="team">Ekip</TabsTrigger>
+        </TabsList>
+        <TabsContent value="status">
+          <EventStatusPanel
+            eventId={event.id}
+            publishStatus={event.publishStatus}
+            phase={event.phase}
+            isSystemAdmin={admin}
+            audit={audit.map((a) => ({ id: a.id, action: a.action, actorName: a.actor?.name ?? "Sistem", createdAt: a.createdAt.toISOString() }))}
+          />
+        </TabsContent>
+        <TabsContent value="general">
+          <EventGeneralForm
+            eventId={event.id}
+            disabled={readOnly}
+            defaultValues={{
+              name: event.name,
+              year: event.year,
+              slug: event.slug,
+              summary: event.summary ?? "",
+              description: event.description ?? "",
+              location: event.location ?? "",
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="dates">
+          <EventDatesForm
+            eventId={event.id}
+            disabled={readOnly}
+            defaultValues={{
+              applicationOpensAt: toLocalDateTimeInput(event.applicationOpensAt),
+              applicationClosesAt: toLocalDateTimeInput(event.applicationClosesAt),
+              startsAt: toLocalDateTimeInput(event.startsAt),
+              endsAt: toLocalDateTimeInput(event.endsAt),
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="settings">
+          <EventSettingsForm
+            eventId={event.id}
+            disabled={readOnly}
+            defaultValues={{
+              programmerQuota: event.settings?.programmerQuota ?? 0,
+              designerQuota: event.settings?.designerQuota ?? 0,
+              contactEmail: event.settings?.contactEmail ?? "",
+              contactPhone: event.settings?.contactPhone ?? "",
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="theme">
+          <EventThemeForm
+            eventId={event.id}
+            disabled={readOnly}
+            defaultValues={{
+              primaryColor: event.theme?.primaryColor ?? "#7c3aed",
+              accentColor: event.theme?.accentColor ?? "#f59e0b",
+              logoUrl: event.theme?.logoUrl ?? "",
+              coverImageUrl: event.theme?.coverImageUrl ?? "",
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="faq">
+          <EventFaqManager
+            eventId={event.id}
+            disabled={readOnly}
+            faqs={event.faqs.map(({ id: faqId, question, answer, sortOrder }) => ({ id: faqId, question, answer, sortOrder }))}
+          />
+        </TabsContent>
+        <TabsContent value="team">
+          <EventTeamManager
+            eventId={event.id}
+            disabled={readOnly}
+            assignableRoles={admin ? [...EVENT_STAFF_ROLES] : [...ORGANIZER_ASSIGNABLE_ROLES]}
+            canRemoveOrganizers={admin}
+            members={event.memberships.map((m) => ({ id: m.id, role: m.role, name: m.user.name, email: m.user.email, isActive: m.user.isActive }))}
+          />
+        </TabsContent>
+      </Tabs>
+    </>
+  );
+}

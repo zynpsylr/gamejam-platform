@@ -1,0 +1,112 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Tasarım belirteçleri (shadcn/ui değişken düzeni).
+ * Mürekkep laciverti + elektrik moru + kartuş sarısı. Etkinliğe özel renkler
+ * Faz 2'de EventTheme'den --event-primary / --event-accent olarak gelecek.
+ */
+:root {
+  --radius: 0.5rem;
+  --background: #f6f6fb;
+  --foreground: #1c1a3a;
+  --card: #ffffff;
+  --card-foreground: #1c1a3a;
+  --popover: #ffffff;
+  --popover-foreground: #1c1a3a;
+  --primary: #5b3df5;
+  --primary-foreground: #ffffff;
+  --secondary: #ecebf6;
+  --secondary-foreground: #1c1a3a;
+  --muted: #ecebf6;
+  --muted-foreground: #5d5a7a;
+  --accent: #ffc83d;
+  --accent-foreground: #1c1a3a;
+  --destructive: #c8332b;
+  --destructive-foreground: #ffffff;
+  --success: #0f8a7e;
+  --warning: #b86e00;
+  --border: #dcdaea;
+  --input: #cfcce2;
+  --ring: #5b3df5;
+  --sidebar: #ffffff;
+}
+
+.dark {
+  --background: #13122a;
+  --foreground: #ecebf8;
+  --card: #1b1a36;
+  --card-foreground: #ecebf8;
+  --popover: #1b1a36;
+  --popover-foreground: #ecebf8;
+  --primary: #8f7bff;
+  --primary-foreground: #13122a;
+  --secondary: #26244a;
+  --secondary-foreground: #ecebf8;
+  --muted: #26244a;
+  --muted-foreground: #a6a3c4;
+  --accent: #ffcf57;
+  --accent-foreground: #13122a;
+  --destructive: #ff6b61;
+  --destructive-foreground: #13122a;
+  --success: #3fd1c1;
+  --warning: #ffb547;
+  --border: #302e58;
+  --input: #3a3866;
+  --ring: #8f7bff;
+  --sidebar: #17162f;
+}
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

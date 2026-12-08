@@ -1,0 +1,50 @@
+import { db } from "@/lib/db";
+import { loadActor, type Actor } from "@/lib/authorization";
+import type { Role } from "@/generated/prisma/enums";
+
+/** Tüm tabloları boşaltır (yalnızca test veritabanı; setup-env bunu garanti eder). */
+export async function resetDatabase() {
+  await db.$executeRawUnsafe(
+    `TRUNCATE TABLE "audit_logs", "event_memberships", "event_faqs", "event_themes", "event_settings", "events", "user_roles", "sessions", "accounts", "verifications", "rate_limits", "users" CASCADE`,
+  );
+}
+
+let counter = 0;
+
+export async function createTestUser(options: { globalRoles?: Role[]; name?: string; isActive?: boolean } = {}) {
+  counter += 1;
+  const user = await db.user.create({
+    data: {
+      name: options.name ?? `Test Kullanıcı ${counter}`,
+      email: `kullanici${counter}-${Date.now()}@kamp.test`,
+      isActive: options.isActive ?? true,
+      roles: options.globalRoles ? { create: options.globalRoles.map((role) => ({ role })) } : undefined,
+    },
+  });
+  return user;
+}
+
+export async function createActor(options: { globalRoles?: Role[]; name?: string } = {}): Promise<Actor> {
+  const user = await createTestUser(options);
+  const actor = await loadActor(user.id);
+  if (!actor) throw new Error("actor oluşturulamadı");
+  return actor;
+}
+
+export async function createTestEvent(overrides: Partial<Parameters<typeof db.event.create>[0]["data"]> = {}) {
+  counter += 1;
+  return db.event.create({
+    data: {
+      name: `Test Etkinliği ${counter}`,
+      year: 2027,
+      slug: `test-etkinligi-${counter}-${Date.now()}`,
+      settings: { create: {} },
+      theme: { create: {} },
+      ...overrides,
+    },
+  });
+}
+
+export async function addMembership(eventId: string, userId: string, role: Role) {
+  return db.eventMembership.create({ data: { eventId, userId, role } });
+}

@@ -1,0 +1,266 @@
+// Aşama 1 veritabanı şeması.
+// Kurallar: UUID anahtarlar, UTC (timestamptz) zamanlar, tablolar snake_case çoğul.
+// Değişiklikler yalnızca `prisma migrate dev` ile yapılır.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+/// Sistem rolleri. VISITOR bir veritabanı rolü değildir (oturumu olmayan kullanıcı).
+enum Role {
+  SYSTEM_ADMIN
+  ORGANIZER
+  INSTRUCTOR
+  ASSISTANT_INSTRUCTOR
+  JURY
+  PARTICIPANT
+  APPLICANT
+}
+
+enum EventPublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EventPhase {
+  PRE_APPLICATION
+  APPLICATION
+  CANDIDATE_REVIEW
+  PARTICIPATION_CONFIRMATION
+  TRAINING
+  TEAM_FORMATION
+  COMPETITION
+  JURY_EVALUATION
+  RESULTS
+  COMPLETED
+}
+
+// ---------------------------------------------------------------------------
+// Kullanıcılar ve kimlik doğrulama (Better Auth uyumlu)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  /// Pasif kullanıcı giriş yapamaz; kayıt silinmez.
+  isActive      Boolean   @default(true)
+  deactivatedAt DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions          Session[]
+  accounts          Account[]
+  roles             UserRole[]
+  eventMemberships  EventMembership[] @relation("MembershipUser")
+  assignedMembers   EventMembership[] @relation("MembershipAssignedBy")
+  createdEvents     Event[]           @relation("EventCreatedBy")
+  auditLogs         AuditLog[]
+
+  @@index([isActive])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String
+  providerId            String
+  userId                String    @db.Uuid
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+/// Better Auth rate limit sayaçları (birden fazla sunucu örneğinde tutarlı olması için DB'de).
+model RateLimit {
+  id          String @id @default(uuid()) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limits")
+}
+
+/// Global roller. Etkinliğe bağlı roller EventMembership'tedir.
+model UserRole {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, role])
+  @@map("user_roles")
+}
+
+// ---------------------------------------------------------------------------
+// Etkinlikler
+// ---------------------------------------------------------------------------
+
+model Event {
+  id                  String             @id @default(uuid()) @db.Uuid
+  slug                String             @unique
+  name                String
+  year                Int
+  summary             String?
+  description         String?
+  location            String?
+  publishStatus       EventPublishStatus @default(DRAFT)
+  phase               EventPhase         @default(PRE_APPLICATION)
+  /// Tarihler taslakta boş olabilir; yayınlamak için zorunludur. Tutarlılık CHECK kısıtlarıyla da korunur.
+  applicationOpensAt  DateTime?          @db.Timestamptz(3)
+  applicationClosesAt DateTime?          @db.Timestamptz(3)
+  startsAt            DateTime?          @db.Timestamptz(3)
+  endsAt              DateTime?          @db.Timestamptz(3)
+  publishedAt         DateTime?          @db.Timestamptz(3)
+  archivedAt          DateTime?          @db.Timestamptz(3)
+  copiedFromId        String?            @db.Uuid
+  copiedFrom          Event?             @relation("EventCopies", fields: [copiedFromId], references: [id], onDelete: SetNull)
+  copies              Event[]            @relation("EventCopies")
+  createdById         String?            @db.Uuid
+  createdBy           User?              @relation("EventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
+
+  settings    EventSettings?
+  theme       EventTheme?
+  faqs        EventFaq[]
+  memberships EventMembership[]
+  auditLogs   AuditLog[]
+
+  @@index([publishStatus, startsAt])
+  @@index([year])
+  @@map("events")
+}
+
+model EventSettings {
+  eventId         String   @id @db.Uuid
+  event           Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  programmerQuota Int      @default(0)
+  designerQuota   Int      @default(0)
+  contactEmail    String?
+  contactPhone    String?
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("event_settings")
+}
+
+model EventTheme {
+  eventId       String   @id @db.Uuid
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// #RRGGBB
+  primaryColor  String   @default("#7c3aed")
+  accentColor   String   @default("#f59e0b")
+  logoUrl       String?
+  coverImageUrl String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("event_themes")
+}
+
+model EventFaq {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @db.Uuid
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, sortOrder])
+  @@map("event_faqs")
+}
+
+/// Kullanıcının bir etkinlikteki rolü. Aynı kullanıcı aynı etkinlikte birden fazla role sahip olabilir.
+model EventMembership {
+  id           String   @id @default(uuid()) @db.Uuid
+  eventId      String   @db.Uuid
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId       String   @db.Uuid
+  user         User     @relation("MembershipUser", fields: [userId], references: [id], onDelete: Cascade)
+  role         Role
+  assignedById String?  @db.Uuid
+  assignedBy   User?    @relation("MembershipAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([eventId, userId, role])
+  @@index([userId])
+  @@index([eventId, role])
+  @@map("event_memberships")
+}
+
+// ---------------------------------------------------------------------------
+// Denetim kaydı
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  eventId    String?  @db.Uuid
+  event      Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([eventId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
