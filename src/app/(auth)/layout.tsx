@@ -1,13 +1,13 @@
-import { Brand } from "@/components/layout/brand";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-secondary/40 px-4 py-10">
+    <main className="grid min-h-dvh place-items-center bg-muted px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex justify-center">
-          <Brand />
+          <BrandLogo variant="compact" />
         </div>
-        <div className="rounded-lg border bg-card p-6 shadow-sm">{children}</div>
+        <div className="border-2 border-secondary bg-surface p-6 shadow-pixel">{children}</div>
       </div>
     </main>
   );

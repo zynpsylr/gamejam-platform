@@ -5,9 +5,10 @@
  *   npm run db:seed
  */
 import "dotenv/config";
+import { seedAcademicCatalog, seedApplicationForm } from "./application-defaults";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
-import { PrismaClient, type EventPhase, type EventPublishStatus, type Role } from "../src/generated/prisma/client";
+import { PrismaClient, type EventDisplayFont, type EventPhase, type EventPublishStatus, type Role } from "../src/generated/prisma/client";
 
 if (process.env.NODE_ENV === "production") {
   console.error("Seed üretim ortamında çalıştırılamaz.");
@@ -58,7 +59,16 @@ type SeedEvent = {
   publishStatus: EventPublishStatus;
   phase: EventPhase;
   dates: { applicationOpensAt: Date; applicationClosesAt: Date; startsAt: Date; endsAt: Date };
-  theme: { primaryColor: string; accentColor: string };
+  description?: string;
+  theme: {
+    primaryColor: string;
+    secondaryColor: string;
+    accentColor: string;
+    backgroundColor: string;
+    surfaceColor: string;
+    textColor: string;
+    displayFont?: EventDisplayFont;
+  };
   quotas: { programmerQuota: number; designerQuota: number };
 };
 
@@ -67,6 +77,7 @@ async function upsertEvent(e: SeedEvent, createdById: string) {
     name: e.name,
     year: e.year,
     summary: e.summary,
+    description: e.description ?? null,
     location: e.location,
     publishStatus: e.publishStatus,
     phase: e.phase,
@@ -81,22 +92,25 @@ async function upsertEvent(e: SeedEvent, createdById: string) {
     create: { eventId: event.id, ...e.quotas, contactEmail: "kamp@example.edu.tr" },
   });
   await db.eventTheme.upsert({ where: { eventId: event.id }, update: e.theme, create: { eventId: event.id, ...e.theme } });
-  if ((await db.eventFaq.count({ where: { eventId: event.id } })) === 0) {
-    await db.eventFaq.createMany({
-      data: [
-        { eventId: event.id, sortOrder: 1, question: "Kimler başvurabilir?", answer: "Üniversitenin tüm fakülte ve yüksekokullarında kayıtlı öğrenciler başvurabilir." },
-        { eventId: event.id, sortOrder: 2, question: "Daha önce oyun geliştirmiş olmam gerekiyor mu?", answer: "Hayır. Eğitimler temel seviyeden başlar." },
-      ],
-    });
-  }
+  // SSS: eksik olan sorular eklenir (aynı soru ikinci kez eklenmez; yönetim panelinde yapılan düzenlemeler korunur).
+  const faqs = [
+    { sortOrder: 1, question: "Kimler başvurabilir?", answer: "Üniversitenin tüm fakülte ve yüksekokullarında kayıtlı öğrenciler başvurabilir." },
+    { sortOrder: 2, question: "Daha önce oyun geliştirmiş olmam gerekiyor mu?", answer: "Hayır. Eğitimler temel seviyeden başlar." },
+    { sortOrder: 3, question: "Takımlar nasıl oluşuyor?", answer: "Eğitim kampının sonunda programcı ve tasarımcı katılımcılardan karma takımlar oluşturulur." },
+    { sortOrder: 4, question: "Başvuru sonuçları nasıl duyurulur?", answer: "Değerlendirme tamamlandığında sonuçlar başvuruda kullanılan e-posta adresine bildirilir." },
+  ];
+  const existing = new Set((await db.eventFaq.findMany({ where: { eventId: event.id }, select: { question: true } })).map((f) => f.question));
+  const missing = faqs.filter((f) => !existing.has(f.question));
+  if (missing.length) await db.eventFaq.createMany({ data: missing.map((f) => ({ eventId: event.id, ...f })) });
   return event;
 }
 
-async function member(eventId: string, userId: string, role: Role) {
+/** isPublic: sentetik kişinin ana sayfada gösterilmesine izin verildi mi (demo için). */
+async function member(eventId: string, userId: string, role: Role, isPublic = false) {
   await db.eventMembership.upsert({
     where: { eventId_userId_role: { eventId, userId, role } },
-    update: {},
-    create: { eventId, userId, role },
+    update: { isPublic },
+    create: { eventId, userId, role, isPublic },
   });
 }
 
@@ -119,7 +133,9 @@ async function main() {
       publishStatus: "PUBLISHED",
       phase: "APPLICATION",
       dates: { applicationOpensAt: at(-5), applicationClosesAt: at(20), startsAt: at(35), endsAt: at(49) },
-      theme: { primaryColor: "#5b3df5", accentColor: "#ffc83d" },
+      description:
+        "Kamp iki bölümden oluşur. Önce programcı ve tasarımcı katılımcılar oyun motoru, oyun tasarımı ve piksel sanat eğitimlerine katılır; ardından karma takımlar kurulur ve Game Jam'de sınırlı sürede oynanabilir bir oyun geliştirilir.\n\nDaha önce oyun geliştirmiş olmak gerekmez. Eğitimler temel seviyeden başlar ve takımlar eğitmenlerin desteğiyle çalışır.",
+      theme: { primaryColor: "#12DDE3", secondaryColor: "#0957B8", accentColor: "#A3F34B", backgroundColor: "#07152F", surfaceColor: "#0C2850", textColor: "#F4F8FF" },
       quotas: { programmerQuota: 30, designerQuota: 15 },
     },
     admin.id,
@@ -134,7 +150,7 @@ async function main() {
       publishStatus: "PUBLISHED",
       phase: "TRAINING",
       dates: { applicationOpensAt: at(-60), applicationClosesAt: at(-40), startsAt: at(-10), endsAt: at(15) },
-      theme: { primaryColor: "#0f8a7e", accentColor: "#ff7a45" },
+      theme: { primaryColor: "#8FD3FF", secondaryColor: "#3A4FC4", accentColor: "#FFB347", backgroundColor: "#0E1233", surfaceColor: "#1C2257", textColor: "#F2F4FF", displayFont: "TINY_5" },
       quotas: { programmerQuota: 20, designerQuota: 10 },
     },
     admin.id,
@@ -149,17 +165,21 @@ async function main() {
       publishStatus: "ARCHIVED",
       phase: "COMPLETED",
       dates: { applicationOpensAt: at(-400), applicationClosesAt: at(-380), startsAt: at(-360), endsAt: at(-340) },
-      theme: { primaryColor: "#c8332b", accentColor: "#1c1a3a" },
+      theme: { primaryColor: "#FF8A3D", secondaryColor: "#8A2D1F", accentColor: "#FFD23F", backgroundColor: "#1A0F1F", surfaceColor: "#33192E", textColor: "#FFF4E8", displayFont: "JERSEY_10" },
       quotas: { programmerQuota: 25, designerQuota: 10 },
     },
     admin.id,
   );
 
-  await member(open.id, organizerA.id, "ORGANIZER");
+  await member(open.id, organizerA.id, "ORGANIZER", true);
+  await seedAcademicCatalog(db);
+  await seedApplicationForm(db, open.id, true);
+  await seedApplicationForm(db, running.id);
+  await seedApplicationForm(db, archived.id);
   await member(running.id, organizerA.id, "ORGANIZER");
   await member(archived.id, organizerB.id, "ORGANIZER");
   await member(running.id, instructor.id, "INSTRUCTOR");
-  await member(open.id, instructor.id, "INSTRUCTOR");
+  await member(open.id, instructor.id, "INSTRUCTOR", true);
   await member(running.id, jury.id, "JURY");
 
   console.info("Seed tamamlandı: 5 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş).");

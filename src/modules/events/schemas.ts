@@ -2,6 +2,9 @@ import { z } from "zod";
 import { EVENT_STAFF_ROLES } from "@/config/roles";
 import { parseLocalDateTime } from "@/utils/datetime";
 import { validateEventDates, type EventDates } from "@/modules/events/lifecycle";
+import { EventDisplayFont } from "@/generated/prisma/enums";
+import { MIN_TEXT_CONTRAST } from "@/config/event-theme";
+import { HEX_COLOR, contrastRatio } from "@/utils/color";
 
 const optionalText = (max: number) =>
   z
@@ -69,7 +72,7 @@ export const eventSettingsSchema = z.object({
 });
 export type EventSettingsInput = z.input<typeof eventSettingsSchema>;
 
-const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "#RRGGBB biçiminde bir renk girin.");
+const hexColor = z.string().regex(HEX_COLOR, "#RRGGBB biçiminde bir renk girin.");
 const optionalHttpsUrl = z
   .string()
   .trim()
@@ -77,12 +80,33 @@ const optionalHttpsUrl = z
   .refine((value) => value === "" || /^https:\/\/[^\s]+$/.test(value), "https:// ile başlayan geçerli bir adres girin.")
   .transform((value) => (value === "" ? null : value));
 
-export const eventThemeSchema = z.object({
-  primaryColor: hexColor,
-  accentColor: hexColor,
-  logoUrl: optionalHttpsUrl,
-  coverImageUrl: optionalHttpsUrl,
-});
+export const eventThemeSchema = z
+  .object({
+    primaryColor: hexColor,
+    secondaryColor: hexColor,
+    accentColor: hexColor,
+    backgroundColor: hexColor,
+    surfaceColor: hexColor,
+    textColor: hexColor,
+    displayFont: z.enum(EventDisplayFont, { error: "Font seçin." }),
+    mascotImageUrl: optionalHttpsUrl,
+    logoUrl: optionalHttpsUrl,
+    coverImageUrl: optionalHttpsUrl,
+  })
+  .superRefine((value, ctx) => {
+    // Okunabilirlik: sahne metni hem zemin hem yüzey üzerinde en az 4.5:1 kontrast sağlamalı.
+    for (const field of ["backgroundColor", "surfaceColor"] as const) {
+      if (!HEX_COLOR.test(value.textColor) || !HEX_COLOR.test(value[field])) continue;
+      const ratio = contrastRatio(value.textColor, value[field]);
+      if (ratio < MIN_TEXT_CONTRAST) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `Metin rengiyle kontrast ${ratio.toFixed(1)}:1; en az ${MIN_TEXT_CONTRAST}:1 olmalı.`,
+        });
+      }
+    }
+  });
 export type EventThemeInput = z.input<typeof eventThemeSchema>;
 
 export const eventFaqSchema = z.object({
@@ -104,3 +128,5 @@ export const eventListFilterSchema = z.object({
   page: z.coerce.number().int().min(1).max(10_000).catch(1),
 });
 export type EventListFilter = z.infer<typeof eventListFilterSchema>;
+
+export const memberVisibilitySchema = z.object({ isPublic: z.boolean() });

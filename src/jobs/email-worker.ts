@@ -1,0 +1,17 @@
+import "dotenv/config";
+import { processEmailBatch } from "../modules/notifications/service";
+import { db } from "../lib/db";
+
+let stopped = false;
+process.on("SIGINT", () => { stopped = true; });
+process.on("SIGTERM", () => { stopped = true; });
+async function main() {
+console.info("[mail-worker] Kalıcı e-posta kuyruğu dinleniyor.");
+while (!stopped) {
+  try { await processEmailBatch(); } catch { console.error("[mail-worker] Kuyruk işlenemedi; yeniden denenecek."); }
+  if (process.argv.includes("--once")) break;
+  await new Promise(resolve => setTimeout(resolve, 2000));
+}
+await db.$disconnect();
+}
+void main().catch(() => { console.error("[mail-worker] Başlatılamadı."); process.exitCode = 1; });

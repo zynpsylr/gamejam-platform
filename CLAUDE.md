@@ -11,6 +11,7 @@ Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam yönetim platformu.
 - Ana gereksinimler: `docs/REQUIREMENTS.md` (tek doğruluk kaynağı)
 - Mimari ve kararlar: `docs/ARCHITECTURE.md`
 - Aşamalar ve durum: `docs/DEVELOPMENT_PLAN.md`
+- Görsel kimlik ve arayüz kuralları: `docs/DESIGN_SYSTEM.md` (her arayüz işinden önce okunur)
 
 ## Çalışma kuralları
 
@@ -22,6 +23,7 @@ Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam yönetim platformu.
 
 ## Kod kuralları
 
+- Arayüz: renk, tipografi, piksel dili, maskot ve etkinlik teması kuralları `docs/DESIGN_SYSTEM.md`'dedir. Bileşenlerde sabit hex yok, yalnızca tokenlar. Referans siteler yalnızca ilhamdır, kopyalanmaz.
 - Kod, model, değişken, dosya ve URL isimleri **İngilizce**; kullanıcı arayüzü metinleri **Türkçe**.
 - Katmanlar (`src/modules/<modül>/`):
   - `schemas.ts` — Zod şemaları (form + sunucu ortak)

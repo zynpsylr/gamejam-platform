@@ -16,7 +16,9 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:test:prepare": "node --env-file=.env.test ./node_modules/prisma/build/index.js migrate deploy",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "mail:worker": "node --conditions=react-server --import tsx src/jobs/email-worker.ts",
+    "db:catalog": "tsx prisma/seed-catalog.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",

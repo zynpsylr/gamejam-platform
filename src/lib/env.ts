@@ -10,6 +10,7 @@ const envSchema = z
     APP_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.string().min(1, "DATABASE_URL tanımlı değil"),
     APP_URL: z.url(),
+    STORAGE_DIR: z.string().min(1).default("storage"),
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET en az 32 karakter olmalı"),
     SMTP_HOST: z.preprocess(emptyToUndefined, z.string().optional()),
     SMTP_PORT: z.coerce.number().int().positive().default(587),

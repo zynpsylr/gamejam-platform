@@ -24,6 +24,20 @@ const newEvent = (name: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+const themeInput = (extra: Record<string, unknown> = {}) => ({
+  primaryColor: "#12DDE3",
+  secondaryColor: "#0957B8",
+  accentColor: "#A3F34B",
+  backgroundColor: "#07152F",
+  surfaceColor: "#0C2850",
+  textColor: "#F4F8FF",
+  displayFont: "PIXELIFY_SANS",
+  mascotImageUrl: "",
+  logoUrl: "",
+  coverImageUrl: "",
+  ...extra,
+});
+
 const datesInput = {
   applicationOpensAt: "2027-03-01T10:00",
   applicationClosesAt: "2027-03-20T23:59",
@@ -56,7 +70,7 @@ describe("etkinlik yönetimi", () => {
     const admin = await createActor({ globalRoles: ["SYSTEM_ADMIN"] });
     const source = await createEvent(admin, newEvent("Kamp 2026", { year: 2026 }));
     await db.eventSettings.update({ where: { eventId: source.id }, data: { programmerQuota: 30, designerQuota: 12 } });
-    await updateEventTheme(admin, source.id, { primaryColor: "#112233", accentColor: "#445566", logoUrl: "", coverImageUrl: "" });
+    await updateEventTheme(admin, source.id, themeInput({ primaryColor: "#112233", accentColor: "#445566", backgroundColor: "#10131a", displayFont: "JERSEY_10" }));
     await updateEventDates(admin, source.id, datesInput);
     await addFaq(admin, source.id, { question: "Kimler katılabilir?", answer: "Tüm öğrenciler.", sortOrder: 1 });
     const staff = await createTestUser();
@@ -67,13 +81,13 @@ describe("etkinlik yönetimi", () => {
     const loaded = await db.event.findUniqueOrThrow({ where: { id: copy.id }, include: { settings: true, theme: true, faqs: true, memberships: true } });
     expect(loaded.copiedFromId).toBe(source.id);
     expect(loaded.settings).toMatchObject({ programmerQuota: 30, designerQuota: 12 });
-    expect(loaded.theme).toMatchObject({ primaryColor: "#112233", accentColor: "#445566" });
+    expect(loaded.theme).toMatchObject({ primaryColor: "#112233", accentColor: "#445566", backgroundColor: "#10131a", displayFont: "JERSEY_10" });
     expect(loaded.faqs).toHaveLength(1);
     expect(loaded.memberships).toHaveLength(0);
     expect(loaded.startsAt).toBeNull();
 
     // Yeni etkinlikte tema değişikliği eski etkinliği etkilemez.
-    await updateEventTheme(admin, copy.id, { primaryColor: "#000000", accentColor: "#ffffff", logoUrl: "", coverImageUrl: "" });
+    await updateEventTheme(admin, copy.id, themeInput({ primaryColor: "#000000", accentColor: "#ffffff" }));
     expect((await db.eventTheme.findUniqueOrThrow({ where: { eventId: source.id } })).primaryColor).toBe("#112233");
   });
 

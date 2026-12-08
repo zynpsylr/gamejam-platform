@@ -14,6 +14,7 @@ import { PhaseBadge, PublishStatusBadge } from "@/components/shared/status-badge
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DEFAULT_EVENT_THEME } from "@/config/event-theme";
 import { EVENT_STAFF_ROLES, ORGANIZER_ASSIGNABLE_ROLES } from "@/config/roles";
 import { isSystemAdmin, requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
@@ -51,11 +52,15 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
           </span>
         }
         actions={
+          <div className="flex gap-3">
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/applications`}>Başvurular ve form ayarları</Link></Button>
+          {
           admin ? (
             <Button asChild variant="outline">
               <Link href={`/admin/events/new?copyFrom=${event.id}`}>Ayarları kopyalayarak yeni etkinlik</Link>
             </Button>
-          ) : null
+          ) : null}
+          </div>
         }
       />
       {readOnly ? (
@@ -125,8 +130,14 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
             eventId={event.id}
             disabled={readOnly}
             defaultValues={{
-              primaryColor: event.theme?.primaryColor ?? "#7c3aed",
-              accentColor: event.theme?.accentColor ?? "#f59e0b",
+              primaryColor: event.theme?.primaryColor ?? DEFAULT_EVENT_THEME.primaryColor,
+              secondaryColor: event.theme?.secondaryColor ?? DEFAULT_EVENT_THEME.secondaryColor,
+              accentColor: event.theme?.accentColor ?? DEFAULT_EVENT_THEME.accentColor,
+              backgroundColor: event.theme?.backgroundColor ?? DEFAULT_EVENT_THEME.backgroundColor,
+              surfaceColor: event.theme?.surfaceColor ?? DEFAULT_EVENT_THEME.surfaceColor,
+              textColor: event.theme?.textColor ?? DEFAULT_EVENT_THEME.textColor,
+              displayFont: event.theme?.displayFont ?? DEFAULT_EVENT_THEME.displayFont,
+              mascotImageUrl: event.theme?.mascotImageUrl ?? "",
               logoUrl: event.theme?.logoUrl ?? "",
               coverImageUrl: event.theme?.coverImageUrl ?? "",
             }}
@@ -145,7 +156,14 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
             disabled={readOnly}
             assignableRoles={admin ? [...EVENT_STAFF_ROLES] : [...ORGANIZER_ASSIGNABLE_ROLES]}
             canRemoveOrganizers={admin}
-            members={event.memberships.map((m) => ({ id: m.id, role: m.role, name: m.user.name, email: m.user.email, isActive: m.user.isActive }))}
+            members={event.memberships.map((m) => ({
+              id: m.id,
+              role: m.role,
+              name: m.user.name,
+              email: m.user.email,
+              isActive: m.user.isActive,
+              isPublic: m.isPublic,
+            }))}
           />
         </TabsContent>
       </Tabs>

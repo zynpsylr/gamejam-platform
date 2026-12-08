@@ -134,6 +134,12 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - **AuditLog:** kim, ne zaman, hangi etkinlikte, hangi kayıtta, hangi işlemi yaptı; önceki/sonraki değerler `metadata` (JSON) içinde. Kritik durum değişikliği ile aynı transaction içinde yazılır.
 - **Para alanları** (ileriki aşama) `Decimal(12,2)`.
 
+### Aşama 2.2 eklemeleri
+- `EventTheme` genişletildi (sahne renkleri, `displayFont` enum'u, `mascotImageUrl`); yeni renkler için CHECK kısıtı, maskot adresi için https kısıtı. Var olan satırlar 2026 paletini varsayılan olarak alır.
+- `EventMembership.isPublic` (varsayılan `false`): ekip üyesinin herkese açık sitede gösterilmesi. Değişiklik `event.member_visibility_changed` denetim kaydıyla yapılır.
+- Herkese açık okuma `modules/events/queries.ts` → `getHomePageData(now)`: yalnızca `PUBLISHED`/`ARCHIVED`, yalnızca herkese açık alanlar (`select` ile); öne çıkan etkinlik seçimi saf fonksiyonlarda (`modules/events/public.ts`).
+- Henüz olmayan modüllere bağlanma noktaları `config/features.ts` bayraklarıyla kapalı tutulur.
+
 ## 6. Arayüz yapısı
 
 | Route group | URL | Layout |
@@ -145,7 +151,7 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 
 - Next.js 16 Cache Components açık: oturum okuyan her bileşen `<Suspense>` içindedir. Kişisel veriler `use cache` ile **önbelleğe alınmaz**.
 - `proxy.ts` yalnızca oturum cookie'si yoksa `/login`'e yönlendiren iyimser bir kontroldür; asıl yetki kontrolü sunucu tarafında yapılır.
-- Tema: `next-themes` ile açık/koyu/sistem. Renkler CSS değişkenleri (`globals.css`). Etkinliğe özel renkler `EventTheme`'den CSS değişkeni olarak enjekte edilecek (Faz 2).
+- Tema: `next-themes` ile açık/koyu/sistem. Renkler CSS değişkenleri (`globals.css`). Etkinliğe özel renkler `EventTheme`'den CSS değişkeni olarak enjekte edilecek (Faz 2). Görsel kimlik, palet ve `EventTheme` genişleme planı: `docs/DESIGN_SYSTEM.md`.
 - Biçimlendirme: `src/utils/format.ts` — `tr-TR` yereli ve `Europe/Istanbul` saat dilimi. `datetime-local` girdileri Türkiye saati olarak yorumlanıp UTC'ye çevrilir.
 
 ## 7. Hata yönetimi
@@ -172,3 +178,15 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 | Üretim | ayrı sunucu | ortam değişkenleri |
 
 `APP_ENV` dağıtım ortamını belirtir (`NODE_ENV`, `next build` sırasında her zaman `production` olduğu için ayrı tutulur). `APP_ENV=production` iken SMTP ve `https` `APP_URL` zorunludur; Secure cookie `APP_URL` https ise açılır.
+
+
+## Başvuru altyapısı — 8 Aralık 2026
+
+- `modules/applications`: paylaşılan Zod şemaları, sunucu sorguları, servislerde iş kuralları ve rol/etkinlik/kaynak kontrolü, ince server action katmanı. UI Prisma istemcisi kullanmaz. Aday erişimi, mevcut personel Better Auth oturumundan bağımsızdır.
+- `ApplicationAccess`: doğrulama bağlantısının SHA-256 özeti (30 dakika), tek kullanımdan sonra farklı rastgele oturumun özeti (24 saat). Cookie HttpOnly, SameSite=Lax, HTTPS'de Secure ve etkinlik yolu kapsamında; çıkış DB oturumunu da iptal eder. Başvuru e-postası cookie'deki doğrulanmış erişimden alınır, form girdisine güvenilmez.
+- `Application`: `unique(eventId,email)` ve `unique(eventId,studentNumber)`. Başvuru/güncelleme/inceleme/sonuç işlemleri etkinlik satırını kilitler. `version` eski ekranın yeni veriyi ezmesini engeller. Dosya değişimi veya öğrencilik bilgilerindeki değişim manuel öğrencilik kontrolünü tekrar beklemeye alır. E-posta sahipliği aktif öğrencilik kanıtı değildir; OBS entegrasyonu yapılmaz.
+- `Faculty` / `Department`: ortak, yönetilebilir ve pasifleştirilebilir katalog; bölümün fakülteye aidiyeti sunucuda kontrol edilir. Başlangıç kataloğu eksiksiz değildir, aday bölümünü yazabilir; organizatör transkript üzerinden kontrol eder. `ApplicationFormField` etkinlik bazında görünürlük, tür, seçenek, sıra ve zorunluluk tutar. Yanıt alınmış alan türü değiştirilemez. Pasif alan ve dosya geçmişi silinmez.
+- `StoredFile`: yalnızca başvuruya ait özel transkript sürümleri. Rastgele anahtar, SHA-256 checksum, MIME ve boyut DB'de; dosya `STORAGE_DIR` altında, `public` dışında. İlk dilim yerel kalıcı disk kullanır; birden çok sunucuda paylaşılan kalıcı disk gerekir. Dosya + DB yedeği beraber alınmalıdır. Yalnızca transaction başarısızlığında o isteğin yeni geçici dosyası temizlenir. Çökme sonrası yetim dosya temizleme/saklama politikası sonraki iştir. PDF kontrolleri tam parser veya antivirüs değildir; özel indirme `attachment`, `no-store`, `nosniff`, CSP sandbox ile yapılır.
+- `EmailOutbox`: ana işlemle aynı transaction içinde tekil iş anahtarıyla kayıt. Ayrı `src/jobs/email-worker.ts` işçisi `FOR UPDATE SKIP LOCKED` ile talep eder, 5 dakika sonra terk edilmiş kilidi devralabilir. Beş deneme ve gecikmeli yeniden deneme. SMTP sonucu ayrı tutulur; geliştirmede yalnızca günlüğe yazılan iş `SENT` olmaz. SMTP'nin kabulünden sonra süreç çökerse tekrar gönderim mümkündür (en az bir kez teslim yaklaşımı). İşçi ayrıca çalıştırılmalıdır, Next isteğine bağlı değildir.
+- Başvuru sonucu aday değerlendirme / katılım onayı aşamasında bireysel olarak yayınlanır. Kabulde manuel öğrencilik doğrulaması ve kategori kontenjanı kontrol edilir. Bu, oyunların jüri sonucundan ayrıdır. Ağırlıklı aday değerlendirme, otomatik sıralama, davet ve katılım onayı modülü sonraki dilimdedir.
+- `application_foundation` migration'ı eklemelidir; var olan kullanıcı/etkinlik verileri korunur. Tam demo seed mevcut geliştirme veritabanında yeniden çalıştırılmaz. `db:catalog` başlangıç kayıtlarını upsert ile ekler, mevcut ayarları ve pasifleştirmeleri korur. Yalnızca açık `--enable-open-events` bayrağı yayındaki APPLICATION etkinliklerinin başvuru ayarını açar ve değişimi denetim kaydına yazar.
