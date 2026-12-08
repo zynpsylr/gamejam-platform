@@ -14,7 +14,7 @@ const UNITS = [
  * Geri sayım: hedef sunucuda seçilir (modules/events/public.ts), kalan süre tarayıcıda her saniye hesaplanır.
  * İlk çizimde (sunucu HTML'i) rakamlar boş kalır; hidrasyon farkı oluşmaz. Süre dolunca sayaç sıfırda durur.
  */
-export function Countdown({ targetIso, label, targetText }: { targetIso: string; label: string; targetText: string }) {
+export function Countdown({ targetIso, fromIso, periodLabel, label, targetText }: { targetIso: string; fromIso: string | null; periodLabel: string; label: string; targetText: string }) {
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
@@ -25,6 +25,9 @@ export function Countdown({ targetIso, label, targetText }: { targetIso: string;
   }, []);
 
   const remaining = now === null ? null : splitRemaining(new Date(targetIso).getTime() - now);
+  const from = fromIso ? new Date(fromIso).getTime() : null;
+  const target = new Date(targetIso).getTime();
+  const progress = now !== null && from !== null && target > from ? Math.round(Math.min(1, Math.max(0, (now - from) / (target - from))) * 100) : null;
 
   return (
     <div className="camp-countdown flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
@@ -34,6 +37,7 @@ export function Countdown({ targetIso, label, targetText }: { targetIso: string;
           <time dateTime={targetIso}>{targetText}</time>
         </p>
         {remaining?.done ? <p className="mt-2 font-medium text-link">Süre doldu.</p> : null}
+        {progress !== null ? <div className="mt-3 max-w-sm"><p className="text-xs text-muted-foreground">{periodLabel} · %{progress} tamamlandı</p><progress className="mt-2 h-1 w-full accent-primary" value={progress} max={100} aria-label={`${periodLabel} ilerlemesi`} /></div> : null}
       </div>
       <ol className="grid grid-cols-4 gap-2 sm:gap-3" aria-label="Kalan süre">
         {UNITS.map((unit) => {

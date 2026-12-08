@@ -78,6 +78,8 @@ Son kapsam yönlendirmesi: masaüstü web sürümü yeterli; ek mobil geliştirm
 - Tarayıcıda masaüstü ve 390 × 844 mobil görünüm incelendi; mobil sahne kadrajı düzeltildi. E2E çalıştırması masaüstü ve mobil ekran görüntülerini `test-results/` içine üretir.
 - Teknik kapsam: başvuru formu hâlâ kapalı; oyun ve sponsor modülleri geliştirilmedi. Etkinlik listesi/detay rotaları ve resmi maskot varlığı sonraki işlerdir.
 
+Push sırasında bulunan uzak `887e220` commit'i merge ile korundu. Yeni hero kompozisyonuyla uyumlu etkinlik kapakları, ekip kartları, diyalog tarzı SSS, footer sprite'ları, oyun/sponsor hazırlık alanları ve gerçek tarih aralığından hesaplanan dönem ilerlemesi birleştirildi. Son kapsam masaüstüdür. Birleşmiş sürümde build, lint, typecheck ve 72 birim/entegrasyon testi yeniden başarılı; mobil senaryolar kapsam dışında bırakılarak 20 masaüstü E2E senaryosu başarılı. Hero ve tüm sayfa ekran görüntüleri incelendi.
+
 ### Sonraki
 
 - Etkinlik listesi/arşiv ve etkinlik detay sayfası (menüdeki "Etkinlikler" o zaman açılır)

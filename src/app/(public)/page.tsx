@@ -10,13 +10,15 @@ import { EventCard } from "@/components/home/event-card";
 import { EventHero } from "@/components/home/event-hero";
 import { EventStage } from "@/components/home/event-stage";
 import { FaqList } from "@/components/home/faq-list";
+import { GamesShowcase } from "@/components/home/games-showcase";
+import { SponsorsBand } from "@/components/home/sponsors-band";
 import { JourneyMap } from "@/components/home/journey-map";
 import { TeamGrid } from "@/components/home/team-grid";
 import { HomeMotion } from "@/components/home/home-motion";
 import { Mascot } from "@/components/brand/mascot";
 import { FEATURES } from "@/config/features";
 import { getApplicationCta, getCountdownTarget } from "@/modules/events/public";
-import { getHomePageData, type FeaturedEvent, type PublicEventCard } from "@/modules/events/queries";
+import { getHomePageData, getPublicContact, type FeaturedEvent, type PublicEventCard } from "@/modules/events/queries";
 import { formatDate, formatDateTime, formatNumber } from "@/utils/format";
 
 /*
@@ -36,7 +38,7 @@ export default function HomePage() {
 async function HomeContent() {
   await connection();
   const now = new Date();
-  const { featured, current, past } = await getHomePageData(now);
+  const [{ featured, current, past }, contact] = await Promise.all([getHomePageData(now), getPublicContact()]);
 
   return (
     <HomeMotion>
@@ -52,11 +54,19 @@ async function HomeContent() {
           events={past}
         />
       ) : null}
+      <EventThemeScope theme={featured?.theme}>
+        <section aria-labelledby="oyunlar" className="bg-stage py-20 text-stage-foreground" data-reveal>
+          <Container><SectionHeader pixel id="oyunlar" title="Oyunlar" /><GamesShowcase /></Container>
+        </section>
+        <section aria-labelledby="sponsorlar" className="py-16" data-reveal>
+          <Container><SponsorsBand contactEmail={contact?.contactEmail ?? null} /></Container>
+        </section>
+      </EventThemeScope>
       {featured && featured.faqs.length > 0 ? (
         <EventThemeScope theme={featured.theme} as="section" aria-labelledby="sss" className="camp-faq-section">
           <Container className="camp-faq-layout">
             <div data-reveal><span className="camp-section-index">Merak ettiklerin</span><SectionHeader pixel id="sss" title="Sıkça sorulan sorular" /><p className="text-muted-foreground">İlk adımı atmadan önce aklındaki sorular.</p><Mascot scale={6} className="camp-faq-mascot mascot-on-page" /></div>
-            <div data-reveal><FaqList faqs={featured.faqs} /></div>
+            <div data-reveal><FaqList faqs={featured.faqs} showMascot={false} /></div>
           </Container>
         </EventThemeScope>
       ) : null}
@@ -83,7 +93,7 @@ function FeaturedSections({ event, now }: { event: FeaturedEvent; now: Date }) {
       {countdown ? (
         <section aria-label="Geri sayım" className="camp-countdown-section">
           <Container>
-            <Countdown targetIso={countdown.at.toISOString()} label={countdown.label} targetText={formatDateTime(countdown.at)} />
+            <Countdown targetIso={countdown.at.toISOString()} fromIso={countdown.from?.toISOString() ?? null} periodLabel={countdown.periodLabel} label={countdown.label} targetText={formatDateTime(countdown.at)} />
           </Container>
         </section>
       ) : null}
@@ -119,12 +129,6 @@ function FeaturedSections({ event, now }: { event: FeaturedEvent; now: Date }) {
           </Container>
         </section>
       ) : null}
-      <section className="camp-coming" aria-label="Yaklaşan içerikler">
-        <Container className="camp-coming-grid" >
-          <div data-reveal><span className="camp-section-index">Kampın ardından</span><h2 className="font-display text-3xl">Burada oyunlar doğacak.</h2><p>Katılımcıların geliştirdiği oyunlar, oyun vitrini açıldığında burada yer alacak.</p><span className="camp-coming-tag">Oyun vitrini hazırlanıyor</span></div>
-          <div data-reveal><span className="camp-section-index">Birlikte daha fazlası</span><h2 className="font-display text-3xl">Destekle büyüyen fikirler.</h2><p>Sponsorlar ve destekçiler, bilgileri yayınlandığında bu alanda paylaşılacak.</p><span className="camp-coming-tag">Destekçiler duyurulacak</span></div>
-        </Container>
-      </section>
     </EventThemeScope>
   );
 }
@@ -202,7 +206,7 @@ function EventGridSection({
         <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
             <li key={event.id}>
-              <EventCard event={event} showPhase={showPhase} />
+              <EventCard event={event} status={showPhase ? "current" : "past"} />
             </li>
           ))}
         </ul>

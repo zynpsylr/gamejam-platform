@@ -50,11 +50,16 @@ test.describe("ana sayfa", () => {
     await expect(page.locator("main")).not.toContainText("@kamp.test");
   });
 
-  test("diğer, geçmiş etkinlikler ve SSS; taslak etkinlik ve sahte oyun/sponsor bölümü yok", async ({ page }) => {
+  test("diğer, geçmiş etkinlikler ve SSS; taslak etkinlik ve oyun/sponsor yer tutucusu sahte kayıt içermez", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("region", { name: "Yayındaki diğer etkinlikler" })).toContainText("Kış Game Jam 2026");
     await expect(page.getByRole("region", { name: "Geçmiş etkinlikler" })).toContainText("Oyun Geliştirme Kampı 2025");
-    await expect(page.getByRole("heading", { name: /Oyunlar|Sponsorlar/ })).toHaveCount(0);
+    // Oyun ve sponsor modülleri henüz yok: bölümler açıklayıcı yer tutucudur, uydurma oyun/sponsor kaydı içermez.
+    const games = page.getByRole("region", { name: "Oyunlar", exact: true });
+    await expect(games).toContainText("Oyunlar Game Jam'den sonra burada");
+    await expect(games.getByRole("link")).toHaveCount(0);
+    const sponsors = page.getByRole("region", { name: "Sponsorlar ve destekçiler" });
+    await expect(sponsors.getByRole("img")).toHaveCount(0);
 
     const faq = page.getByRole("region", { name: "Sıkça sorulan sorular" });
     const question = faq.getByRole("button", { name: "Kimler başvurabilir?" });
@@ -106,6 +111,12 @@ test("hero görseli yüklenir ve beş aşamalı yol haritası gösterilir", asyn
   await page.screenshot({ path: testInfo.outputPath("home-desktop.png") });
   await page.getByRole("link", { name: "Etkinliği İncele" }).click();
   await expect(page.getByRole("region", { name: "Etkinlik hakkında" })).toBeInViewport();
+  for (const section of await page.locator("[data-reveal]").all()) {
+    await section.scrollIntoViewIfNeeded();
+    await expect(section).toHaveCSS("opacity", "1");
+  }
+  await page.locator(".camp-hero").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("home-full-page.png"), fullPage: true });
 });
 
 test("hareket azaltma tercihinde sahne ve bölüm içeriği hareketsiz ve erişilebilir kalır", async ({ page }) => {
