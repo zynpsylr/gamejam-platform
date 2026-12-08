@@ -112,10 +112,10 @@ docs/                gereksinim, mimari, plan
 
 ## Başvuru formu ve e-posta işçisi
 
-Başvuru: `/events/[slug]/apply`. Formu etkinlik yönetimindeki **Başvurular ve form ayarları** ekranından açın; yayın durumu, APPLICATION aşaması ve başvuru tarihleri ayrıca kontrol edilir. Öğrencilik transkript üzerinden manuel incelenir; OBS bağlantısı yoktur.
+Başvuru: `/events/[slug]/apply`. Form hesap veya ön doğrulama olmadan açılır; gönderim sonrası 6 haneli e-posta koduyla tamamlanır. Formu etkinlik yönetimindeki **Başvurular ve form ayarları** ekranından açın; yayın durumu, APPLICATION aşaması ve başvuru tarihleri ayrıca kontrol edilir. Öğrencilik transkript üzerinden manuel incelenir; OBS bağlantısı yoktur.
 
 Mevcut geliştirme verisini değiştirmeden başlangıç akademik listesini ve eksik form ayarlarını eklemek için `npm run db:catalog`. Yeni başlangıç ayarlarında yayındaki APPLICATION etkinliklerini açmak için `npm run db:catalog -- --enable-open-events`; bu açık bayrak mevcut kapalı başvuru ayarını da açar, diğer ayarlar korunur. Tam demo seed yalnızca sentetik ortamlar içindir.
 
 Özel dosyalar için `STORAGE_DIR` kalıcı ve public dışında bir dizin olmalı; uygulama kullanıcısına yazma yetkisi verin. Testte ayrı `storage/test` kullanın. DB ile birlikte yedekleyin.
 
-Web sunucusunun yanında ayrı terminalde `npm run mail:worker` çalıştırın. Kuyruğu bir kez işlemek için `node --conditions=react-server --import tsx src/jobs/email-worker.ts --once`. SMTP yoksa bağlantılar bu işçinin günlüğündedir ve e-posta gönderilmiş sayılmaz. Üretimde SMTP, HTTPS ve kalıcı worker süreç yönetimi gerekir. Gerçek teslimat ve saklama politikası canlıya geçmeden doğrulanmalıdır.
+Web sunucusunun yanında ayrı terminalde `npm run mail:worker` çalıştırın. Kuyruğu bir kez işlemek için `node --conditions=react-server --import tsx src/jobs/email-worker.ts --once`. SMTP yoksa yalnızca localhost geliştirme/test ortamında kod ve bağlantılar `STORAGE_DIR/local-mail/*.json` dosyalarına kaydedilir; e-posta gönderilmiş sayılmaz. Bu klasör public dışında ve Git dışında tutulur. Normal kullanıcı ekranında test kodu veya teknik açıklama gösterilmez. İşçi ayrıca her dakika 24 saatini doldurmuş doğrulanmamış başvuruları ve dosyalarını temizler; kesin başvurulara dokunmaz. Üretimde SMTP, HTTPS ve kalıcı worker süreç yönetimi gerekir. Gerçek teslimat ve saklama politikası canlıya geçmeden doğrulanmalıdır.

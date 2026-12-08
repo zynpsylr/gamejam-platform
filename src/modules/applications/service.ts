@@ -24,16 +24,26 @@ export async function submitApplication(slug: string, sessionToken: string | und
       const currentEvent = await publicApplicationEvent(slug, tx);
       if (!isApplicationOpen(currentEvent)) throw new ConflictError("Başvuru dönemi sona erdi.");
       const access = await requireApplicationAccess(event.id, sessionToken, tx);
-      const numericEmail = access.email.split("@")[0];
+      return persistVerifiedApplication(tx, currentEvent, access, input, staged);
+
+    });
+  } catch (error) {
+    if (staged) await discardStagedTranscript(staged.storageKey);
+    if (isUniqueViolation(error)) throw new ConflictError("Aynı etkinlikte bu öğrenci numarası veya e-posta ile ikinci başvuru yapılamaz.");
+    throw error;
+  }
+}
+type ApplicationInput = ReturnType<typeof applicationSchema.parse>;
+type PublicEvent = Awaited<ReturnType<typeof publicApplicationEvent>>;
+type Transcript = Awaited<ReturnType<typeof stageTranscript>>;
+
+export async function validateApplicationInput(tx: DbTx, currentEvent: PublicEvent, input: ApplicationInput, email: string, previous: import("@/generated/prisma/client").Application | null = null) {
+      const numericEmail = email.split("@")[0];
       if (/^\d+$/.test(numericEmail) && numericEmail !== input.studentNumber) throw new ValidationError("Öğrenci numarası, doğrulanan e-posta adresiyle eşleşmeli.", { studentNumber: ["E-posta adresindeki öğrenci numarasını kullanın."] });
       const faculty = await tx.faculty.findFirst({ where: { id: input.facultyId, isActive: true } });
       if (!faculty) throw new ValidationError("Aktif bir fakülte veya yüksekokul seçin.");
       const department = input.departmentId ? await tx.department.findFirst({ where: { id: input.departmentId, facultyId: faculty.id, isActive: true } }) : null;
       if (input.departmentId && !department) throw new ValidationError("Bölüm, seçilen fakülte veya yüksekokula ait olmalı.", { departmentId: ["Bu fakülteye ait bir bölüm seçin."] });
-      const previous = await tx.application.findUnique({ where: { eventId_email: { eventId: event.id, email: access.email } } });
-      if (previous ? previous.version !== input.version : input.version !== 0) throw new ConflictError("Başvurunuz başka bir işlemle değişti. Sayfayı yenileyin.");
-      if (!previous && !staged) throw new ValidationError("En fazla 10 MB boyutunda PDF transkript yükleyin.", { transcript: ["Transkript zorunludur."] });
-      if (previous?.resultPublishedAt) throw new ConflictError("Sonucu yayınlanan başvuru değiştirilemez.");
       const fieldErrors: Record<string, string[]> = {};
       const values = { github: input.github, portfolio: input.portfolio, hasGameExperience: input.hasGameExperience, technologies: input.technologies, motivation: input.motivation };
       for (const key of OPTIONAL_APPLICATION_KEYS) {
@@ -53,6 +63,17 @@ export async function submitApplication(slug: string, sessionToken: string | und
       if (Object.keys(fieldErrors).length) throw new ValidationError("Zorunlu ve dinamik alanları kontrol edin.", fieldErrors);
       const data = { fullName: input.fullName, studentNumber: input.studentNumber, phone: input.phone, facultyId: faculty.id, departmentId: department?.id ?? null, departmentName: department?.name ?? input.departmentName, grade: input.grade, gpa: input.gpa, category: input.category,
         github: nullable(values.github ?? ""), portfolio: nullable(values.portfolio ?? ""), hasGameExperience: values.hasGameExperience, technologies: nullable(values.technologies ?? ""), motivation: nullable(values.motivation ?? "") };
+  return { data, customFields };
+}
+
+export async function persistVerifiedApplication(tx: DbTx, event: PublicEvent, access: { id: string; email: string; emailVerifiedAt: Date | null }, input: ApplicationInput, staged: Transcript | null, notify = true) {
+  if (!access.emailVerifiedAt) throw new ValidationError("Başvuru için e-posta doğrulaması zorunludur.");
+  const slug = event.slug;
+  const previous = await tx.application.findUnique({ where: { eventId_email: { eventId: event.id, email: access.email } } });
+  if (previous ? previous.version !== input.version : input.version !== 0) throw new ConflictError("Başvurunuz başka bir işlemle değişti. Sayfayı yenileyin.");
+  if (!previous && !staged) throw new ValidationError("Transkript zorunludur.", { transcript: ["PDF transkript yükleyin."] });
+  if (previous?.resultPublishedAt) throw new ConflictError("Sonucu yayınlanan başvuru değiştirilemez.");
+  const { data, customFields } = await validateApplicationInput(tx, event, input, access.email, previous);
       const identityChanged = previous && (staged || previous.fullName !== data.fullName || previous.studentNumber !== data.studentNumber || previous.facultyId !== data.facultyId || previous.departmentName !== data.departmentName || previous.grade !== data.grade);
       const application = previous
         ? await tx.application.update({ where: { id: previous.id, version: input.version }, data: { ...data, version: { increment: 1 }, ...(identityChanged ? { studentStatus: "PENDING" as const, studentReviewNote: null, studentReviewedById: null, studentReviewedAt: null } : {}) } })
@@ -60,15 +81,10 @@ export async function submitApplication(slug: string, sessionToken: string | und
       if (staged) await tx.storedFile.create({ data: { ...staged, applicationId: application.id } });
       for (const field of customFields) await tx.applicationAnswer.upsert({ where: { applicationId_fieldId: { applicationId: application.id, fieldId: field.id } }, create: { applicationId: application.id, fieldId: field.id, labelSnapshot: field.label, value: input.answers[field.key] ?? "" }, update: { labelSnapshot: field.label, value: input.answers[field.key] ?? "" } });
       await writeAudit(tx, { actorId: null, eventId: event.id, action: previous ? "application.updated" : "application.submitted", entityType: "Application", entityId: application.id, metadata: { accessId: access.id, version: application.version, transcriptReplaced: !!staged } });
-      await enqueueEmail(tx, { dedupeKey: "application:" + application.id + ":v" + application.version, to: access.email, subject: event.name + (previous ? " · Başvurun güncellendi" : " · Başvurun alındı"), text: "Başvuru bilgilerin kaydedildi. Öğrencilik durumun organizasyon ekibi tarafından kontrol edilecek.\nBaşvuru ve takip: " + env().APP_URL + "/events/" + slug + "/apply" });
+      if (notify) await enqueueEmail(tx, { dedupeKey: "application:" + application.id + ":v" + application.version, to: access.email, subject: event.name + (previous ? " · Başvurun güncellendi" : " · Başvurun alındı"), text: "Başvuru bilgilerin kaydedildi. Öğrencilik durumun organizasyon ekibi tarafından kontrol edilecek.\nBaşvuru ve takip: " + env().APP_URL + "/events/" + slug + "/apply" });
       return { id: application.id, version: application.version };
-    });
-  } catch (error) {
-    if (staged) await discardStagedTranscript(staged.storageKey);
-    if (isUniqueViolation(error)) throw new ConflictError("Aynı etkinlikte bu öğrenci numarası veya e-posta ile ikinci başvuru yapılamaz.");
-    throw error;
-  }
 }
+
 export async function reviewStudentStatus(actor: Actor, eventId: string, applicationId: string, raw: unknown) {
   await requireEventRole(actor, eventId, ["ORGANIZER"]);
   const input = studentReviewSchema.parse(raw);

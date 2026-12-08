@@ -619,6 +619,12 @@
 .public-site :is(a, button, select, summary, [role=button]):not(:disabled) { cursor: url('/cursors/pixel-hand.svg') 6 6, pointer; }
 .public-site :is(input:not([type=file]), textarea) { cursor: text; }
 .public-site :disabled { cursor: not-allowed; }
+.camp-arcade-eye { animation: arcade-blink 5s steps(1, end) infinite; }
+@keyframes arcade-blink { 0%, 86%, 94%, 100% { opacity: 1; } 89%, 92% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .camp-arcade-eye { animation: none; } }
+.footer-dino-jump { animation: footer-dino-jump .65s ease-out; }
+@keyframes footer-dino-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-56px); } }
+@media (prefers-reduced-motion: reduce) { .footer-dino-jump { animation: footer-dino-jump .01s; } }
 @media (max-width: 767px) {
   .camp-custom-mascot { width: 96px; right: 8%; bottom: 10%; }
 }

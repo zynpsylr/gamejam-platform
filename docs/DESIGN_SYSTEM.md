@@ -298,3 +298,10 @@ Masaüstü ana sayfa hero yüksekliği üst menüyle birlikte bir viewport'a gö
 Public sitede 32 px kalın piksel ok ve bağlantılarda el imleci kullanılır; metin alanları normal metin imlecini korur. Etkinlik grupları geniş ekranda yan yana kart düzenindedir. Başvuru ekranı sakin, okunabilir form yüzeyi ve piksel karakterli etkinlik kenar alanından oluşur. Form metinleri gövde fontuyla, aşama başlıkları piksel fontuyla çizilir. Zorunlu alanlar yıldızla belirtilir. E-posta doğrulaması ve öğrencilik kontrolü ayrı durumlar olarak gösterilir. Ek mobil tasarım kapsam dışıdır.
 
 Son görsel düzeltme: kullanıcı ekran görüntüsüne göre imleç 36 px koyu dolgulu, beyaz çerçeveli ve hafif parıltılı oyun oku oldu; bağlantılarda camgöbeği parıltı kullanılır. Header/footer/oturum ekranlarındaki ortak BrandLogo eski SVG yerine yeni özgün dinozorun sabit karesini kullanır.
+
+
+### Başvuru akışı ve alt dinozor
+
+Mevcut tasarım korunur. Başvuru formu ilk açılışta kişisel, akademik ve katılım alanlarıyla görünür. Kod ekranı gönderimden sonra aynı panelin içinde açılır; tamamlanınca başvuru numarası ve takip durumu gösterilir. Geliştirici ortamı açıklamaları normal kullanıcı ekranında bulunmaz. Alt şeritteki mevcut koşan dinozor, şerit görünürken Enter ile zıplar; form ve diğer etkileşimli elemanlarda Enter davranışına müdahale edilmez.
+
+Son maskot yönlendirmesi: hero üzerinde arcade makinesinde oynayan orijinal dinozor ve sahnedeki konumu korunur. Yeni sevimli ayrı sprite hero üzerinde kullanılmaz. Yalnızca göz bölgesine hizalanan küçük bir açık göz karesiyle periyodik göz kırpma yapılır; sahnenin geri kalanı orijinaldir. Özel etkinlik kapağı/maskotu önceliği ve ilk ekrana sığma davranışı korunur.

@@ -97,7 +97,7 @@ test.describe("ana sayfa mobil", () => {
 test("hero görseli yüklenir ve beş aşamalı yol haritası gösterilir", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
-  const scene = page.locator(".camp-hero .camp-scene-image");
+  const scene = page.locator(".camp-hero .camp-scene-image:not(.camp-arcade-eye)");
   // Wait for the streamed server markup to be reconciled before asserting a unique image.
   await expect(scene).toHaveCount(1);
   await expect(scene).toBeVisible();
@@ -125,6 +125,6 @@ test("hareket azaltma tercihinde sahne ve bölüm içeriği hareketsiz ve erişi
   expect(await title.evaluate(el => getComputedStyle(el).animationName)).toBe("none");
   const about = page.getByRole("region", { name: "Etkinlik hakkında" });
   await about.scrollIntoViewIfNeeded();
-  expect(await page.locator(".camp-scene-image").evaluate(el => getComputedStyle(el).transform)).toBe("none");
+  expect(await page.locator(".camp-scene-image:not(.camp-arcade-eye)").evaluate(el => getComputedStyle(el).transform)).toBe("none");
   await expect(about).toBeVisible();
 });

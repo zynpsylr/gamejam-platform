@@ -3,7 +3,6 @@ import { db } from "@/lib/db";
 import { type Actor, requireEventRole } from "@/lib/authorization";
 import { NotFoundError } from "@/lib/errors";
 import { loadApplicationAccess, publicApplicationEvent } from "./access";
-import { env } from "@/lib/env";
 
 export async function getApplicationPage(slug: string, sessionToken?: string) {
   const event = await publicApplicationEvent(slug);
@@ -12,7 +11,7 @@ export async function getApplicationPage(slug: string, sessionToken?: string) {
     db.faculty.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, departments: { where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } } } }),
     access ? db.application.findUnique({ where: { eventId_email: { eventId: event.id, email: access.email } }, include: { files: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, originalName: true, size: true } }, answers: { select: { field: { select: { key: true } }, value: true } } } }) : null,
   ]);
-  return { event, access: access ? { email: access.email } : null, faculties, application, developmentMail: env().APP_ENV !== "production" && !env().SMTP_HOST };
+  return { event, access: access ? { email: access.email } : null, faculties, application };
 }
 export async function getApplicationAdminPage(actor: Actor, eventId: string, page = 1) {
   await requireEventRole(actor, eventId, ["ORGANIZER"]);

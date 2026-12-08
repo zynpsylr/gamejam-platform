@@ -183,6 +183,7 @@ model Event {
   applicationFields   ApplicationFormField[]
   applications        Application[]
   applicationAccesses ApplicationAccess[]
+  pendingApplications PendingApplication[]
 
   @@index([publishStatus, startsAt])
   @@index([year])
@@ -470,4 +471,30 @@ model EmailOutbox {
   createdAt   DateTime            @default(now()) @db.Timestamptz(3)
   @@index([status, availableAt])
   @@map("email_outbox")
+}
+
+
+/// Unverified submissions are isolated from the evaluation and admissions tables.
+model PendingApplication {
+  id             String   @id @default(uuid()) @db.Uuid
+  eventId        String   @db.Uuid
+  event          Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  email          String
+  payload        Json
+  storageKey     String   @unique
+  originalName   String
+  mimeType       String
+  size           Int
+  checksum       String
+  sessionHash    String   @unique
+  codeHash       String
+  codeExpiresAt  DateTime @db.Timestamptz(3)
+  attempts       Int      @default(0)
+  sendCount      Int      @default(1)
+  lastSentAt     DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([eventId, email])
+  @@index([expiresAt])
+  @@map("pending_applications")
 }

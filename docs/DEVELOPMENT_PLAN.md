@@ -126,3 +126,19 @@ Duyuru/bildirim, medya/galeri, sertifika (benzersiz numara, QR, iptal), sponsor,
 Güvenlik ve performans testleri, ER diyagramı, yetki matrisi, API dokümantasyonu, tehdit analizi, yedekleme/geri yükleme, HTTPS ile yayın.
 
 Son görsel düzeltme: kullanıcı ekran görüntüsüne göre imleç 36 px koyu dolgulu, beyaz çerçeveli ve hafif parıltılı oyun oku oldu; bağlantılarda camgöbeği parıltı kullanılır. Header/footer/oturum ekranlarındaki ortak BrandLogo eski SVG yerine yeni özgün dinozorun sabit karesini kullanır.
+
+
+### Aşama 2.3 — Form sonrası doğrulama akışı düzeltmesi
+
+Proje sahibinin yeni akışı kapsamında önceki form öncesi e-posta kapısı kaldırıldı. Kişisel/akademik/katılım grupları doğrudan açılır; doğrulama kodu gönderimden sonra istenir. Zorunlu çekirdek alanlar, etkinlik bazlı dinamik alanlar, fakülteye bağlı bölümler ve manuel öğrencilik kontrolü korundu.
+
+- Eklemeli `application_verification_code` migration'ı uygulandı; mevcut veritabanı resetlenmedi. Eski kesin başvurular, dosyalar, erişimler ve ayarlar korundu.
+- Ayrı geçici kayıt, 10 dakikalık tek kullanımlık HMAC kodu, 5 yanlış deneme, 60 saniye yeniden gönderme beklemesi ve gönderim sınırı. Yanlış deneme sayısı yeniden kod göndererek sıfırlanamaz. Geçici veri 24 saat sonra işçi tarafından temizlenir; kesin kayıtlar korunur.
+- Onayla birlikte başvuru numarası ve güvenli takip bağlantısı; hesap açılmaz. Önceki güncelleme, dosya sahipliği, backend tarih ve benzersizlik kuralları yeniden kullanıldı.
+- Normal kullanıcı arayüzünden geliştirme/SMTP/işçi açıklamaları kaldırıldı. Gerçek SMTP yokken localhost'a bağlı özel yerel test posta kutusu kullanılır; üretimde devre dışıdır.
+- Ek görsel istek: alt şeritteki mevcut dinozor Enter ile zıplar. Form, bağlantı ve düğme klavye davranışları korunur; görünmeyen şeritte tetiklenmez ve reduced-motion desteklenir. Yeni tasarım veya başka iş modülü başlatılmadı.
+- Gerçek SMTP teslimatı ve kabul aşamasında hesap açma bu işte tamamlandı olarak işaretlenmez. Tam PDF parser/antivirüs hizmeti mevcut değildir; dosya uzantı/MIME/başlık/temel PDF yapısı/etkin içerik ve checksum kontrolleri uygulanır.
+
+Son maskot yönlendirmesi: hero üzerinde arcade makinesinde oynayan orijinal dinozor ve sahnedeki konumu korunur. Yeni sevimli ayrı sprite hero üzerinde kullanılmaz. Yalnızca göz bölgesine hizalanan küçük bir açık göz karesiyle periyodik göz kırpma yapılır; sahnenin geri kalanı orijinaldir. Özel etkinlik kapağı/maskotu önceliği ve ilk ekrana sığma davranışı korunur.
+
+Son doğrulama: build, lint ve type-check başarılı; 11 dosyada 106 birim/entegrasyon testi ve 23 masaüstü E2E testi başarılı. Yerel test posta kutusu gerçek dosya yazımıyla ve üretim/uzak adres engeliyle sınandı. Gerçek SMTP teslimatı yapılandırılmadığı için sınanmadı. Başvuru akışı, güvenli takip, manuel öğrenci kontrolü ve Enter zıplaması tarayıcıda doğrulandı.

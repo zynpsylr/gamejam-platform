@@ -278,3 +278,8 @@ Demo için en az üç sentetik etkinlik: (1) başvuruları açık, (2) eğitim v
 - Her aşama sonunda: oluşturulan dosyalar, çalışan özellikler, veritabanı modelleri, teknik kararlar, çalıştırılan testler ve sonuçları, eksik kalanlar, çalıştırma komutları açıklanır.
 - **Proje sahibinin onayı olmadan bir sonraki aşamaya geçilmez.**
 - PostgreSQL bağlantısı, ortam değişkenleri veya servisler hazır değilse açıkça belirtilir; güvenlik kontrolleri kapatılarak veya sahte veritabanı bağlantısıyla sorun gizlenmez.
+
+
+### 03 — Başvuru akışı açıklaması (8 Aralık 2026)
+
+Form, hesap veya ön doğrulama olmadan açılır. Backend doğrulaması sonrası geçici kayıt ve özel transkript oluşturulur; süreli tek kullanımlık kodla e-posta doğrulandığında kesin başvuruya dönüşür. Doğrulanmamış kayıt değerlendirmeye alınmaz, kontenjan ayırmaz. Kodlar güvenli üretilir ve anahtarlı özetle saklanır; yanlış deneme, yeniden gönderim ve süre sınırları sunucudadır. Geçici kayıt ve dosyası 24 saat sonra temizlenir; kesinleşmiş başvurular korunur. E-posta hatası kaydı silmez. Güvenli takip bağlantısı ve başvuru numarası doğrulama sonrası verilir. Öğrencilik ayrıca organizatörce belge üzerinden kontrol edilir; OBS yoktur. Hesap kabul aşamasında oluşturulacaktır.

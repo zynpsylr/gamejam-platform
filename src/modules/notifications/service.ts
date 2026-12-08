@@ -20,6 +20,14 @@ export async function processEmailBatch(limit = 10) {
   for (const { id } of claimed) {
     const job = await db.emailOutbox.findUniqueOrThrow({ where: { id } });
     try {
+      if (job.dedupeKey.startsWith("pending-code:")) {
+        const [, pendingId, generation] = job.dedupeKey.split(":");
+        const pending = await db.pendingApplication.findFirst({ where: { id: pendingId, sendCount: Number(generation), codeExpiresAt: { gt: new Date() }, expiresAt: { gt: new Date() } }, select: { id: true } });
+        if (!pending) {
+          await db.emailOutbox.update({ where: { id }, data: { status: "FAILED", lockedAt: null, text: "[Süresi dolan veya yenilenen doğrulama kodu kaldırıldı.]", lastError: "Doğrulama kodu artık geçerli değil." } });
+          continue;
+        }
+      }
       const result = await sendMail({ to: job.to, subject: job.subject, text: job.text });
       await db.emailOutbox.update({ where: { id }, data: { status: result.delivered ? "SENT" : "DEVELOPMENT_LOGGED", sentAt: result.delivered ? new Date() : null, lockedAt: null, lastError: result.delivered ? null : "SMTP yapılandırılmadı; yalnızca geliştirme günlüğüne yazıldı." } });
     } catch {

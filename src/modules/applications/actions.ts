@@ -11,6 +11,8 @@ import { ValidationError } from "@/lib/errors";
 import { accessCookieName, publicApplicationEvent, requestApplicationAccess, verifyApplicationAccess, revokeApplicationAccess } from "./access";
 import { submitApplication, reviewStudentStatus, publishApplicationResult } from "./service";
 import { saveApplicationSettings, saveApplicationField, saveAcademicCatalog } from "./settings";
+import { beginApplication, pendingCookieName, confirmApplicationCode, resendApplicationCode } from "./pending";
+import { getApplicationPage } from "./queries";
 
 export async function requestApplicationAccessAction(slug: string, email: string) {
   return runAction(async () => { await requestApplicationAccess(slug, email); });
@@ -30,10 +32,35 @@ export async function submitApplicationAction(slug: string, formData: FormData) 
     let answers;
     try { answers = JSON.parse(String(formData.get("answers") ?? "{}")); } catch { throw new ValidationError("Dinamik alanlar okunamadı."); }
     const transcript = formData.get("transcript");
-    return submitApplication(slug, token, { ...Object.fromEntries(formData), answers }, transcript instanceof File ? transcript : undefined);
+    const input = { ...Object.fromEntries(formData), answers };
+    const own = await getApplicationPage(slug, token);
+    if (own.application) return { ...(await submitApplication(slug, token, input, transcript instanceof File ? transcript : undefined)), pending: false };
+    const jar = await cookies();
+    const started = await beginApplication(slug, input, transcript instanceof File ? transcript : undefined, jar.get(pendingCookieName(event.id))?.value);
+    jar.set(pendingCookieName(event.id), started.token, { httpOnly: true, secure: env().APP_URL.startsWith("https://"), sameSite: "lax", path: "/events/" + slug, expires: started.expires });
+    return { pending: true };
   });
   if (result.ok) revalidatePath("/events/" + slug + "/apply");
   return result;
+}
+export async function confirmApplicationCodeAction(slug: string, code: string) {
+  const result = await runAction(async () => {
+    const event = await publicApplicationEvent(slug); const jar = await cookies();
+    const confirmed = await confirmApplicationCode(slug, jar.get(pendingCookieName(event.id))?.value, code);
+    const options = { httpOnly: true, secure: env().APP_URL.startsWith("https://"), sameSite: "lax" as const, path: "/events/" + slug };
+    jar.set(accessCookieName(event.id), confirmed.sessionToken, { ...options, expires: confirmed.expires });
+    jar.set(pendingCookieName(event.id), "", { ...options, maxAge: 0 });
+    return { id: confirmed.id };
+  });
+  if (result.ok) revalidatePath("/events/" + slug + "/apply");
+  return result;
+}
+export async function resendApplicationCodeAction(slug: string) {
+  return runAction(async () => {
+    const event = await publicApplicationEvent(slug);
+    await resendApplicationCode(slug, (await cookies()).get(pendingCookieName(event.id))?.value);
+    revalidatePath("/events/" + slug + "/apply");
+  });
 }
 export async function leaveApplicationAction(slug: string) {
   const event = await publicApplicationEvent(slug);
