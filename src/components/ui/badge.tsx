@@ -5,11 +5,11 @@ import { cn } from "@/utils/cn";
 const badgeVariants = cva("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", {
   variants: {
     tone: {
-      neutral: "bg-secondary text-secondary-foreground",
-      primary: "bg-primary/12 text-primary",
-      success: "bg-success/12 text-success",
-      warning: "bg-warning/15 text-warning",
-      danger: "bg-destructive/12 text-destructive",
+      neutral: "bg-muted text-muted-foreground ring-1 ring-inset ring-border",
+      primary: "bg-primary/12 text-link ring-1 ring-inset ring-primary/30",
+      success: "bg-success/12 text-success ring-1 ring-inset ring-success/30",
+      warning: "bg-warning/12 text-warning ring-1 ring-inset ring-warning/30",
+      danger: "bg-error/12 text-error ring-1 ring-inset ring-error/30",
     },
   },
   defaultVariants: { tone: "neutral" },

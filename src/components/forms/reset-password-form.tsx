@@ -50,7 +50,7 @@ export function ResetPasswordForm() {
     return (
       <div className="grid gap-4">
         <Alert tone="danger">Bağlantı geçersiz veya süresi dolmuş. Bağlantılar yalnızca bir kez kullanılabilir.</Alert>
-        <Link href={activation ? "/login" : "/forgot-password"} className="text-center text-sm text-primary hover:underline">
+        <Link href={activation ? "/login" : "/forgot-password"} className="text-center text-sm text-link hover:underline">
           {activation ? "Yeni aktivasyon bağlantısı için yöneticinize başvurun" : "Yeni bağlantı iste"}
         </Link>
       </div>

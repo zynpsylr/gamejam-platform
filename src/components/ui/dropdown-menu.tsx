@@ -21,7 +21,7 @@ function DropdownMenuContent({ className, sideOffset = 6, ...props }: React.Comp
 function DropdownMenuItem({ className, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Item>) {
   return (
     <DropdownMenuPrimitive.Item
-      className={cn("flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-secondary data-[disabled]:opacity-50 [&_svg]:size-4", className)}
+      className={cn("flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-muted data-[disabled]:opacity-50 [&_svg]:size-4", className)}
       {...props}
     />
   );

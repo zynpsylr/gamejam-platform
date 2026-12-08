@@ -28,7 +28,7 @@ export function ForgotPasswordForm() {
     return (
       <div className="grid gap-4">
         <Alert tone="success">Bu e-posta adresiyle kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi. Bağlantı 1 saat geçerlidir.</Alert>
-        <Link href="/login" className="text-center text-sm text-primary hover:underline">
+        <Link href="/login" className="text-center text-sm text-link hover:underline">
           Girişe dön
         </Link>
       </div>
@@ -46,7 +46,7 @@ export function ForgotPasswordForm() {
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Gönderiliyor…" : "Sıfırlama bağlantısı gönder"}
       </Button>
-      <Link href="/login" className="text-center text-sm text-primary hover:underline">
+      <Link href="/login" className="text-center text-sm text-link hover:underline">
         Girişe dön
       </Link>
     </form>

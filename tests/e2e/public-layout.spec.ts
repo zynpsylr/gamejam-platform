@@ -1,0 +1,65 @@
+import { expect, test } from "@playwright/test";
+import { ADMIN_EMAIL, login } from "./helpers";
+
+test.describe("public layout", () => {
+  test("aktif sayfa işaretlenir, geliştirilmemiş sayfalar bağlantı değildir", async ({ page }) => {
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Ana menü" });
+    await expect(nav.getByRole("link", { name: "Ana Sayfa" })).toHaveAttribute("aria-current", "page");
+    for (const label of ["Etkinlikler", "Oyunlar", "Galeri"]) {
+      await expect(nav.getByRole("link", { name: label })).toHaveCount(0);
+      await expect(nav.getByText(label)).toHaveAttribute("aria-disabled", "true");
+    }
+  });
+
+  test("varsayılan tema koyudur; seçilen tema yeniden yüklemede korunur", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await page.getByRole("button", { name: "Tema seç" }).click();
+    await page.getByRole("menuitem", { name: "Açık" }).click();
+    await expect(page.locator("html")).toHaveClass(/\blight\b/);
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/\blight\b/);
+  });
+
+  test("ziyaretçi Giriş Yap görür; giriş yapan kullanıcı profil menüsü ve panel bağlantısı görür", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Giriş Yap" })).toBeVisible();
+
+    await login(page, ADMIN_EMAIL);
+    await page.goto("/");
+    const banner = page.getByRole("banner");
+    await expect(banner.getByRole("link", { name: "Giriş Yap" })).toHaveCount(0);
+    await banner.getByRole("button", { name: "Kullanıcı menüsü" }).click();
+    await expect(page.getByRole("menuitem", { name: "Panelim" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Yönetim paneli" })).toBeVisible();
+  });
+
+  test("footer yılı dinamik, iletişim bilgisi yalnızca etkinlik ayarından gelir", async ({ page }) => {
+    await page.goto("/");
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).toContainText(`© ${new Date().getFullYear()}`);
+    await expect(footer.getByRole("link", { name: "kamp@example.edu.tr" })).toBeVisible();
+  });
+});
+
+test.describe("mobil", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("hamburger menü açılır; oturuma göre hesap alanı değişir", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "Ana menü" })).toBeHidden();
+    await page.getByRole("button", { name: "Menüyü aç" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("link", { name: "Ana Sayfa", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(sheet.getByRole("link", { name: "Giriş Yap" })).toBeVisible();
+    await sheet.getByRole("button", { name: "Menüyü kapat" }).click();
+    await expect(sheet).toBeHidden();
+
+    await login(page, "egitmen.deniz@kamp.test");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Menüyü aç" }).click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Panelim" })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Yönetim paneli" })).toHaveCount(0);
+  });
+});

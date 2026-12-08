@@ -123,3 +123,16 @@ export async function listMyMemberships(actor: Actor) {
     },
   });
 }
+
+/**
+ * Herkese açık iletişim bilgisi: yayındaki en güncel etkinliğin ayarlarına girilmiş iletişim e-postası/telefonu.
+ * Değer girilmemişse null döner; arayüz uydurma bilgi göstermez.
+ */
+export async function getPublicContact() {
+  const settings = await db.eventSettings.findFirst({
+    where: { event: { publishStatus: "PUBLISHED" }, OR: [{ contactEmail: { not: null } }, { contactPhone: { not: null } }] },
+    orderBy: { event: { publishedAt: "desc" } },
+    select: { contactEmail: true, contactPhone: true },
+  });
+  return settings;
+}

@@ -55,7 +55,7 @@ export function LoginForm() {
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Giriş yapılıyor…" : "Giriş yap"}
       </Button>
-      <Link href="/forgot-password" className="text-center text-sm text-primary hover:underline">
+      <Link href="/forgot-password" className="text-center text-sm text-link hover:underline">
         Şifremi unuttum
       </Link>
     </form>

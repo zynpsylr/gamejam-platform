@@ -35,7 +35,7 @@ export default async function AdminHomePage() {
       />
       <dl className="mb-8 grid grid-cols-2 divide-x divide-y overflow-hidden rounded-lg border bg-card sm:grid-cols-4 sm:divide-y-0">
         {stats.map((stat) => (
-          <Link key={stat.label} href={stat.href} className="p-4 transition-colors hover:bg-secondary/50">
+          <Link key={stat.label} href={stat.href} className="p-4 transition-colors hover:bg-muted">
             <dt className="text-sm text-muted-foreground">{stat.label}</dt>
             <dd className="mt-1 font-display text-3xl font-semibold">{formatNumber(stat.value)}</dd>
           </Link>
@@ -48,7 +48,7 @@ export default async function AdminHomePage() {
         <ul className="divide-y rounded-lg border bg-card">
           {overview.upcoming.map((event) => (
             <li key={event.id}>
-              <Link href={`/admin/events/${event.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-secondary/40">
+              <Link href={`/admin/events/${event.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted">
                 <span>
                   <span className="font-medium">{event.name}</span>
                   <span className="ml-2 text-sm text-muted-foreground">{formatDate(event.startsAt)}</span>

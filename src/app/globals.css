@@ -4,109 +4,165 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Tasarım belirteçleri (shadcn/ui değişken düzeni).
- * Mürekkep laciverti + elektrik moru + kartuş sarısı. Etkinliğe özel renkler
- * Faz 2'de EventTheme'den --event-primary / --event-accent olarak gelecek.
+ * Design token'ları — kaynak: docs/DESIGN_SYSTEM.md
+ *
+ * Varsayılan marka görünümü KOYU temadır (:root). Açık tema `.light` sınıfıyla gelir (next-themes).
+ * Bileşenler yalnızca bu token'ları kullanır; hex değerleri bileşenlere yazılmaz.
+ * Etkinlik teması (Aşama 2.2) aynı değişkenleri bir kapsayıcı üzerinde ezerek uygulanacak:
+ *   <div data-event-theme style="--primary: …; --accent: …">
  */
 :root {
-  --radius: 0.5rem;
-  --background: #f6f6fb;
-  --foreground: #1c1a3a;
-  --card: #ffffff;
-  --card-foreground: #1c1a3a;
-  --popover: #ffffff;
-  --popover-foreground: #1c1a3a;
-  --primary: #5b3df5;
-  --primary-foreground: #ffffff;
-  --secondary: #ecebf6;
-  --secondary-foreground: #1c1a3a;
-  --muted: #ecebf6;
-  --muted-foreground: #5d5a7a;
-  --accent: #ffc83d;
-  --accent-foreground: #1c1a3a;
-  --destructive: #c8332b;
-  --destructive-foreground: #ffffff;
-  --success: #0f8a7e;
-  --warning: #b86e00;
-  --border: #dcdaea;
-  --input: #cfcce2;
-  --ring: #5b3df5;
-  --sidebar: #ffffff;
+  color-scheme: dark;
+
+  /* Renk — 2026 paleti */
+  --background: #07152f;
+  --foreground: #f4f8ff;
+  --surface: #0c2850;
+  --surface-foreground: #f4f8ff;
+  --muted: #0a1f40; /* sakin vurgu/hover zemini (background ile surface arası) */
+  --muted-foreground: #94a8c4;
+  --primary: #12dde3; /* dolgu: buton, aktif gösterge */
+  --primary-foreground: #07152f;
+  --link: #12dde3; /* metin olarak kullanılan primary (açık temada koyulaşır) */
+  --secondary: #0957b8; /* yalnızca yüzey/kenarlık; metin rengi olarak kullanılmaz */
+  --secondary-foreground: #f4f8ff;
+  --accent: #a3f34b; /* sınırlı: gerçek olumlu anlar */
+  --accent-foreground: #07152f;
+  --success: #a3f34b;
+  --warning: #ffc547;
+  --error: #ff5d73;
+  --error-foreground: #07152f;
+  --border: #1b3a68;
+  --input: #24497f;
+  --ring: #12dde3;
+  --sidebar: #081a38;
+  --pixel-shadow: #0957b8;
+  --mascot: #f4f8ff; /* beyaz piksel dinozor */
+
+  /* Şekil */
+  --radius: 0.375rem;
+  --pixel: 4px; /* piksel dilinin temel birimi */
 }
 
-.dark {
-  --background: #13122a;
-  --foreground: #ecebf8;
-  --card: #1b1a36;
-  --card-foreground: #ecebf8;
-  --popover: #1b1a36;
-  --popover-foreground: #ecebf8;
-  --primary: #8f7bff;
-  --primary-foreground: #13122a;
-  --secondary: #26244a;
-  --secondary-foreground: #ecebf8;
-  --muted: #26244a;
-  --muted-foreground: #a6a3c4;
-  --accent: #ffcf57;
-  --accent-foreground: #13122a;
-  --destructive: #ff6b61;
-  --destructive-foreground: #13122a;
-  --success: #3fd1c1;
-  --warning: #ffb547;
-  --border: #302e58;
-  --input: #3a3866;
-  --ring: #8f7bff;
-  --sidebar: #17162f;
+.light {
+  color-scheme: light;
+  --background: #f4f8ff;
+  --foreground: #0e1b33;
+  --surface: #ffffff;
+  --surface-foreground: #0e1b33;
+  --muted: #e6eef9;
+  --muted-foreground: #5b6f8c;
+  --primary: #12dde3;
+  --primary-foreground: #07152f;
+  --link: #0b7c80;
+  --secondary: #0957b8;
+  --secondary-foreground: #ffffff;
+  --accent: #a3f34b;
+  --accent-foreground: #07152f;
+  --success: #3f7d0e;
+  --warning: #9a5b00;
+  --error: #c8283f;
+  --error-foreground: #ffffff;
+  --border: #d3deee;
+  --input: #b9c8de;
+  --ring: #0b7c80;
+  --sidebar: #ffffff;
+  --pixel-shadow: #0e1b33;
+  --mascot: #ffffff;
 }
 
 @theme inline {
+  /* Tipografi: --font-display (piksel, yalnızca marka/özel başlık) ve --font-sans (metin) layout.tsx'te next/font ile gelir. */
   --font-sans: var(--font-body);
-  --font-display: var(--font-display);
+  --font-display: var(--font-pixel);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  /* shadcn/ui uyumluluğu: card/popover = surface */
+  --color-card: var(--surface);
+  --color-card-foreground: var(--surface-foreground);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--surface-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-link: var(--link);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-error-foreground: var(--error-foreground);
+  /* shadcn/ui uyumluluğu: destructive = error */
+  --color-destructive: var(--error);
+  --color-destructive-foreground: var(--error-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
+  --color-pixel-shadow: var(--pixel-shadow);
+  --color-mascot: var(--mascot);
+
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 4px);
+
+  /* Piksel gölge: bulanıklıksız, sert */
+  --shadow-pixel: var(--pixel) var(--pixel) 0 0 var(--pixel-shadow);
+  --shadow-pixel-sm: calc(var(--pixel) / 2) calc(var(--pixel) / 2) 0 0 var(--pixel-shadow);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
-  h1, h2, h3 {
-    @apply font-display tracking-tight;
+  h1, h2, h3, h4 {
+    @apply tracking-tight text-balance;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+  ::selection {
+    @apply bg-primary text-primary-foreground;
+  }
+}
+
+@layer utilities {
+  /* Sprite ve piksel görseller yalnızca tam sayı katlarında, bulanıklaştırılmadan ölçeklenir. */
+  .pixelated {
+    image-rendering: pixelated;
+    shape-rendering: crispEdges;
+  }
+  /* Beyaz maskot açık zeminde koyu konturla okunur (docs/DESIGN_SYSTEM.md §6). */
+  .light .mascot-on-page {
+    filter: drop-shadow(1px 0 0 var(--pixel-shadow)) drop-shadow(-1px 0 0 var(--pixel-shadow)) drop-shadow(0 1px 0 var(--pixel-shadow))
+      drop-shadow(0 -1px 0 var(--pixel-shadow));
+  }
+  /* Piksel “zemin” kenarı: footer ve bölüm geçişlerinde kullanılan basamaklı üst kenar. */
+  .pixel-edge-top {
+    --edge: calc(var(--pixel) * 2);
+    -webkit-mask: linear-gradient(#000 0 0) 0 var(--edge) / 100% 100% no-repeat,
+      conic-gradient(from 90deg at 50% 50%, #000 25%, transparent 0) 0 0 / calc(var(--edge) * 2) var(--edge) repeat-x;
+    mask: linear-gradient(#000 0 0) 0 var(--edge) / 100% 100% no-repeat,
+      conic-gradient(from 90deg at 50% 50%, #000 25%, transparent 0) 0 0 / calc(var(--edge) * 2) var(--edge) repeat-x;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

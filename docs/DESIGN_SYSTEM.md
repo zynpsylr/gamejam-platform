@@ -1,7 +1,7 @@
 # Tasarım Sistemi
 
 > Uygulamanın görsel kimliğinin tek kaynağı. Arayüz kodu bu belgeye göre yazılır; bir karar değişirse önce bu belge güncellenir.
-> Durum: **Karar belgesi.** Aşama 1'deki mevcut renkler (mor/sarı) geçicidir; bu sistem Aşama 2'de sayfalar geliştirilirken koda uygulanacak.
+> Durum: **Aşama 2.1'de koda uygulandı** (token'lar, tema geçişi, public header/footer, ortak bileşenler). Uygulama ayrıntıları §13'te.
 
 ## 1. Konsept: Retro Pixel Art + Modern Gaming UI
 
@@ -76,7 +76,7 @@ Durum hiçbir zaman yalnızca renkle anlatılmaz; ikon veya metin eşlik eder.
 
 ### 3.4 Açık tema türetimi
 
-Herkese açık site varsayılan olarak koyudur; kullanıcı açık temaya geçebilir. Panel ve yönetim sistem tercihini izler. Açık temada neon tonlar beyaz üzerinde metin olarak okunmadığı için **metin-güvenli** karşılıkları kullanılır:
+Varsayılan marka görünümü koyudur; kullanıcı açık, koyu veya sistem temasını seçebilir ve seçimi tarayıcıda saklanır (üç arayüzde ortak). Açık temada neon tonlar beyaz üzerinde metin olarak okunmadığı için **metin-güvenli** karşılıkları kullanılır:
 
 | Token | Açık tema değeri | Not |
 |---|---|---|
@@ -108,7 +108,7 @@ Token adları `src/app/globals.css` içindeki shadcn/ui değişken düzeniyle e�
 ## 5. Piksel dili
 
 - **Izgara:** temel birim 4px; piksel öğeler 4px'in katlarında (sprite pikseli = 4px ya da 8px). Boşluk ölçeği: 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96.
-- **Kenarlar:** herkese açık sitede piksel köşe (basamaklı köşe, `clip-path` ile) ve 2px kenarlık; panel ve yönetimde normal 6–10px yuvarlatma.
+- **Kenarlar:** herkese açık sitede köşesiz (keskin) öğeler ve 2px kenarlık; panel ve yönetimde `--radius` (6px) yuvarlatma.
 - **Gölge:** herkese açık sitede bulanıklıksız sert gölge (`4px 4px 0 var(--secondary)`), basılınca gölge kapanır ve öğe 2px kayar. Panel ve yönetimde gölge yok veya çok hafif.
 - **Görseller:** sprite ve piksel çizimler `image-rendering: pixelated` ile, yalnızca tam sayı katı ölçeklenir (1×, 2×, 4×, 8×). Bulanık ölçekleme yasak.
 - **Desenler:** yıldız alanı/dither deseni yalnızca kapak bölümünde ve düşük opaklıkta. Tarama çizgisi (scanline) efekti metin üzerinde kullanılmaz.
@@ -116,7 +116,7 @@ Token adları `src/app/globals.css` içindeki shadcn/ui değişken düzeniyle e�
 
 ## 6. Maskot: beyaz piksel dinozor
 
-Gerçek maskot dosyası proje sahibi tarafından sağlanacak. **O zamana kadar uygulamada uydurma bir dinozor çizilmez**; maskot alanları boş kalır veya etkinlik logosu kullanılır.
+Gerçek maskot dosyası proje sahibi tarafından sağlanacak. O zamana kadar `src/components/brand/mascot.tsx` içinde **açıkça geçici olarak işaretlenmiş** (`data-placeholder="mascot"`), özgün ve basit bir piksel SVG kullanılır. Gerçek dosya geldiğinde yalnızca bu bileşenin içi değişir; kullanım yerleri etkilenmez.
 
 | Konu | Karar |
 |---|---|
@@ -142,7 +142,7 @@ Gerçek maskot dosyası proje sahibi tarafından sağlanacak. **O zamana kadar u
 |---|---|---|---|
 | Amaç | Etkinliği tanıtmak, başvuru almak, sonuçları göstermek | Katılımcının/eğitmenin/jürinin yapacağı işi göstermek | Organizasyonu hızlı ve hatasız yönetmek |
 | Oyun yoğunluğu | Yüksek | Orta | Düşük |
-| Tema | Koyu varsayılan, açık seçenekli | Sistem tercihi | Sistem tercihi |
+| Tema | Koyu varsayılan, kullanıcı seçimi korunur | Aynı tercih | Aynı tercih |
 | Piksel font | Başlıklar, geri sayım, aşama haritası | Yalnızca etkinlik başlığı ve ilerleme sayıları | Yok (yalnızca logo) |
 | Etkinlik teması | Tam (renk, kapak, maskot) | Etkinlik şeridi ve vurgu rengi | Yalnızca etkinlik seçicide renk noktası |
 | Köşe / gölge | Piksel köşe, sert gölge | Hafif yuvarlak, gölgesiz | Hafif yuvarlak, ince kenarlık |
@@ -201,3 +201,52 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 - Afiş görselleri projeye yüklenirse palet ve biçim dili onlarla doğrulanacak.
 - Pixelify Sans'ın Türkçe glif kontrolü ilk uygulamada yapılacak; sonuç bu belgeye işlenecek.
 - Ana sayfanın ayrıntılı tasarım gereksinimleri ayrıca verilecek.
+
+## 13. Uygulama (Aşama 2.1)
+
+### Token'lar — `src/app/globals.css`
+
+| Grup | CSS değişkeni | Tailwind sınıfı |
+|---|---|---|
+| Zemin / metin | `--background`, `--foreground` | `bg-background`, `text-foreground` |
+| Yüzey | `--surface`, `--surface-foreground` (shadcn uyumluluğu için `card`, `popover` aynı değere bağlı) | `bg-surface`, `bg-card` |
+| Ana renk | `--primary` (dolgu), `--primary-foreground`, `--link` (metin olarak primary; açık temada `#0B7C80`) | `bg-primary`, `text-link` |
+| İkincil | `--secondary`, `--secondary-foreground` | `bg-secondary`, `border-secondary` |
+| Vurgu | `--accent`, `--accent-foreground` | `bg-accent` |
+| Sakin | `--muted` (hover/ikincil zemin), `--muted-foreground` | `bg-muted`, `text-muted-foreground` |
+| Durum | `--success`, `--warning`, `--error` (`destructive` = `error`) | `text-success`, `bg-error/12` … |
+| Çizgi | `--border`, `--input`, `--ring` | `border`, `ring` |
+| Maskot | `--mascot` | `text-mascot` |
+| Şekil | `--radius` (6px), `--pixel` (4px), `--pixel-shadow` | `rounded-md`, `shadow-pixel`, `shadow-pixel-sm` |
+| Tipografi | `--font-pixel` → `font-display`, `--font-body` → `font-sans` | `font-display`, `font-sans` |
+| Boşluk | Tailwind 4 varsayılan ölçeği (4px taban, `--spacing: 0.25rem`) | `p-4`, `gap-6` … |
+
+- `:root` koyu temadır; açık tema `.light` sınıfıyla gelir. `next-themes` sınıfı `<html>`'e yazar, seçim `localStorage`'da korunur (`defaultTheme="dark"`).
+- **Etkinlik teması bağlantı noktası (Aşama 2.2):** etkinlik sayfası kapsayıcısı aynı değişkenleri `style` ile ezer (`--primary`, `--accent`, `--link`, …). Bileşenler hex içermediği için ek değişiklik gerekmez.
+
+### Fontlar
+- **Pixelify Sans** (`latin-ext`, 500–700): yalnızca BrandLogo ve özel başlıklar (`font-display`). Türkçe glif kontrolü yapıldı: `Ç Ğ İ I Ö Ş Ü ç ğ ı i ö ş ü` doğru çiziliyor.
+- **Instrument Sans** (`latin-ext`): tüm metinler.
+- İkisi de `next/font` ile kendi sunucumuzdan servis edilir.
+
+### Bileşenler
+| Bileşen | Yer | Not |
+|---|---|---|
+| `Button` | `components/ui/button.tsx` | Yeni `pixel` varyantı: köşesiz, sert gölge, basılınca gölgeye oturur |
+| `Card` | `components/ui/card.tsx` | `default` ve `pixel` varyantları |
+| `Badge`, `Input`, `Select`, `Dialog` | `components/ui/` | Token'lara bağlandı, yeniden kullanıldı |
+| `Container` | `components/layout/container.tsx` | İçerik genişliği (max 72rem) ve yatay boşluk |
+| `SectionHeader` | `components/shared/section-header.tsx` | Accent piksel karesi + başlık; `pixel` seçeneği |
+| `ThemeToggle` | `components/layout/theme-toggle.tsx` | Koyu / Açık / Sistem, seçili olan işaretli |
+| `BrandLogo` | `components/brand/brand-logo.tsx` | `full` (maskot + GAME JAM + BAUNTEK), `compact`, `mark` |
+| `Mascot` | `components/brand/mascot.tsx` | Geçici SVG, tam sayı ölçek |
+| `PublicHeader`, `PublicNav`, `MobileNavigation` | `components/layout/` | Oturum durumu sunucuda okunur; aktif sayfa `aria-current` |
+| `PublicFooter` | `components/layout/public-footer.tsx` | Dinamik yıl; iletişim yalnızca yayındaki etkinliğin ayarından |
+
+### Menü kuralı
+`src/config/navigation.ts` içindeki `enabled: false` öğeler bağlantı olarak çizilmez, "Yakında" olarak gösterilir. Bir sayfa tamamlandığında yalnızca `enabled` açılır.
+
+### Bilinçli kararlar
+- BAUNTEK alanı resmi logo dosyası sağlanana kadar metindir.
+- Footer'da sosyal medya yok; doğrulanmış değer sağlanınca eklenecek. İletişim bilgisi yayındaki etkinliğin "Kontenjan ve iletişim" ayarından gelir, yoksa gösterilmez.
+- Posterler arka plan olarak kullanılmadı; kapak motifi özgün piksel karo alanıdır.

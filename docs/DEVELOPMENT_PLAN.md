@@ -30,7 +30,21 @@ Faz 1 notları:
 
 Hazırlık: ✅ `docs/DESIGN_SYSTEM.md` (Retro Pixel Art + Modern Gaming UI, 2026 paleti, maskot kuralları, etkinlik teması genişleme planı). Ana sayfa ayrıntılı gereksinimleri bekleniyor.
 
-- Tasarım sistemini koda uygulama (tokenlar, piksel varyantlar, Pixelify Sans) ve `EventTheme` genişlemesi + `EventSection` tablosu
+### Aşama 2.1 — Ortak tasarım sistemi ve public layout ✅ (onay bekliyor)
+
+| İş | Durum |
+|---|---|
+| Design token'ları (renk, radius, tipografi, spacing), koyu varsayılan + açık tema, tercih kalıcılığı | ✅ |
+| Pixelify Sans + Instrument Sans, Türkçe glif kontrolü | ✅ |
+| BrandLogo, geçici Mascot, Container, SectionHeader, Card, Button `pixel` varyantı | ✅ |
+| Public header (aktif sayfa, oturuma göre menü), mobil menü | ✅ |
+| Public footer (dinamik yıl, doğrulanmamış bilgi yok) | ✅ |
+| E2E: menü, tema kalıcılığı, oturum durumu, mobil menü, footer | ✅ |
+
+### Aşama 2.2 — Etkinlik bazlı dinamik tema ⏳
+- `EventTheme` genişlemesi + `EventSection` tablosu, `EventThemeScope`, kontrast doğrulaması
+
+### Sonraki
 
 - Ana sayfa (aktif etkinlik seçimi, geri sayım, SSS, ekip), etkinlik listesi/arşiv, etkinlik detay
 - Etkinlik teması (EventTheme → CSS değişkenleri), logo/kapak yükleme → **dosya depolama altyapısı** (local + S3 adaptörü, `StoredFile` tablosu)
