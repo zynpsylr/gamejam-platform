@@ -50,11 +50,16 @@ test.describe("ana sayfa", () => {
     await expect(page.locator("main")).not.toContainText("@kamp.test");
   });
 
-  test("diğer, geçmiş etkinlikler ve SSS; taslak etkinlik ve sahte oyun/sponsor bölümü yok", async ({ page }) => {
+  test("diğer, geçmiş etkinlikler ve SSS; taslak etkinlik ve oyun/sponsor yer tutucusu sahte kayıt içermez", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("region", { name: "Yayındaki diğer etkinlikler" })).toContainText("Kış Game Jam 2026");
     await expect(page.getByRole("region", { name: "Geçmiş etkinlikler" })).toContainText("Oyun Geliştirme Kampı 2025");
-    await expect(page.getByRole("heading", { name: /Oyunlar|Sponsorlar/ })).toHaveCount(0);
+    // Oyun ve sponsor modülleri henüz yok: bölümler açıklayıcı yer tutucudur, uydurma oyun/sponsor kaydı içermez.
+    const games = page.getByRole("region", { name: "Oyunlar", exact: true });
+    await expect(games).toContainText("Oyunlar Game Jam'den sonra burada");
+    await expect(games.getByRole("link")).toHaveCount(0);
+    const sponsors = page.getByRole("region", { name: "Sponsorlar ve destekçiler" });
+    await expect(sponsors.getByRole("img")).toHaveCount(0);
 
     const faq = page.getByRole("region", { name: "Sıkça sorulan sorular" });
     const question = faq.getByRole("button", { name: "Kimler başvurabilir?" });

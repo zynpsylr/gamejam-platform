@@ -47,8 +47,9 @@ Hazırlık: ✅ `docs/DESIGN_SYSTEM.md` (Retro Pixel Art + Modern Gaming UI, 202
 |---|---|
 | Migration `event_theme_homepage`: `EventTheme` + `secondaryColor`, `backgroundColor`, `surfaceColor`, `textColor`, `displayFont` (enum), `mascotImageUrl`; `EventMembership.isPublic`; renk/URL CHECK kısıtları | ✅ |
 | Etkinlik teması → CSS değişkenleri (`EventThemeScope`, `modules/events/theme.ts`); yalnızca etkinlik kapsayıcısına uygulanır | ✅ |
-| Öne çıkan etkinlik kuralı, geri sayım hedefi, başvuru butonu durumu, 4 adımlı süreç (`modules/events/public.ts`, birim testli) | ✅ |
+| Öne çıkan etkinlik kuralı, geri sayım hedefi, başvuru butonu durumu, 5 adımlı süreç (`modules/events/public.ts`, birim testli) | ✅ |
 | Ana sayfa: hero (etkinlik sahnesi), geri sayım, etkinlik hakkında, aşama haritası, ekip, yayındaki diğer etkinlikler, geçmiş etkinlikler, SSS (accordion), boş durum | ✅ |
+| Ana sayfa yeniden tasarımı (proje sahibi geri bildirimi): katmanlı piksel oyun dünyası hero'su, animasyonlar, 5 aşamalı harita, oyun ve sponsor yer tutucuları (DESIGN_SYSTEM.md §15) | ✅ |
 | Yönetim: genişletilmiş tema formu (kontrast doğrulaması, font listesi, maskot adresi), ekip üyesi için "Ana sayfada göster" (denetim kaydıyla) | ✅ |
 | Seed: tema renkleri, açıklama, SSS, izinli ekip üyeleri (sentetik) | ✅ |
 | Testler: birim (kurallar, tema), entegrasyon (ana sayfa verisi, görünürlük), E2E (ana sayfa, mobil taşma) | ✅ |
@@ -58,7 +59,7 @@ Kurallar ve kararlar:
 - **Geri sayım:** başvuru öncesi → açılış, başvuru → kapanış, aday değerlendirme/katılım onayı → kamp başlangıcı, eğitim/takım → etkinlik bitişi, yarışma → etkinlik bitişi. Game Jam'in ayrı tarihleri Aşama 4'te gelecek. Geçmiş hedefte sayaç gösterilmez.
 - **Başvuru butonu:** başvuru modülü yok (`config/features.ts` → `applications: false`). Dönem açıkken buton pasif ve nedeni yazılı; çalışmayan bağlantı yok.
 - **Ekip:** varsayılan gizli. Organizatör/yönetici kişinin onayı alındıktan sonra "Ana sayfada göster"i açar. Yalnızca organizatör, eğitmen, yardımcı eğitmen; pasif kullanıcı ve e-posta gösterilmez. Kişinin kendi onayını profilinden vermesi profil sayfasıyla (Aşama 3) eklenebilir.
-- **Gösterilmeyenler:** oyunlar (Aşama 4) ve sponsorlar (Aşama 6) gerçek veri olana kadar bölüm olarak çizilmez; yarışma teması ve sonuçlar ana sayfada hiç gösterilmez.
+- **Oyun ve sponsor bölümleri:** proje sahibinin isteğiyle bölüm olarak var, ancak modüller (Aşama 4 ve 6) gelene kadar yalnızca açıklayıcı yer tutucu gösterir; sahte oyun, sahte sponsor logosu yok. Yarışma teması ve sonuçlar ana sayfada gösterilmez.
 - **Font:** Silkscreen `latin-ext` alt kümesine rağmen ğ ş ı İ içermediği için listeden çıkarıldı; izinli fontlar Pixelify Sans, Jersey 10, Tiny5 (tarayıcıda doğrulandı).
 - `EventSection` (bölüm görünürlüğü/sırası) ve dosya yükleme bu aşamada yapılmadı; maskot/kapak şimdilik https adresi.
 

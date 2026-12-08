@@ -45,7 +45,8 @@ export function isPastEvent(event: Candidate & { publishStatus: string }, now: D
   return event.phase === "COMPLETED" || (!!event.endsAt && event.endsAt <= now);
 }
 
-export type CountdownTarget = { label: string; at: Date };
+/** `from`: hedefe giden dönemin başlangıcı (ilerleme çubuğu için); bilinmiyorsa null. */
+export type CountdownTarget = { label: string; at: Date; from: Date | null; periodLabel: string };
 
 /**
  * Aşamaya göre geri sayım hedefi. Hedef geçmişteyse null (negatif sayaç gösterilmez).
@@ -56,17 +57,21 @@ export function getCountdownTarget(event: Candidate, now: Date): CountdownTarget
   const target = ((): CountdownTarget | null => {
     switch (event.phase) {
       case "PRE_APPLICATION":
-        return event.applicationOpensAt ? { label: "Başvuruların açılmasına", at: event.applicationOpensAt } : null;
+        return event.applicationOpensAt
+          ? { label: "Başvuruların açılmasına", at: event.applicationOpensAt, from: null, periodLabel: "Başvuru öncesi" }
+          : null;
       case "APPLICATION":
-        return event.applicationClosesAt ? { label: "Başvuruların kapanmasına", at: event.applicationClosesAt } : null;
+        return event.applicationClosesAt
+          ? { label: "Başvuruların kapanmasına", at: event.applicationClosesAt, from: event.applicationOpensAt, periodLabel: "Başvuru dönemi" }
+          : null;
       case "CANDIDATE_REVIEW":
       case "PARTICIPATION_CONFIRMATION":
-        return event.startsAt ? { label: "Kampın başlamasına", at: event.startsAt } : null;
+        return event.startsAt ? { label: "Kampın başlamasına", at: event.startsAt, from: event.applicationClosesAt, periodLabel: "Değerlendirme dönemi" } : null;
       case "TRAINING":
       case "TEAM_FORMATION":
-        return event.endsAt ? { label: "Etkinliğin bitmesine", at: event.endsAt } : null;
+        return event.endsAt ? { label: "Etkinliğin bitmesine", at: event.endsAt, from: event.startsAt, periodLabel: "Kamp süresi" } : null;
       case "COMPETITION":
-        return event.endsAt ? { label: "Yarışmanın bitmesine", at: event.endsAt } : null;
+        return event.endsAt ? { label: "Yarışmanın bitmesine", at: event.endsAt, from: event.startsAt, periodLabel: "Kamp süresi" } : null;
       default:
         return null;
     }
@@ -89,12 +94,13 @@ export function getApplicationCta(event: Candidate, now: Date, applicationModule
   return notYet ? { state: "upcoming", opensAt: event.applicationOpensAt } : { state: "closed" };
 }
 
-/** Ziyaretçiye gösterilen dört adımlı süreç. */
+/** Ziyaretçiye gösterilen beş adımlı süreç. */
 export const JOURNEY_STEPS = [
-  { key: "application", label: "Başvuru", description: "Başvurular alınır, adaylar değerlendirilir." },
-  { key: "training", label: "Eğitim Kampı", description: "Programcı ve tasarımcılar eğitimlere katılır, takımlar kurulur." },
-  { key: "jam", label: "Game Jam", description: "Takımlar sınırlı sürede oyunlarını geliştirir." },
-  { key: "results", label: "Sonuçlar", description: "Jüri değerlendirir, sonuçlar açıklanır." },
+  { key: "application", label: "Başvuru", description: "Başvurular alınır, adaylar değerlendirilir ve katılımcılar belirlenir." },
+  { key: "training", label: "Eğitim Kampı", description: "Programcı ve tasarımcılar oyun geliştirme eğitimlerine katılır." },
+  { key: "team", label: "Takım Oluşturma", description: "Programcı ve tasarımcılardan karma takımlar kurulur." },
+  { key: "jam", label: "Game Jam", description: "Takımlar sınırlı sürede oynanabilir bir oyun geliştirir." },
+  { key: "results", label: "Sonuçlar", description: "Jüri oyunları değerlendirir, sonuçlar açıklanır." },
 ] as const;
 export type JourneyStepKey = (typeof JOURNEY_STEPS)[number]["key"];
 
@@ -104,11 +110,11 @@ const PHASE_TO_STEP: Record<EventPhase, number> = {
   CANDIDATE_REVIEW: 0,
   PARTICIPATION_CONFIRMATION: 0,
   TRAINING: 1,
-  TEAM_FORMATION: 1,
-  COMPETITION: 2,
-  JURY_EVALUATION: 3,
-  RESULTS: 3,
-  COMPLETED: 4,
+  TEAM_FORMATION: 2,
+  COMPETITION: 3,
+  JURY_EVALUATION: 4,
+  RESULTS: 4,
+  COMPLETED: 5,
 };
 
 export type JourneyStepState = "done" | "current" | "upcoming";

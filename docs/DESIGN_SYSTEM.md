@@ -131,7 +131,7 @@ Gerçek maskot dosyası proje sahibi tarafından sağlanacak. O zamana kadar `sr
 ## 7. Hareket
 
 - Piksel animasyonlar `steps()` ile kare kare oynar (yumuşak geçiş değil).
-- Sayfa başına en fazla bir kendiliğinden hareket anı: ana sayfada kapak + maskot göz kırpma. Bölüm bölüm kayarak gelen içerik yok.
+- Panel ve yönetim ekranlarında kendiliğinden hareket yok. Herkese açık ana sayfa bilinçli istisnadır: proje sahibinin isteğiyle "canlı oyun dünyası" olarak tasarlandı (ayrıntı: bölüm 15). Orada da yalnızca `transform`/`opacity` animasyonu kullanılır.
 - Kullanıcı eylemine yanıt veren hareket serbest: buton basma, menü açılma, aşama tamamlanınca rozet "pop".
 - Panel ve yönetimde yalnızca 120–180 ms işlevsel geçişler.
 - `prefers-reduced-motion` açıksa tüm kendiliğinden animasyonlar durur (mevcut `globals.css` kuralı).
@@ -259,20 +259,46 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 - **Sahne** etkinliğin "oyun ekranı"dır: açık/koyu temadan bağımsız kendi zemin/metin rengi vardır. Kaydederken sahne metni ile zemin/yüzey arasında ≥ 4.5:1 kontrast zorunludur.
 - Koyu temada kapsam içindeki piksel gölge `--secondary` olur; açık temada koyu kontur kalır. Hero yılı açık temada koyu metin + etkinlik renginde gölgeyle yazılır (açık zeminde cyan metin okunmaz).
 
-### Ana sayfa bileşenleri — `components/home/`
-| Bileşen | Not |
-|---|---|
-| `EventHero` | Sol: aşama rozeti, ad + büyük yıl, özet, Başvuru Yap / Etkinliği İncele, durum notu. Sağ: `EventStage` |
-| `EventStage` | 64×40 piksellik özgün SVG sahne (kod, kalem, oyun kolu, gezegen, zemin) + maskot + konuşma balonu + gerçek verili üst şerit (başlangıç tarihi, kontenjanlar) |
-| `Countdown` | İstemci bileşeni; gün/saat/dakika/saniye kutuları, süre dolunca sıfırda durur |
-| `JourneyMap` | Dört duraklı "seviye haritası": tamamlanan (accent + onay), mevcut (primary + maskot), sıradaki (sakin). Mobilde dikey |
-| `TeamGrid` | Kare piksel çerçeveli fotoğraf; fotoğraf yoksa baş harfler |
-| `EventCard` | Kapak görseli ya da etkinlik renkleriyle üretilen piksel ufuk + yıl |
-| `FaqList` | `ui/accordion.tsx` (piksel artı/eksi işaretli) |
-| `EventMascot` | Etkinliğin maskot görseli; yoksa varsayılan geçici dinozor |
-
-### Hareket
-Tek sürekli hareket maskotun iki karelik, piksel adımlı bekleme animasyonudur (`animate-idle`, `animate-idle-cell`); `prefers-reduced-motion` ile durur. Geri sayım saniyede bir güncellenir.
+### Ana sayfa bileşenleri
+Aşama 2.2 yeniden tasarımında değişti; güncel liste bölüm 15'te.
 
 ### Referanslar hakkında not
-Ana sayfa tasarımında codedex.io, globalgamejam.org, itch.io/jams ve BAUNTEK afişi bu geliştirme ortamından açılamadı (ağ politikası). Tasarım bu belgede yazılı ilkeler ve palete göre yapıldı; referanslar görsel olarak incelenmedi.
+Referans siteler (codedex.io, globalgamejam.org, itch.io/jams, devpost) bu geliştirme ortamından açılamadı (ağ politikası). Yeniden tasarımda yön, proje sahibinin hazırladığı "GameJam Claude Referans Rehberi" PDF'inden alındı; siteler doğrudan incelenmedi ve hiçbir çizim kopyalanmadı.
+
+## 15. Ana sayfa yeniden tasarımı: piksel oyun dünyası (Aşama 2.2, revizyon)
+
+İlk ana sayfa "fazla düz ve jenerik" bulunduğu için hero ve bölüm kompozisyonu yeniden kuruldu.
+
+### Yön
+- **Ana fikir:** sayfa tek bir yatay oyun dünyasıdır. Hero, etkinliğin "başlangıç ekranı"; aşağıdaki bölümler sahne (koyu, `bg-stage`) ve sayfa (açık/koyu tema) bantları olarak sırayla gelir.
+- **2026 BAUNTEK afişinden:** beyaz piksel dinozor, Balıkesir silüeti (Saat Kulesi, sütunlu üniversite binası, anten ışıklı Teknokent kulesi), turkuaz devre yolları, derin mavi zemin, yeşillik.
+- **Codédex Holiday Hackathon'dan (PDF'teki tarifiyle):** başlık, tarih ve CTA sahnenin bir parçasıdır; bir "çalışma masası" (kod yazılan ekran + oyun ekranı) atmosferi.
+- **Global Game Jam'den:** bilgi mimarisi; hakkında → aşamalar → ekip → etkinlikler → oyunlar → sponsorlar → SSS.
+- **itch.io'dan:** etkinlik kartlarında kapak + yıl + durum rozeti.
+- **Devpost'tan:** işlevsel hiyerarşi; tarih, konum, kontenjan ve başvuru durumu her zaman ilk bakışta.
+
+### Bileşenler
+| Dosya | Not |
+|---|---|
+| `components/pixel/pixel-sprite.tsx`, `sprites.ts` | Metin tabanlı sprite'lar (palet anahtarları tema token'larına bağlı), satır içi dikdörtgen birleştirmeyle SVG. Dinozor (bekleme, göz kırpma, iki koşu karesi), oyun kolu, kalem, kod etiketi, aşama ve bölüm simgeleri |
+| `home/hero-world.tsx` | Katmanlı sahne: gökyüzü bantları → yıldızlar → bulutlar → şehir silüeti ve simge yapılar → tepeler/ağaçlar → devre zemini; önde masa, maskot, konuşma balonu, yüzen nesneler |
+| `home/parallax-scene.tsx` | İstemci: kaydırma ve fare konumunu CSS değişkenine yazar (rAF, görünür değilken durur, dokunmatikte ve reduced-motion'da kapalı) |
+| `home/reveal.tsx` | İstemci: görünüme giren bloğu bir kez belirgin yapar; JS yoksa içerik zaten görünür |
+| `home/event-hero.tsx` | Durum rozeti, ad + büyük yıl, slogan, özet, Başvuru Yap / Etkinliği İncele, durum notu, tarih ve konum çipleri |
+| `home/countdown.tsx` | Arcade skor tabelası: 24 bölmeli dönem ilerleme çubuğu (`role="progressbar"`), düşen rakamlar |
+| `home/journey-map.tsx` | Beş duraklı seviye haritası (Başvuru, Eğitim Kampı, Takım Oluşturma, Game Jam, Sonuçlar): geçilen bayrak, mevcut dinozor + nabız, sıradaki kilit. Mobilde dikey |
+| `home/team-grid.tsx` | Karakter seçim kartları (damalı arka plan, üzerine gelince "1P") |
+| `home/event-card.tsx` | Kapak görseli ya da etkinlik renkleriyle üretilen şehir + dinozor + yıl; durum rozeti |
+| `home/games-showcase.tsx` | Oyun modülü gelene kadar arcade kabini yer tutucusu; sahte oyun yok |
+| `home/sponsors-band.tsx` | Sponsor modülü gelene kadar açıklama; yalnızca gerçek iletişim e-postası varsa "Destek ol" |
+| `home/faq-list.tsx` | Diyalog kutusu görünümlü accordion + dinozor balonu |
+| `home/section-title.tsx` | Piksel simge karosu + kabartma gölgeli başlık |
+| `layout/public-footer.tsx` | Footer üstünde koşan dinozorlu zemin şeridi |
+
+### Hareket envanteri (hepsi `globals.css`, `steps()` ile kare kare)
+- Hero girişi: rozet → başlık → yıl → slogan → metin → CTA kademeli (`.enter`), dinozor yukarıdan iner (`.dino-land`), balon açılır (`.bubble-pop`), slogan sonunda yanıp sönen imleç.
+- Sürekli ve hafif: yıldız parlaması, bulut kayması, pencere ışıkları, Teknokent anten ışığı, devre yollarında akan ışık (`.circuit-pulse`), ekranda yazılan kod satırları, oyun ekranında zıplayan karakter, dinozor bekleme + göz kırpma, yüzen nesneler.
+- Paralaks: katmanlar `--depth` ile kaydırma ve fareye göre kayar.
+- Bölümler: kaydırınca bir kez belirir (`.reveal`), aşama haritası yolu yürür, mevcut durak nabız atar, geri sayım rakamları düşer, "yükleniyor" çubuğu sırayla yanar, footer'da dinozor koşar.
+- Kullanıcıya yanıt: CTA üzerine gelince zıplama, kart kapağında yakınlaşma, karakter kartında kayan dama deseni.
+- `prefers-reduced-motion: reduce`: tüm animasyonlar ve paralaks durur, sahne statik ve eksiksiz çizilir.

@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Mail, Phone } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { PixelSprite } from "@/components/pixel/pixel-sprite";
+import { DINO_RUN_A, DINO_RUN_B } from "@/components/pixel/sprites";
 import { Container } from "@/components/layout/container";
 import { FOOTER_LINKS } from "@/config/navigation";
 import { getPublicContact } from "@/modules/events/queries";
@@ -39,7 +41,15 @@ async function CopyrightYear() {
 
 export function PublicFooter() {
   return (
-    <footer className="pixel-edge-top mt-16 bg-surface pt-4">
+    <footer className="bg-surface">
+      {/* Dekoratif zemin şeridi: maskot sayfanın sonunda koşar (azaltılmış harekette durur). */}
+      <div aria-hidden className="relative h-16 overflow-hidden border-b-4 border-secondary bg-stage">
+        <div className="absolute inset-x-0 bottom-0 h-2 bg-[repeating-linear-gradient(90deg,var(--stage-surface)_0_12px,transparent_12px_24px)]" />
+        <div className="footer-walk absolute bottom-2 left-0 w-14">
+          <PixelSprite rows={DINO_RUN_A} className="run-a w-full" />
+          <PixelSprite rows={DINO_RUN_B} className="run-b absolute inset-0 w-full" />
+        </div>
+      </div>
       <Container className="grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <BrandLogo variant="compact" />

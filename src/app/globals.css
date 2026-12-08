@@ -175,16 +175,6 @@
   --pixel-shadow: var(--secondary);
 }
 
-/* Hero'daki büyük yıl: koyu temada etkinlik rengi, açık temada okunur koyu metin + etkinlik renginde piksel gölge. */
-.hero-year {
-  color: var(--primary);
-  text-shadow: 4px 4px 0 var(--pixel-shadow);
-}
-.light .hero-year {
-  color: var(--foreground);
-  text-shadow: 4px 4px 0 var(--primary);
-}
-
 /* Maskotun bekleme animasyonu: iki karelik, piksel adımlı (yumuşak değil). Hareket azaltma tercihine uyar. */
 @keyframes idle-bob {
   0%, 100% { transform: translateY(0); }
@@ -202,6 +192,252 @@
   .animate-idle-cell {
     animation: idle-bob-cell 1.2s steps(1, end) infinite;
   }
+}
+
+/* ==========================================================================
+ * Ana sayfa oyun dünyası (components/home). Hareketler piksel adımlıdır (steps), yumuşak geçiş değil.
+ * Hepsi dekoratiftir; "hareketi azalt" tercihinde durur (en alttaki medya sorgusu ve .cloud-drift kuralı).
+ * ========================================================================== */
+
+/* Gökyüzü: yumuşak gradyan yerine piksel oyunlardaki gibi kademeli renk bantları. */
+.sky-bands {
+  background: linear-gradient(
+    to bottom,
+    var(--stage) 0 66%,
+    color-mix(in srgb, var(--secondary) 12%, var(--stage)) 66% 74%,
+    color-mix(in srgb, var(--secondary) 24%, var(--stage)) 74% 82%,
+    color-mix(in srgb, var(--secondary) 38%, var(--stage)) 82% 100%
+  );
+}
+
+/* Paralaks: ParallaxScene --scroll (px) ve --mx/--my (-0.5…0.5) yazar; her katman kendi --depth değeriyle kayar. */
+.parallax-layer {
+  transform: translate3d(calc(var(--mx, 0) * var(--depth, 0) * -160px), calc(var(--scroll, 0) * var(--depth, 0) * 1px + var(--my, 0) * var(--depth, 0) * -60px), 0);
+  will-change: transform;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.star {
+  animation: twinkle 3.2s steps(2, end) infinite;
+}
+
+@keyframes drift {
+  from { transform: translateX(-12rem); }
+  to { transform: translateX(calc(100vw + 2rem)); }
+}
+.cloud-drift {
+  left: 0;
+  animation: drift 80s linear infinite;
+  animation-delay: -20s;
+}
+.cloud-slow {
+  animation-duration: 120s;
+  animation-delay: -75s;
+}
+
+@keyframes window-blink {
+  0%, 70%, 100% { opacity: 1; }
+  72%, 90% { opacity: 0.15; }
+}
+.window-blink {
+  animation: window-blink 7s steps(1, end) infinite;
+}
+
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.float-a { animation: float-y 3s steps(4, end) infinite; }
+.float-b { animation: float-y 3.8s steps(4, end) infinite -1.2s; }
+.float-c { animation: float-y 4.4s steps(4, end) infinite -2s; }
+
+.dino-idle {
+  animation: idle-bob 1.2s steps(1, end) infinite;
+}
+@keyframes land {
+  0% { transform: translateY(-120px); }
+  70% { transform: translateY(0); }
+  85% { transform: translateY(-12px); }
+  100% { transform: translateY(0); }
+}
+.dino-land {
+  animation: land 0.8s steps(8, end) 0.35s both;
+}
+@keyframes pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+.bubble-pop {
+  transform-origin: 80% 100%;
+  animation: pop 0.3s steps(3, end) 1.2s both;
+}
+
+@keyframes enter-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.enter {
+  animation: enter-up 0.5s steps(5, end) var(--enter-delay, 0ms) both;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.blink { animation: blink 1s steps(1, end) infinite; }
+.typing::after {
+  content: "_";
+  margin-left: 0.15em;
+  animation: blink 1s steps(1, end) infinite;
+}
+
+/* Hero başlığı: piksel "kabartma" (kademeli sert gölge). */
+.hero-title {
+  text-shadow: 2px 2px 0 var(--secondary), 4px 4px 0 var(--secondary), 6px 6px 0 var(--stage-surface);
+}
+.hero-year {
+  color: var(--accent);
+  text-shadow: 3px 3px 0 var(--secondary), 6px 6px 0 var(--secondary), 9px 9px 0 var(--stage-surface);
+}
+
+@keyframes nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.cta-bounce:hover { animation: nudge 0.4s steps(2, end) infinite; }
+
+/* Bölüm girişi (Reveal): JS hazır olunca gizlenir, görünüme girince kademeli belirir. */
+.reveal {
+  transition: opacity 0.5s steps(5, end), transform 0.5s steps(5, end);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal[data-armed]:not([data-shown]) {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+/* Devre zemini: izlerde ilerleyen ışık darbesi. */
+.circuit-pulse {
+  stroke-dasharray: 6 60;
+  animation: circuit-flow 3.6s linear infinite;
+}
+@keyframes circuit-flow {
+  to { stroke-dashoffset: -66; }
+}
+
+/* Çalışma masası: kod satırları yazılıyormuş gibi soldan uzar. */
+.code-type {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: code-type 4s steps(6, end) infinite;
+}
+@keyframes code-type {
+  0% { transform: scaleX(0); }
+  60%, 100% { transform: scaleX(1); }
+}
+.screen-hop {
+  transform-box: fill-box;
+  animation: idle-bob 0.8s steps(1, end) infinite;
+}
+
+/* Dinozor göz kırpması: DINO_BLINK katmanı ~4 sn'de bir kısa süre görünür. */
+.eye-blink {
+  opacity: 0;
+  animation: eye-blink 4.2s steps(1, end) infinite 1.6s;
+}
+@keyframes eye-blink {
+  0%, 94%, 100% { opacity: 0; }
+  95%, 98% { opacity: 1; }
+}
+
+/* Geri sayım rakamı değişince yukarıdan düşer (key değişimiyle yeniden oynar). */
+.digit-drop {
+  display: inline-block;
+  animation: digit-drop 0.35s steps(4, end);
+}
+@keyframes digit-drop {
+  from { transform: translateY(-40%); opacity: 0.2; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Aşama haritası: yürüyen kesikli yol. */
+.map-path {
+  stroke-dasharray: 10 10;
+  animation: march 1.6s linear infinite;
+}
+@keyframes march {
+  to { stroke-dashoffset: -40; }
+}
+.node-pulse {
+  animation: node-pulse 1.4s steps(2, end) infinite;
+}
+@keyframes node-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent); }
+}
+
+/* Karakter seçimi kartı: piksel damalı arka plan. */
+.character-bg {
+  background-color: var(--stage);
+  background-image:
+    linear-gradient(45deg, var(--stage-surface) 25%, transparent 25% 75%, var(--stage-surface) 75%),
+    linear-gradient(45deg, var(--stage-surface) 25%, transparent 25% 75%, var(--stage-surface) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+.group:hover .character-bg,
+.group:focus-within .character-bg {
+  animation: checker-scroll 1s steps(4, end) infinite;
+}
+@keyframes checker-scroll {
+  to { background-position: 16px 16px, 24px 24px; }
+}
+
+/* Etkinlik kapağı: üzerine gelince kademeli yakınlaşma. */
+.cover-zoom {
+  transition: transform 0.4s steps(4, end);
+}
+.group:hover .cover-zoom,
+.group:focus-within .cover-zoom {
+  transform: scale(1.06);
+}
+
+/* Arcade "yükleniyor" çubuğu: bölümler sırayla yanar. */
+.load-seg {
+  animation: load-seg 1.8s steps(1, end) infinite;
+}
+@keyframes load-seg {
+  0%, 45% { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
+}
+
+.section-title {
+  text-shadow: 3px 3px 0 color-mix(in srgb, var(--secondary) 55%, transparent);
+}
+
+/* Altbilgi: zemin şeridinde yürüyen dinozor. */
+.footer-walk {
+  animation: walk-across 26s linear infinite;
+}
+@keyframes walk-across {
+  from { transform: translateX(-80px); }
+  to { transform: translateX(calc(100vw + 20px)); }
+}
+.run-a { animation: frame-a 0.4s steps(1, end) infinite; }
+.run-b { animation: frame-b 0.4s steps(1, end) infinite; }
+@keyframes frame-a { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes frame-b { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-drift { animation: none; }
+  .cloud-drift.cloud-slow { left: 60%; }
+  .cloud-drift:not(.cloud-slow) { left: 15%; }
+  .eye-blink, .run-b { opacity: 0; }
+  .footer-walk { animation: none; transform: translateX(8vw); }
+  .code-type { transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

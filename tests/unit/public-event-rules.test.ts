@@ -49,7 +49,7 @@ describe("öne çıkan etkinlik kuralı", () => {
 describe("geri sayım", () => {
   it("aşamaya göre doğru hedefi seçer", () => {
     expect(getCountdownTarget(ev("1", "PRE_APPLICATION", [3, 10, 20, 30]), now)?.label).toBe("Başvuruların açılmasına");
-    expect(getCountdownTarget(ev("1", "APPLICATION", [-3, 10, 20, 30]), now)?.at).toEqual(day(10));
+    expect(getCountdownTarget(ev("1", "APPLICATION", [-3, 10, 20, 30]), now)).toMatchObject({ at: day(10), from: day(-3) });
     expect(getCountdownTarget(ev("1", "CANDIDATE_REVIEW", [-30, -10, 20, 30]), now)?.at).toEqual(day(20));
     expect(getCountdownTarget(ev("1", "COMPETITION", [-30, -20, -10, 2]), now)?.label).toBe("Yarışmanın bitmesine");
   });
@@ -77,11 +77,13 @@ describe("başvuru butonu", () => {
 
 describe("süreç haritası ve geçmiş etkinlik", () => {
   it("mevcut aşamayı işaretler", () => {
-    expect(getJourneyStates("PRE_APPLICATION")).toEqual(["upcoming", "upcoming", "upcoming", "upcoming"]);
-    expect(getJourneyStates("CANDIDATE_REVIEW")).toEqual(["current", "upcoming", "upcoming", "upcoming"]);
-    expect(getJourneyStates("TEAM_FORMATION")).toEqual(["done", "current", "upcoming", "upcoming"]);
-    expect(getJourneyStates("COMPETITION")).toEqual(["done", "done", "current", "upcoming"]);
-    expect(getJourneyStates("COMPLETED")).toEqual(["done", "done", "done", "done"]);
+    expect(getJourneyStates("PRE_APPLICATION")).toEqual(["upcoming", "upcoming", "upcoming", "upcoming", "upcoming"]);
+    expect(getJourneyStates("CANDIDATE_REVIEW")).toEqual(["current", "upcoming", "upcoming", "upcoming", "upcoming"]);
+    expect(getJourneyStates("TRAINING")).toEqual(["done", "current", "upcoming", "upcoming", "upcoming"]);
+    expect(getJourneyStates("TEAM_FORMATION")).toEqual(["done", "done", "current", "upcoming", "upcoming"]);
+    expect(getJourneyStates("COMPETITION")).toEqual(["done", "done", "done", "current", "upcoming"]);
+    expect(getJourneyStates("RESULTS")).toEqual(["done", "done", "done", "done", "current"]);
+    expect(getJourneyStates("COMPLETED")).toEqual(["done", "done", "done", "done", "done"]);
   });
   it("arşivlenmiş ya da bitmiş etkinlik geçmiştir", () => {
     expect(isPastEvent({ ...ev("1", "COMPLETED", [-50, -40, -30, -20]), publishStatus: "ARCHIVED" }, now)).toBe(true);
