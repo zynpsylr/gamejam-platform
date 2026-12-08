@@ -8,8 +8,8 @@
  *
  * Varsayılan marka görünümü KOYU temadır (:root). Açık tema `.light` sınıfıyla gelir (next-themes).
  * Bileşenler yalnızca bu token'ları kullanır; hex değerleri bileşenlere yazılmaz.
- * Etkinlik teması (Aşama 2.2) aynı değişkenleri bir kapsayıcı üzerinde ezerek uygulanacak:
- *   <div data-event-theme style="--primary: …; --accent: …">
+ * Etkinlik teması aynı değişkenleri yalnızca kendi kapsayıcısında ezer (EventThemeScope, modules/events/theme.ts):
+ *   <div class="event-theme" style="--primary: …; --accent: …; --stage: …">
  */
 :root {
   color-scheme: dark;
@@ -38,6 +38,14 @@
   --sidebar: #081a38;
   --pixel-shadow: #0957b8;
   --mascot: #f4f8ff; /* beyaz piksel dinozor */
+
+  /* Tipografi: piksel başlık fontu; etkinlik teması kendi kapsayıcısında ezebilir. */
+  --font-pixel: var(--font-pixelify);
+
+  /* Etkinlik sahnesi (hero "oyun ekranı"): varsayılan 2026 paleti, açık/koyu temadan bağımsız. */
+  --stage: #07152f;
+  --stage-surface: #0c2850;
+  --stage-foreground: #f4f8ff;
 
   /* Şekil */
   --radius: 0.375rem;
@@ -107,6 +115,9 @@
   --color-sidebar: var(--sidebar);
   --color-pixel-shadow: var(--pixel-shadow);
   --color-mascot: var(--mascot);
+  --color-stage: var(--stage);
+  --color-stage-surface: var(--stage-surface);
+  --color-stage-foreground: var(--stage-foreground);
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
@@ -156,6 +167,40 @@
       conic-gradient(from 90deg at 50% 50%, #000 25%, transparent 0) 0 0 / calc(var(--edge) * 2) var(--edge) repeat-x;
     mask: linear-gradient(#000 0 0) 0 var(--edge) / 100% 100% no-repeat,
       conic-gradient(from 90deg at 50% 50%, #000 25%, transparent 0) 0 0 / calc(var(--edge) * 2) var(--edge) repeat-x;
+  }
+}
+
+/* Etkinlik kapsayıcısı: koyu temada piksel gölge etkinliğin ikincil rengini alır (açık temada koyu kontur kalır). */
+:root:not(.light) .event-theme {
+  --pixel-shadow: var(--secondary);
+}
+
+/* Hero'daki büyük yıl: koyu temada etkinlik rengi, açık temada okunur koyu metin + etkinlik renginde piksel gölge. */
+.hero-year {
+  color: var(--primary);
+  text-shadow: 4px 4px 0 var(--pixel-shadow);
+}
+.light .hero-year {
+  color: var(--foreground);
+  text-shadow: 4px 4px 0 var(--primary);
+}
+
+/* Maskotun bekleme animasyonu: iki karelik, piksel adımlı (yumuşak değil). Hareket azaltma tercihine uyar. */
+@keyframes idle-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(calc(var(--pixel) * -1)); }
+}
+/* SVG sahnesinin içinde 1 birim = 1 sanat pikseli. */
+@keyframes idle-bob-cell {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+@layer utilities {
+  .animate-idle {
+    animation: idle-bob 1.2s steps(1, end) infinite;
+  }
+  .animate-idle-cell {
+    animation: idle-bob-cell 1.2s steps(1, end) infinite;
   }
 }
 

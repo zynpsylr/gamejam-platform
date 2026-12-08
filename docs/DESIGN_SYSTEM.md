@@ -174,9 +174,9 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 
 **Uygulama:** taban tokenlar `globals.css`'te; etkinlik sayfaları `EventThemeScope` kapsayıcısı ile yalnızca o etkinliğin CSS değişkenlerini ezer (`style` üzerinden `--primary`, `--accent` …). Geçmiş etkinlik sayfaları kendi tema satırıyla render edilir.
 
-**Mevcut `EventTheme` (Aşama 1):** `primaryColor`, `accentColor`, `logoUrl`, `coverImageUrl`.
+**Mevcut `EventTheme` (Aşama 2.2 sonrası):** `primaryColor`, `secondaryColor`, `accentColor`, `backgroundColor`, `surfaceColor`, `textColor`, `displayFont` (PIXELIFY_SANS · JERSEY_10 · TINY_5), `mascotImageUrl`, `logoUrl`, `coverImageUrl`. Uygulama: §14.
 
-**Aşama 2'de planlanan genişleme** (şema henüz değiştirilmedi; migration Aşama 2'de):
+**Planlanan genişleme** (ilk dört satır Aşama 2.2'de URL tabanlı olarak uygulandı; dosya tabloları ve `EventSection` bekliyor):
 
 | Gereksinim | Önerilen model | Not |
 |---|---|---|
@@ -222,7 +222,7 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 | Boşluk | Tailwind 4 varsayılan ölçeği (4px taban, `--spacing: 0.25rem`) | `p-4`, `gap-6` … |
 
 - `:root` koyu temadır; açık tema `.light` sınıfıyla gelir. `next-themes` sınıfı `<html>`'e yazar, seçim `localStorage`'da korunur (`defaultTheme="dark"`).
-- **Etkinlik teması bağlantı noktası (Aşama 2.2):** etkinlik sayfası kapsayıcısı aynı değişkenleri `style` ile ezer (`--primary`, `--accent`, `--link`, …). Bileşenler hex içermediği için ek değişiklik gerekmez.
+- **Etkinlik teması:** `EventThemeScope` kapsayıcısı aynı değişkenleri `style` ile ezer (bkz. §14). Bileşenler hex içermediği için ek değişiklik gerekmez.
 
 ### Fontlar
 - **Pixelify Sans** (`latin-ext`, 500–700): yalnızca BrandLogo ve özel başlıklar (`font-display`). Türkçe glif kontrolü yapıldı: `Ç Ğ İ I Ö Ş Ü ç ğ ı i ö ş ü` doğru çiziliyor.
@@ -250,3 +250,29 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 - BAUNTEK alanı resmi logo dosyası sağlanana kadar metindir.
 - Footer'da sosyal medya yok; doğrulanmış değer sağlanınca eklenecek. İletişim bilgisi yayındaki etkinliğin "Kontenjan ve iletişim" ayarından gelir, yoksa gösterilmez.
 - Posterler arka plan olarak kullanılmadı; kapak motifi özgün piksel karo alanıdır.
+
+## 14. Ana sayfa ve etkinlik teması (Aşama 2.2)
+
+### Etkinlik teması uygulaması
+- `modules/events/theme.ts` → `buildEventThemeVars()`: `--primary`, `--secondary`, `--accent`, dolgu üzerindeki metin (`--*-foreground`, kontrasta göre otomatik), sahne (`--stage`, `--stage-surface`, `--stage-foreground`) ve `--font-pixel`.
+- `components/event/event-theme-scope.tsx`: değişkenleri yalnızca kendi alt ağacına yazar. Header, footer ve diğer etkinlikler etkilenmez; her geçmiş etkinlik kartı kendi temasıyla çizilir.
+- **Sahne** etkinliğin "oyun ekranı"dır: açık/koyu temadan bağımsız kendi zemin/metin rengi vardır. Kaydederken sahne metni ile zemin/yüzey arasında ≥ 4.5:1 kontrast zorunludur.
+- Koyu temada kapsam içindeki piksel gölge `--secondary` olur; açık temada koyu kontur kalır. Hero yılı açık temada koyu metin + etkinlik renginde gölgeyle yazılır (açık zeminde cyan metin okunmaz).
+
+### Ana sayfa bileşenleri — `components/home/`
+| Bileşen | Not |
+|---|---|
+| `EventHero` | Sol: aşama rozeti, ad + büyük yıl, özet, Başvuru Yap / Etkinliği İncele, durum notu. Sağ: `EventStage` |
+| `EventStage` | 64×40 piksellik özgün SVG sahne (kod, kalem, oyun kolu, gezegen, zemin) + maskot + konuşma balonu + gerçek verili üst şerit (başlangıç tarihi, kontenjanlar) |
+| `Countdown` | İstemci bileşeni; gün/saat/dakika/saniye kutuları, süre dolunca sıfırda durur |
+| `JourneyMap` | Dört duraklı "seviye haritası": tamamlanan (accent + onay), mevcut (primary + maskot), sıradaki (sakin). Mobilde dikey |
+| `TeamGrid` | Kare piksel çerçeveli fotoğraf; fotoğraf yoksa baş harfler |
+| `EventCard` | Kapak görseli ya da etkinlik renkleriyle üretilen piksel ufuk + yıl |
+| `FaqList` | `ui/accordion.tsx` (piksel artı/eksi işaretli) |
+| `EventMascot` | Etkinliğin maskot görseli; yoksa varsayılan geçici dinozor |
+
+### Hareket
+Tek sürekli hareket maskotun iki karelik, piksel adımlı bekleme animasyonudur (`animate-idle`, `animate-idle-cell`); `prefers-reduced-motion` ile durur. Geri sayım saniyede bir güncellenir.
+
+### Referanslar hakkında not
+Ana sayfa tasarımında codedex.io, globalgamejam.org, itch.io/jams ve BAUNTEK afişi bu geliştirme ortamından açılamadı (ağ politikası). Tasarım bu belgede yazılı ilkeler ve palete göre yapıldı; referanslar görsel olarak incelenmedi.

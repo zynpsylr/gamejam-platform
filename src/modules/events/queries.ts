@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { type Actor, isSystemAdmin, requireEventRole } from "@/lib/authorization";
 import { NotFoundError } from "@/lib/errors";
 import type { EventListFilter } from "@/modules/events/schemas";
+import { isPastEvent, selectFeaturedEvent } from "@/modules/events/public";
+import { PUBLIC_TEAM_ROLES } from "@/config/roles";
 
 export const EVENT_PAGE_SIZE = 20;
 
@@ -136,3 +138,76 @@ export async function getPublicContact() {
   });
   return settings;
 }
+
+// ---------------------------------------------------------------------------
+// Herkese açık ana sayfa
+// Yalnızca yayındaki (PUBLISHED) ve arşivlenmiş (ARCHIVED) etkinlikler okunur; taslaklar hiçbir zaman dönmez.
+// Seçilen alanlar herkese açık bilgilerdir: e-posta, kullanıcı kimliği gibi kişisel veriler seçilmez.
+// ---------------------------------------------------------------------------
+
+const PUBLIC_THEME_SELECT = {
+  primaryColor: true,
+  secondaryColor: true,
+  accentColor: true,
+  backgroundColor: true,
+  surfaceColor: true,
+  textColor: true,
+  displayFont: true,
+  mascotImageUrl: true,
+  coverImageUrl: true,
+} as const;
+
+const PUBLIC_EVENT_CARD_SELECT = {
+  id: true,
+  slug: true,
+  name: true,
+  year: true,
+  summary: true,
+  publishStatus: true,
+  phase: true,
+  applicationOpensAt: true,
+  applicationClosesAt: true,
+  startsAt: true,
+  endsAt: true,
+  theme: { select: PUBLIC_THEME_SELECT },
+} as const;
+
+const PAST_EVENT_LIMIT = 6;
+
+export async function getHomePageData(now: Date) {
+  const visible = await db.event.findMany({
+    where: { publishStatus: { in: ["PUBLISHED", "ARCHIVED"] } },
+    orderBy: [{ startsAt: "desc" }, { id: "asc" }],
+    select: PUBLIC_EVENT_CARD_SELECT,
+  });
+
+  const published = visible.filter((e) => e.publishStatus === "PUBLISHED");
+  const featuredCard = selectFeaturedEvent(published, now);
+  const others = visible.filter((e) => e.id !== featuredCard?.id);
+  const past = others.filter((e) => isPastEvent(e, now)).slice(0, PAST_EVENT_LIMIT);
+  const current = others.filter((e) => !isPastEvent(e, now)).sort((a, b) => (a.startsAt?.getTime() ?? 0) - (b.startsAt?.getTime() ?? 0));
+
+  const featured = featuredCard
+    ? await db.event.findUnique({
+        where: { id: featuredCard.id },
+        select: {
+          ...PUBLIC_EVENT_CARD_SELECT,
+          description: true,
+          location: true,
+          settings: { select: { programmerQuota: true, designerQuota: true } },
+          faqs: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, question: true, answer: true } },
+          memberships: {
+            where: { isPublic: true, role: { in: [...PUBLIC_TEAM_ROLES] }, user: { isActive: true } },
+            orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+            select: { id: true, role: true, user: { select: { id: true, name: true, image: true } } },
+          },
+        },
+      })
+    : null;
+
+  return { featured, current, past };
+}
+
+export type HomePageData = Awaited<ReturnType<typeof getHomePageData>>;
+export type FeaturedEvent = NonNullable<HomePageData["featured"]>;
+export type PublicEventCard = HomePageData["past"][number];

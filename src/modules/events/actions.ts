@@ -105,6 +105,14 @@ export async function addMemberAction(eventId: string, input: unknown) {
   }, "Ekip üyesi eklendi.");
 }
 
+export async function setMemberVisibilityAction(eventId: string, membershipId: string, isPublic: boolean) {
+  return runAction(async () => {
+    const actor = await requireActor();
+    await service.setMemberVisibility(actor, id.parse(membershipId), { isPublic });
+    refresh(eventId);
+  }, isPublic ? "Ana sayfada gösterilecek." : "Ana sayfadan kaldırıldı.");
+}
+
 export async function removeMemberAction(eventId: string, membershipId: string) {
   return runAction(async () => {
     const actor = await requireActor();

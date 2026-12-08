@@ -14,11 +14,12 @@ test("hatalı şifrede genel hata mesajı gösterilir", async ({ page }) => {
   await expect(page.getByText("E-posta veya şifre hatalı.")).toBeVisible();
 });
 
-test("ana sayfa yalnızca yayındaki etkinlikleri listeler", async ({ page }) => {
+// Aşama 2 ana sayfası: arşivlenmiş etkinlik yalnızca "Geçmiş etkinlikler" alanında görünür (taslak kontrolü: tests/integration/home.test.ts).
+test("ana sayfa yayındaki etkinlikleri öne çıkarır, arşivlenmişi geçmiş etkinliklerde gösterir", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Oyun Geliştirme Kampı 2027" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Oyun Geliştirme Kampı 2027" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kış Game Jam 2026" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Oyun Geliştirme Kampı 2025" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Geçmiş etkinlikler" }).getByRole("heading", { name: "Oyun Geliştirme Kampı 2025" })).toBeVisible();
 });
 
 test("organizatör yalnızca kendi etkinliğini görür, başka etkinliğin adresine erişemez", async ({ page }) => {

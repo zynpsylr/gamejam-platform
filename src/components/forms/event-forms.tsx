@@ -19,7 +19,8 @@ import { FormField } from "@/components/shared/form-field";
 import { FormMessage } from "@/components/shared/form-message";
 import { applyFieldErrors } from "@/components/forms/apply-field-errors";
 import { PHASE_LABELS, PHASE_ORDER, PUBLISH_STATUS_LABELS } from "@/config/events";
-import { ROLE_LABELS } from "@/config/roles";
+import { PUBLIC_TEAM_ROLES, ROLE_LABELS } from "@/config/roles";
+import { DISPLAY_FONT_LABELS } from "@/config/event-theme";
 import { APP_TIME_ZONE } from "@/utils/datetime";
 import {
   addFaqAction,
@@ -29,6 +30,7 @@ import {
   createEventAction,
   deleteFaqAction,
   removeMemberAction,
+  setMemberVisibilityAction,
   updateEventDatesAction,
   updateEventGeneralAction,
   updateEventSettingsAction,
@@ -235,31 +237,78 @@ export function EventSettingsForm({ eventId, defaultValues, disabled }: { eventI
   );
 }
 
+const THEME_COLOR_FIELDS = [
+  { name: "primaryColor", label: "Ana renk", hint: "Butonlar, aktif göstergeler" },
+  { name: "secondaryColor", label: "İkincil renk", hint: "Çerçeveler, piksel gölge" },
+  { name: "accentColor", label: "Vurgu rengi", hint: "Küçük vurgular, tamamlanan adımlar" },
+  { name: "backgroundColor", label: "Sahne zemini", hint: "Ana sayfa sahnesi ve kapak" },
+  { name: "surfaceColor", label: "Sahne yüzeyi", hint: "Sahnedeki tepeler, üst şerit" },
+  { name: "textColor", label: "Sahne metni", hint: "Zemin ve yüzeyle en az 4.5:1 kontrast" },
+] as const;
+
+const isHex = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
+
 export function EventThemeForm({ eventId, defaultValues, disabled }: { eventId: string; defaultValues: EventThemeInput; disabled: boolean }) {
   const { form, onSubmit, result } = useActionForm(eventThemeSchema, defaultValues, (v) => updateEventThemeAction(eventId, v));
   const f = form as unknown as UseFormReturn<never>;
-  const primary = form.watch("primaryColor");
-  const accent = form.watch("accentColor");
+  const values = form.watch();
   return (
     <FormCard onSubmit={onSubmit} result={result} disabled={disabled} submitting={form.formState.isSubmitting}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {(["primaryColor", "accentColor"] as const).map((name) => (
-          <FormField key={name} id={name} label={name === "primaryColor" ? "Ana renk" : "Vurgu rengi"} error={err(f, name)}>
+      <p className="text-sm text-muted-foreground">
+        Tema yalnızca bu etkinliğe uygulanır; diğer ve geçmiş etkinliklerin görünümü değişmez. Sahne renkleri ana sayfadaki etkinlik
+        görselinde ve etkinlik kartının kapağında kullanılır.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {THEME_COLOR_FIELDS.map(({ name, label, hint }) => (
+          <FormField key={name} id={name} label={label} hint={hint} error={err(f, name)}>
             <div className="flex gap-2">
-              <input type="color" aria-label={`${name === "primaryColor" ? "Ana renk" : "Vurgu rengi"} seçici`} className="h-9 w-12 cursor-pointer rounded-md border bg-card" {...form.register(name)} />
+              <input type="color" aria-label={`${label} seçici`} className="h-9 w-12 cursor-pointer rounded-md border bg-card" {...form.register(name)} />
               <Input id={name} {...form.register(name)} />
             </div>
           </FormField>
         ))}
       </div>
-      <div aria-hidden className="flex h-16 overflow-hidden rounded-md border">
-        <div className="flex-[3]" style={{ background: /^#[0-9a-f]{6}$/i.test(primary) ? primary : undefined }} />
-        <div className="flex-1" style={{ background: /^#[0-9a-f]{6}$/i.test(accent) ? accent : undefined }} />
+      {/* Önizleme: renkler kullanıcı girdisi olduğu için doğrudan style ile gösterilir. */}
+      <div
+        aria-hidden
+        className="flex items-end justify-between gap-4 border-2 p-4"
+        style={{
+          background: isHex(values.backgroundColor) ? values.backgroundColor : undefined,
+          color: isHex(values.textColor) ? values.textColor : undefined,
+          borderColor: isHex(values.secondaryColor) ? values.secondaryColor : undefined,
+        }}
+      >
+        <div>
+          <p className="text-lg font-semibold">Sahne önizlemesi</p>
+          <p className="text-sm opacity-80">Metin bu renklerle okunabilir olmalı.</p>
+        </div>
+        <div className="flex gap-2">
+          {(["primaryColor", "accentColor", "surfaceColor"] as const).map((name) => (
+            <span key={name} className="size-8" style={{ background: isHex(values[name]) ? values[name] : undefined }} />
+          ))}
+        </div>
       </div>
-      <FormField id="logoUrl" label="Logo adresi" error={err(f, "logoUrl")} hint="Dosya yükleme Aşama 2'de eklenecek; şimdilik https bağlantısı girilir.">
+      <FormField id="displayFont" label="Başlık fontu" error={err(f, "displayFont")} hint="Yalnızca Türkçe karakterleri destekleyen, projede barındırılan piksel fontlar.">
+        <Select id="displayFont" {...form.register("displayFont")}>
+          {Object.entries(DISPLAY_FONT_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+      <FormField
+        id="mascotImageUrl"
+        label="Maskot görseli adresi"
+        error={err(f, "mascotImageUrl")}
+        hint="Boş bırakılırsa varsayılan piksel dinozor kullanılır. Dosya yükleme, dosya depolama altyapısıyla eklenecek; şimdilik https bağlantısı girilir."
+      >
+        <Input id="mascotImageUrl" type="url" {...form.register("mascotImageUrl")} />
+      </FormField>
+      <FormField id="logoUrl" label="Logo adresi" error={err(f, "logoUrl")}>
         <Input id="logoUrl" type="url" {...form.register("logoUrl")} />
       </FormField>
-      <FormField id="coverImageUrl" label="Kapak görseli adresi" error={err(f, "coverImageUrl")}>
+      <FormField id="coverImageUrl" label="Kapak görseli adresi" error={err(f, "coverImageUrl")} hint="Geçmiş etkinlik kartlarında kullanılır. Boşsa tema renkleriyle kapak üretilir.">
         <Input id="coverImageUrl" type="url" {...form.register("coverImageUrl")} />
       </FormField>
     </FormCard>
@@ -365,7 +414,41 @@ export function EventFaqManager({ eventId, faqs, disabled }: { eventId: string; 
 
 // --- Ekip -----------------------------------------------------------------------
 
-type Member = { id: string; role: Role; name: string; email: string; isActive: boolean };
+type Member = { id: string; role: Role; name: string; email: string; isActive: boolean; isPublic: boolean };
+
+/**
+ * Ekip üyesinin ana sayfada (ad, fotoğraf, rol) gösterilmesi. Varsayılan kapalıdır; kişinin onayı alındıktan sonra açılır.
+ */
+function PublicVisibilityToggle({ eventId, member, disabled }: { eventId: string; member: Member; disabled: boolean }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title={error ?? undefined}>
+      <input
+        type="checkbox"
+        className="size-4 cursor-pointer accent-primary"
+        checked={member.isPublic}
+        disabled={disabled || pending}
+        aria-describedby={error ? `${member.id}-visibility-error` : undefined}
+        onChange={async (e) => {
+          setPending(true);
+          setError(null);
+          const response = await setMemberVisibilityAction(eventId, member.id, e.target.checked);
+          setPending(false);
+          if (!response.ok) setError(response.error);
+          else router.refresh();
+        }}
+      />
+      Ana sayfada göster
+      {error ? (
+        <span id={`${member.id}-visibility-error`} role="alert" className="text-error">
+          {error}
+        </span>
+      ) : null}
+    </label>
+  );
+}
 
 export function EventTeamManager({ eventId, members, assignableRoles, canRemoveOrganizers, disabled }: {
   eventId: string;
@@ -398,6 +481,9 @@ export function EventTeamManager({ eventId, members, assignableRoles, canRemoveO
               </div>
               <div className="flex items-center gap-2">
                 <Badge tone={member.role === "ORGANIZER" ? "primary" : "neutral"}>{ROLE_LABELS[member.role]}</Badge>
+                {(PUBLIC_TEAM_ROLES as readonly Role[]).includes(member.role) ? (
+                  <PublicVisibilityToggle eventId={eventId} member={member} disabled={disabled} />
+                ) : null}
                 {!disabled && (member.role !== "ORGANIZER" || canRemoveOrganizers) ? (
                   <ConfirmDialog
                     trigger={

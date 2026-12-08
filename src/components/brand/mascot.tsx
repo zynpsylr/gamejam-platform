@@ -5,7 +5,7 @@ import { cn } from "@/utils/cn";
  * Değiştirmek için yalnızca bu bileşenin içini (ör. <img src="/brand/mascot.svg" className="pixelated" />) güncellemek yeterli;
  * kullanım yerleri `size` ve `title` dışında hiçbir şeye bağlı değildir.
  */
-const SPRITE = [
+export const MASCOT_SPRITE = [
   "..........#####.",
   ".........#######",
   ".........##.####",
@@ -18,8 +18,11 @@ const SPRITE = [
   "....##...##.....",
   "....###..###....",
 ];
-const WIDTH = SPRITE[0].length;
-const HEIGHT = SPRITE.length;
+export const MASCOT_WIDTH = MASCOT_SPRITE[0].length;
+export const MASCOT_HEIGHT = MASCOT_SPRITE.length;
+const SPRITE = MASCOT_SPRITE;
+const WIDTH = MASCOT_WIDTH;
+const HEIGHT = MASCOT_HEIGHT;
 
 type MascotProps = {
   /** Piksel başına ekran pikseli (tam sayı ölçek: 1, 2, 3, 4…). */
@@ -45,5 +48,16 @@ export function Mascot({ scale = 2, title, className }: MascotProps) {
         [...row].map((cell, x) => (cell === "#" ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} /> : null)),
       )}
     </svg>
+  );
+}
+
+/** Maskot piksellerini başka bir SVG sahnenin içine çizer (ör. etkinlik sahnesi). */
+export function MascotPixels({ x = 0, y = 0, className }: { x?: number; y?: number; className?: string }) {
+  return (
+    <g transform={`translate(${x} ${y})`} className={className} data-placeholder="mascot">
+      {SPRITE.flatMap((row, py) =>
+        [...row].map((cell, px) => (cell === "#" ? <rect key={`${px}-${py}`} x={px} y={py} width={1} height={1} /> : null)),
+      )}
+    </g>
   );
 }

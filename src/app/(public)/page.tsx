@@ -1,106 +1,210 @@
-import { Suspense } from "react";
-import { CalendarDays, MapPin } from "lucide-react";
-import { Mascot } from "@/components/brand/mascot";
+import { Suspense, type ReactNode } from "react";
+import { connection } from "next/server";
+import { CalendarDays, Code2, MapPin, PenTool, Send } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/shared/section-header";
-import { PhaseBadge } from "@/components/shared/status-badge";
-import { EmptyState, LoadingState } from "@/components/shared/states";
-import { Card } from "@/components/ui/card";
-import { listPublishedEvents } from "@/modules/events/queries";
-import { formatDate } from "@/utils/format";
+import { LoadingState } from "@/components/shared/states";
+import { EventThemeScope } from "@/components/event/event-theme-scope";
+import { Countdown } from "@/components/home/countdown";
+import { EventCard } from "@/components/home/event-card";
+import { EventHero } from "@/components/home/event-hero";
+import { EventStage } from "@/components/home/event-stage";
+import { FaqList } from "@/components/home/faq-list";
+import { JourneyMap } from "@/components/home/journey-map";
+import { TeamGrid } from "@/components/home/team-grid";
+import { FEATURES } from "@/config/features";
+import { getApplicationCta, getCountdownTarget } from "@/modules/events/public";
+import { getHomePageData, type FeaturedEvent, type PublicEventCard } from "@/modules/events/queries";
+import { formatDate, formatDateTime, formatNumber } from "@/utils/format";
 
 /*
- * Not: Bu sayfa Aşama 2.1'de yalnızca public layout'u doğrulamak için yeni tasarım token'larıyla düzenlendi.
- * Ana sayfanın nihai içeriği ayrı gereksinimlerle geliştirilecek.
+ * Ana sayfa. İçerik tamamen veritabanından gelir (yalnızca yayındaki ve arşivlenmiş etkinlikler).
+ * Öne çıkan etkinlik kuralı: modules/events/public.ts → selectFeaturedEvent.
+ * Oyun ve sponsor bölümleri, ilgili modüller (Aşama 4 ve 6) gerçek veri üretene kadar çizilmez.
  */
 
-async function PublishedEvents() {
-  const events = await listPublishedEvents();
-  if (events.length === 0) {
-    return <EmptyState title="Yayında etkinlik yok" description="Yeni kamp ve game jam etkinlikleri duyurulduğunda burada görünecek." />;
-  }
+export default function HomePage() {
   return (
-    <ul className="grid gap-6 md:grid-cols-2">
-      {events.map((event) => (
-        <li key={event.id}>
-          <Card variant="pixel" className="h-full p-5">
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="text-lg font-semibold">{event.name}</h3>
-              <PhaseBadge phase={event.phase} />
-            </div>
-            {event.summary ? <p className="mt-2 text-sm text-muted-foreground">{event.summary}</p> : null}
-            <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-              <div className="flex items-center gap-1.5">
-                <dt>
-                  <CalendarDays aria-label="Tarih" className="size-4 text-link" />
-                </dt>
-                <dd>
-                  {formatDate(event.startsAt)} – {formatDate(event.endsAt)}
-                </dd>
-              </div>
-              {event.location ? (
-                <div className="flex items-center gap-1.5">
-                  <dt>
-                    <MapPin aria-label="Konum" className="size-4 text-link" />
-                  </dt>
-                  <dd>{event.location}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </Card>
-        </li>
-      ))}
-    </ul>
+    <Suspense fallback={<LoadingState label="Etkinlik bilgileri yükleniyor…" />}>
+      <HomeContent />
+    </Suspense>
   );
 }
 
-/** Kapak motifi: piksel karo alanı üzerinde maskot. Karolar oyun motorlarının tile editörünü andırır. */
-function HeroArt() {
-  const cols = 12;
-  const rows = 8;
-  const lit = new Set([3, 4, 15, 16, 17, 40, 41, 52, 53, 54, 66, 78, 79, 80, 90, 91]);
-  const accent = new Set([16, 53, 79]);
+async function HomeContent() {
+  await connection();
+  const now = new Date();
+  const { featured, current, past } = await getHomePageData(now);
+
   return (
-    <div className="relative">
-      <div aria-hidden className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-        {Array.from({ length: cols * rows }, (_, i) => (
-          <span
-            key={i}
-            className={accent.has(i) ? "aspect-square bg-accent" : lit.has(i) ? "aspect-square bg-primary/80" : "aspect-square bg-secondary/25"}
-          />
-        ))}
-      </div>
-      <div className="absolute bottom-[12%] left-[16%] text-mascot">
-        <Mascot scale={8} className="mascot-on-page" />
+    <>
+      {featured ? <FeaturedSections event={featured} now={now} /> : <NoEventHero />}
+      {current.length > 0 ? (
+        <EventGridSection id="diger-etkinlikler" title="Yayındaki diğer etkinlikler" events={current} showPhase />
+      ) : null}
+      {past.length > 0 ? (
+        <EventGridSection
+          id="gecmis-etkinlikler"
+          title="Geçmiş etkinlikler"
+          description="Önceki kamplar ve Game Jam'ler, her biri kendi döneminin temasıyla."
+          events={past}
+        />
+      ) : null}
+      {featured && featured.faqs.length > 0 ? (
+        <EventThemeScope theme={featured.theme} as="section" aria-labelledby="sss" className="border-t py-16 md:py-24">
+          <Container>
+            <SectionHeader pixel id="sss" title="Sıkça sorulan sorular" />
+            <FaqList faqs={featured.faqs} />
+          </Container>
+        </EventThemeScope>
+      ) : null}
+    </>
+  );
+}
+
+function FeaturedSections({ event, now }: { event: FeaturedEvent; now: Date }) {
+  const cta = getApplicationCta(event, now, FEATURES.applications);
+  const countdown = getCountdownTarget(event, now);
+  return (
+    <EventThemeScope theme={event.theme}>
+      <EventHero event={event} cta={cta} />
+
+      {countdown ? (
+        <section aria-label="Geri sayım" className="border-b bg-surface py-10">
+          <Container>
+            <Countdown targetIso={countdown.at.toISOString()} label={countdown.label} targetText={formatDateTime(countdown.at)} />
+          </Container>
+        </section>
+      ) : null}
+
+      <section id="etkinlik-hakkinda" aria-labelledby="etkinlik-hakkinda-baslik" className="scroll-mt-20 py-16 md:py-24">
+        <Container className="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
+          <div>
+            <SectionHeader pixel id="etkinlik-hakkinda-baslik" title="Etkinlik hakkında" className="mb-6" />
+            <p className="max-w-2xl text-lg leading-relaxed whitespace-pre-line text-foreground/90">
+              {event.description ?? event.summary ?? "Etkinlik açıklaması yakında eklenecek."}
+            </p>
+          </div>
+          <EventFacts event={event} />
+        </Container>
+      </section>
+
+      <section aria-labelledby="asamalar" className="border-y bg-surface/40 py-16 md:py-24">
+        <Container>
+          <SectionHeader pixel id="asamalar" title="Etkinlik aşamaları" />
+          <JourneyMap phase={event.phase} />
+        </Container>
+      </section>
+
+      {event.memberships.length > 0 ? (
+        <section aria-labelledby="ekip" className="py-16 md:py-24">
+          <Container>
+            <SectionHeader pixel id="ekip" title="Eğitmenler ve organizasyon ekibi" />
+            <TeamGrid members={event.memberships} />
+          </Container>
+        </section>
+      ) : null}
+    </EventThemeScope>
+  );
+}
+
+function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-4 py-4">
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center bg-secondary text-secondary-foreground [&_svg]:size-5">
+        {icon}
+      </span>
+      <div>
+        <dt className="text-sm text-muted-foreground">{label}</dt>
+        <dd className="mt-0.5 font-semibold">{children}</dd>
       </div>
     </div>
   );
 }
 
-export default function HomePage() {
+function EventFacts({ event }: { event: FeaturedEvent }) {
   return (
-    <main>
-      <section className="border-b">
-        <Container className="grid items-center gap-12 py-16 md:grid-cols-[1.15fr_1fr] md:py-24">
-          <div>
-            <h1 className="font-display text-4xl font-semibold leading-[1.05] sm:text-6xl">
-              Fikirden oynanabilir oyuna, birlikte.
-            </h1>
-            <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-              Balıkesir Üniversitesi Oyun Geliştirme Kampı: eğitimlerle başlayan, takımlarla süren ve Game Jam ile biten bir üretim süreci.
-            </p>
-          </div>
-          <HeroArt />
-        </Container>
-      </section>
-      <section className="py-16">
-        <Container>
-          <SectionHeader title="Etkinlikler" />
-          <Suspense fallback={<LoadingState />}>
-            <PublishedEvents />
-          </Suspense>
-        </Container>
-      </section>
-    </main>
+    <dl className="h-fit divide-y border-2 border-secondary bg-surface px-5 shadow-pixel">
+      <Fact icon={<CalendarDays />} label="Etkinlik tarihleri">
+        {formatDate(event.startsAt)} – {formatDate(event.endsAt)}
+      </Fact>
+      <Fact icon={<Send />} label="Başvuru dönemi">
+        {formatDate(event.applicationOpensAt)} – {formatDate(event.applicationClosesAt)}
+      </Fact>
+      {event.location ? (
+        <Fact icon={<MapPin />} label="Konum">
+          {event.location}
+        </Fact>
+      ) : null}
+      {event.settings ? (
+        <div className="grid grid-cols-2 gap-4 py-4">
+          <Quota icon={<Code2 />} label="Programcı kontenjanı" value={event.settings.programmerQuota} />
+          <Quota icon={<PenTool />} label="Tasarımcı kontenjanı" value={event.settings.designerQuota} />
+        </div>
+      ) : null}
+    </dl>
+  );
+}
+
+function Quota({ icon, label, value }: { icon: ReactNode; label: string; value: number }) {
+  return (
+    <div>
+      <dt className="flex items-center gap-1.5 text-sm text-muted-foreground [&_svg]:size-4">
+        <span aria-hidden className="text-link">
+          {icon}
+        </span>
+        {label}
+      </dt>
+      <dd className="mt-1 font-display text-4xl font-semibold">{formatNumber(value)}</dd>
+    </div>
+  );
+}
+
+function EventGridSection({
+  id,
+  title,
+  description,
+  events,
+  showPhase = false,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  events: PublicEventCard[];
+  showPhase?: boolean;
+}) {
+  return (
+    <section aria-labelledby={id} className="border-t py-16 md:py-24">
+      <Container>
+        <SectionHeader pixel id={id} title={title} description={description} />
+        <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {events.map((event) => (
+            <li key={event.id}>
+              <EventCard event={event} showPhase={showPhase} />
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  );
+}
+
+/** Yayında hiç etkinlik yokken: marka sahnesi ve açık bir boş durum (uydurma etkinlik bilgisi yok). */
+function NoEventHero() {
+  return (
+    <section aria-labelledby="hero-title" className="border-b">
+      <Container className="grid items-center gap-12 py-12 md:py-20 lg:grid-cols-[1.05fr_1fr]">
+        <div>
+          <h1 id="hero-title" className="font-display text-5xl font-semibold leading-[0.95] sm:text-6xl">
+            Yeni etkinlik yakında
+          </h1>
+          <p className="mt-6 max-w-xl text-lg text-muted-foreground">
+            Şu anda yayında bir kamp ya da Game Jam yok. Bir sonraki etkinlik duyurulduğunda tarihleri, başvuru bilgileri ve
+            programı burada yer alacak.
+          </p>
+        </div>
+        <EventStage label="Piksel dinozor maskot, oyun kolu, kod ve kalem motifleri" bubble="Yeni macera yolda!" />
+      </Container>
+    </section>
   );
 }

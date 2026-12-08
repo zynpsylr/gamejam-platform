@@ -3,7 +3,7 @@ import type { EventPhase, EventPublishStatus } from "@/generated/prisma/enums";
 import { db, type DbTx } from "@/lib/db";
 import { type Actor, isSystemAdmin, requireEventRole, requireSystemAdmin } from "@/lib/authorization";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError, isUniqueViolation } from "@/lib/errors";
-import { ORGANIZER_ASSIGNABLE_ROLES } from "@/config/roles";
+import { ORGANIZER_ASSIGNABLE_ROLES, PUBLIC_TEAM_ROLES } from "@/config/roles";
 import { PHASE_LABELS, PUBLISH_STATUS_LABELS } from "@/config/events";
 import { slugify } from "@/utils/format";
 import { writeAudit } from "@/modules/audit/service";
@@ -16,6 +16,7 @@ import {
   eventGeneralSchema,
   eventSettingsSchema,
   eventThemeSchema,
+  memberVisibilitySchema,
 } from "@/modules/events/schemas";
 
 /** Etkinliği yönetme yetkisi: sistem yöneticisi veya o etkinliğin organizatörü. */
@@ -85,7 +86,13 @@ export async function createEvent(actor: Actor, raw: unknown) {
             create: source?.theme
               ? {
                   primaryColor: source.theme.primaryColor,
+                  secondaryColor: source.theme.secondaryColor,
                   accentColor: source.theme.accentColor,
+                  backgroundColor: source.theme.backgroundColor,
+                  surfaceColor: source.theme.surfaceColor,
+                  textColor: source.theme.textColor,
+                  displayFont: source.theme.displayFont,
+                  mascotImageUrl: source.theme.mascotImageUrl,
                   logoUrl: source.theme.logoUrl,
                   coverImageUrl: source.theme.coverImageUrl,
                 }
@@ -307,6 +314,29 @@ export async function addMember(actor: Actor, eventId: string, raw: unknown) {
     if (isUniqueViolation(error)) throw new ConflictError("Kullanıcının bu etkinlikte zaten bu rolü var.");
     throw error;
   }
+}
+
+/** Ekip üyesinin herkese açık sitede (ad, fotoğraf, rol) gösterilmesi. Yalnızca eğitmen ve organizatörler gösterilebilir. */
+export async function setMemberVisibility(actor: Actor, membershipId: string, raw: unknown) {
+  const membership = await db.eventMembership.findUnique({ where: { id: membershipId } });
+  if (!membership) throw new NotFoundError();
+  const event = await requireManage(actor, membership.eventId);
+  assertEditable(event);
+  const { isPublic } = memberVisibilitySchema.parse(raw);
+  if (isPublic && !(PUBLIC_TEAM_ROLES as readonly string[]).includes(membership.role)) {
+    throw new ValidationError("Bu rol herkese açık sitede gösterilemez.");
+  }
+  await db.$transaction(async (tx) => {
+    await tx.eventMembership.update({ where: { id: membership.id }, data: { isPublic } });
+    await writeAudit(tx, {
+      actorId: actor.id,
+      eventId: membership.eventId,
+      action: "event.member_visibility_changed",
+      entityType: "EventMembership",
+      entityId: membership.id,
+      metadata: { userId: membership.userId, role: membership.role, isPublic },
+    });
+  });
 }
 
 export async function removeMember(actor: Actor, membershipId: string) {

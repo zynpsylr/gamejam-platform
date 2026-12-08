@@ -21,3 +21,11 @@ export const FOOTER_LINKS: PublicNavItem[] = [
 export function isActivePath(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/**
+ * Başvuru formunun adresi. Sayfa başvuru modülüyle eklenecek; o zamana kadar FEATURES.applications kapalıdır
+ * ve bu adrese bağlantı verilmez (config/features.ts).
+ */
+export function applicationPath(eventSlug: string): string {
+  return `/events/${eventSlug}/apply`;
+}

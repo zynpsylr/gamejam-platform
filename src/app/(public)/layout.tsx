@@ -8,9 +8,9 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
         İçeriğe geç
       </a>
       <PublicHeader />
-      <div id="main" className="flex-1">
+      <main id="main" className="flex-1">
         {children}
-      </div>
+      </main>
       <PublicFooter />
     </div>
   );

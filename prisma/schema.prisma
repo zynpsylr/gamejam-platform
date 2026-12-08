@@ -198,17 +198,32 @@ model EventSettings {
 }
 
 model EventTheme {
-  eventId       String   @id @db.Uuid
-  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  /// #RRGGBB
-  primaryColor  String   @default("#7c3aed")
-  accentColor   String   @default("#f59e0b")
-  logoUrl       String?
-  coverImageUrl String?
-  createdAt     DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  eventId         String           @id @db.Uuid
+  event           Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Renkler #RRGGBB. Varsayılanlar 2026 paletidir (docs/DESIGN_SYSTEM.md §3.1); CHECK kısıtlarıyla korunur.
+  primaryColor    String           @default("#12DDE3")
+  secondaryColor  String           @default("#0957B8")
+  accentColor     String           @default("#A3F34B")
+  /// Etkinlik sahnesinin (hero vb.) zemin, yüzey ve metin rengi; metin/zemin kontrastı kaydederken doğrulanır.
+  backgroundColor String           @default("#07152F")
+  surfaceColor    String           @default("#0C2850")
+  textColor       String           @default("#F4F8FF")
+  displayFont     EventDisplayFont @default(PIXELIFY_SANS)
+  /// Etkinliğe özel maskot görseli (https). Boşsa varsayılan maskot kullanılır. Dosya depolama gelince dosya kaydına taşınacak.
+  mascotImageUrl  String?
+  logoUrl         String?
+  coverImageUrl   String?
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
 
   @@map("event_themes")
+}
+
+/// Etkinlik başlıkları için izinli piksel fontlar (projede barındırılır, Türkçe glif desteği doğrulanmıştır).
+enum EventDisplayFont {
+  PIXELIFY_SANS
+  JERSEY_10
+  TINY_5
 }
 
 model EventFaq {
@@ -233,6 +248,8 @@ model EventMembership {
   userId       String   @db.Uuid
   user         User     @relation("MembershipUser", fields: [userId], references: [id], onDelete: Cascade)
   role         Role
+  /// Kişinin adı, fotoğrafı ve rolü herkese açık sitede gösterilebilir mi? Varsayılan kapalı (açık izin gerekir).
+  isPublic     Boolean  @default(false)
   assignedById String?  @db.Uuid
   assignedBy   User?    @relation("MembershipAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
