@@ -1,0 +1,70 @@
+import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
+import { db } from "@/lib/db";
+import { type Actor, requireSystemAdmin } from "@/lib/authorization";
+import { NotFoundError } from "@/lib/errors";
+import type { UserListFilter } from "@/modules/users/schemas";
+
+export const USER_PAGE_SIZE = 20;
+
+export async function listUsers(actor: Actor, filter: UserListFilter) {
+  requireSystemAdmin(actor);
+  const where: Prisma.UserWhereInput = {
+    AND: [
+      filter.status ? { isActive: filter.status === "active" } : {},
+      filter.q
+        ? { OR: [{ name: { contains: filter.q, mode: "insensitive" } }, { email: { contains: filter.q, mode: "insensitive" } }] }
+        : {},
+    ],
+  };
+  const [total, rows] = await Promise.all([
+    db.user.count({ where }),
+    db.user.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (filter.page - 1) * USER_PAGE_SIZE,
+      take: USER_PAGE_SIZE,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        isActive: true,
+        createdAt: true,
+        roles: { select: { role: true } },
+        accounts: { where: { providerId: "credential" }, select: { id: true } },
+        _count: { select: { eventMemberships: true } },
+      },
+    }),
+  ]);
+  return {
+    rows: rows.map(({ accounts, ...row }) => ({ ...row, activated: accounts.length > 0 })),
+    total,
+    page: filter.page,
+    pageCount: Math.max(1, Math.ceil(total / USER_PAGE_SIZE)),
+  };
+}
+
+export async function getUserDetail(actor: Actor, userId: string) {
+  requireSystemAdmin(actor);
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      emailVerified: true,
+      isActive: true,
+      deactivatedAt: true,
+      createdAt: true,
+      roles: { select: { role: true } },
+      accounts: { where: { providerId: "credential" }, select: { id: true } },
+      eventMemberships: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, role: true, event: { select: { id: true, name: true, year: true } } },
+      },
+    },
+  });
+  if (!user) throw new NotFoundError("Kullanıcı bulunamadı.");
+  const { accounts, ...rest } = user;
+  return { ...rest, activated: accounts.length > 0 };
+}

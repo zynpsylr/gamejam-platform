@@ -1,0 +1,47 @@
+import "server-only";
+import { z } from "zod";
+
+const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    /** Dağıtım ortamı. NODE_ENV'den bağımsızdır: `next build` her zaman NODE_ENV=production kullanır. */
+    APP_ENV: z.enum(["development", "test", "production"]).default("development"),
+    DATABASE_URL: z.string().min(1, "DATABASE_URL tanımlı değil"),
+    APP_URL: z.url(),
+    BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET en az 32 karakter olmalı"),
+    SMTP_HOST: z.preprocess(emptyToUndefined, z.string().optional()),
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_SECURE: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
+    SMTP_USER: z.preprocess(emptyToUndefined, z.string().optional()),
+    SMTP_PASSWORD: z.preprocess(emptyToUndefined, z.string().optional()),
+    MAIL_FROM: z.string().min(1).default("Oyun Gelistirme Kampi <no-reply@localhost>"),
+  })
+  .superRefine((value, ctx) => {
+    if (value.APP_ENV === "production" && !value.SMTP_HOST) {
+      ctx.addIssue({ code: "custom", path: ["SMTP_HOST"], message: "Üretimde SMTP_HOST zorunludur" });
+    }
+    if (value.APP_ENV === "production" && !value.APP_URL.startsWith("https://")) {
+      ctx.addIssue({ code: "custom", path: ["APP_URL"], message: "Üretimde APP_URL https olmalıdır" });
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+let cached: Env | undefined;
+
+/** Ortam değişkenlerini ilk kullanımda doğrular. Eksik/hatalı değişkende açık bir hata fırlatır. */
+export function env(): Env {
+  if (cached) return cached;
+  const parsed = envSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const details = parsed.error.issues.map((issue) => `- ${issue.path.join(".")}: ${issue.message}`).join("\n");
+    throw new Error(`Geçersiz ortam değişkenleri:\n${details}`);
+  }
+  cached = parsed.data;
+  return cached;
+}
