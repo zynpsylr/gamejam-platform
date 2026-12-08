@@ -6,7 +6,7 @@ Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam etkinliklerinin ba�
 - Mimari ve kararlar: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Aşama planı: [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
 
-**Mevcut durum:** Aşama 1 (temel altyapı) — kimlik doğrulama, rol/etkinlik bazlı yetkilendirme, kullanıcı ve etkinlik yönetiminin temeli.
+**Mevcut durum:** Aşama 2.2 — temel altyapı ve etkinlik bazlı ana sayfa. Ana sayfa, özgün piksel kampüs sahnesi ve ölçülü animasyonlarla yeniden tasarlandı. Başvuru, etkinlik listesi/detay ve sonraki modüller henüz hazır değil. Ayrıntılar ve doğrulama sonuçları: `docs/DEVELOPMENT_PLAN.md`.
 
 ## Teknolojiler
 

@@ -47,7 +47,7 @@ Hazırlık: ✅ `docs/DESIGN_SYSTEM.md` (Retro Pixel Art + Modern Gaming UI, 202
 |---|---|
 | Migration `event_theme_homepage`: `EventTheme` + `secondaryColor`, `backgroundColor`, `surfaceColor`, `textColor`, `displayFont` (enum), `mascotImageUrl`; `EventMembership.isPublic`; renk/URL CHECK kısıtları | ✅ |
 | Etkinlik teması → CSS değişkenleri (`EventThemeScope`, `modules/events/theme.ts`); yalnızca etkinlik kapsayıcısına uygulanır | ✅ |
-| Öne çıkan etkinlik kuralı, geri sayım hedefi, başvuru butonu durumu, 4 adımlı süreç (`modules/events/public.ts`, birim testli) | ✅ |
+| Öne çıkan etkinlik kuralı, geri sayım hedefi, başvuru butonu durumu, 5 adımlı süreç (`modules/events/public.ts`, birim testli) | ✅ |
 | Ana sayfa: hero (etkinlik sahnesi), geri sayım, etkinlik hakkında, aşama haritası, ekip, yayındaki diğer etkinlikler, geçmiş etkinlikler, SSS (accordion), boş durum | ✅ |
 | Yönetim: genişletilmiş tema formu (kontrast doğrulaması, font listesi, maskot adresi), ekip üyesi için "Ana sayfada göster" (denetim kaydıyla) | ✅ |
 | Seed: tema renkleri, açıklama, SSS, izinli ekip üyeleri (sentetik) | ✅ |
@@ -58,16 +58,29 @@ Kurallar ve kararlar:
 - **Geri sayım:** başvuru öncesi → açılış, başvuru → kapanış, aday değerlendirme/katılım onayı → kamp başlangıcı, eğitim/takım → etkinlik bitişi, yarışma → etkinlik bitişi. Game Jam'in ayrı tarihleri Aşama 4'te gelecek. Geçmiş hedefte sayaç gösterilmez.
 - **Başvuru butonu:** başvuru modülü yok (`config/features.ts` → `applications: false`). Dönem açıkken buton pasif ve nedeni yazılı; çalışmayan bağlantı yok.
 - **Ekip:** varsayılan gizli. Organizatör/yönetici kişinin onayı alındıktan sonra "Ana sayfada göster"i açar. Yalnızca organizatör, eğitmen, yardımcı eğitmen; pasif kullanıcı ve e-posta gösterilmez. Kişinin kendi onayını profilinden vermesi profil sayfasıyla (Aşama 3) eklenebilir.
-- **Gösterilmeyenler:** oyunlar (Aşama 4) ve sponsorlar (Aşama 6) gerçek veri olana kadar bölüm olarak çizilmez; yarışma teması ve sonuçlar ana sayfada hiç gösterilmez.
+- **Hazır olmayan modüller:** oyunlar (Aşama 4) ve sponsorlar (Aşama 6) için sahte kayıt yerine açıkça hazırlanıyor/duyurulacak bilgisi gösterilir (proje sahibinin görsel revizyon talebi). Yarışma teması ve sonuçlar ana sayfada gösterilmez.
 - **Font:** Silkscreen `latin-ext` alt kümesine rağmen ğ ş ı İ içermediği için listeden çıkarıldı; izinli fontlar Pixelify Sans, Jersey 10, Tiny5 (tarayıcıda doğrulandı).
 - `EventSection` (bölüm görünürlüğü/sırası) ve dosya yükleme bu aşamada yapılmadı; maskot/kapak şimdilik https adresi.
+
+### Aşama 2.2 — Ana sayfa görsel revizyonu (8 Aralık 2026)
+
+Proje sahibinin talebi: Codédex Holiday Hackathon öncelikli referans, güçlü piksel oyun sahnesi, animasyon ve mobil görsel kalite. Tasarımın proje sahibi tarafından görsel kabulü bekleniyor.
+
+Son kapsam yönlendirmesi: masaüstü web sürümü yeterli; ek mobil geliştirme ve görsel çalışma iptal edildi. Halihazırda çalışan responsive davranış korunur.
+
+- Tam genişlikte özgün gece kampüsü görseli; başlık, tarih, konum ve başvuru durumu canlı HTML olarak sahne üzerine yerleştirildi. Görsel `public/images/gamejam-campus.webp`; mevcut etkinlik kapağı ve özel maskot desteği korundu.
+- Yeni illüstrasyon dahili imagegen ile üretildi, 1536 × 1024 WebP (270986 bayt). Kaynaklar ve tam prompt: `HOMEPAGE_ARTWORK.md`.
+- Hero kademeli giriş, ateş böcekleri, masaüstünde sınırlı parallax, tek seferlik scroll reveal, kart hover ve sayaç geçişleri. Reduced-motion desteği, mobilde parallax kapalı.
+- Gerçek bölümlere bağlantı veren etkinlik navigasyonu; hakkında, kontenjanlar, beş duraklı süreç, izinli ekip, etkinlik kartları ve SSS kompozisyonları.
+- Yeni modül, paket, model veya migration eklenmedi. Mevcut dalın bekleyen `event_theme_homepage` migration'ı geliştirme verileri silinmeden uygulandı. Seed geliştirme veritabanında yeniden çalıştırılmadı.
+- Eksik `.env.test` yerelde oluşturuldu (Git dışında); geliştirme veritabanından ayrı, bu iş için oluşturulan `_test` veritabanı kullanılıyor. SMTP kapalı.
+- Doğrulama: build, lint ve typecheck başarılı. Vitest: 8 dosya, 72 test başarılı. Playwright: 22 test başarılı; giriş/erişim, kullanıcı/etkinlik yönetimi, ana sayfa, mobil menü, tema tercihi, görsel yüklenmesi, beş aşama ve reduced-motion dahil.
+- Tarayıcıda masaüstü ve 390 × 844 mobil görünüm incelendi; mobil sahne kadrajı düzeltildi. E2E çalıştırması masaüstü ve mobil ekran görüntülerini `test-results/` içine üretir.
+- Teknik kapsam: başvuru formu hâlâ kapalı; oyun ve sponsor modülleri geliştirilmedi. Etkinlik listesi/detay rotaları ve resmi maskot varlığı sonraki işlerdir.
 
 ### Sonraki
 
 - Etkinlik listesi/arşiv ve etkinlik detay sayfası (menüdeki "Etkinlikler" o zaman açılır)
-### Sonraki
-
-- Ana sayfa (aktif etkinlik seçimi, geri sayım, SSS, ekip), etkinlik listesi/arşiv, etkinlik detay
 - `EventSection` (bölüm görünürlüğü/sırası), logo/kapak/maskot yükleme → **dosya depolama altyapısı** (local + S3 adaptörü, `StoredFile` tablosu)
 - **E-posta outbox + worker** (`BackgroundJob`, `EmailLog`)
 - Faculty, Department, ApplicationFormField, Application, ApplicationAnswer

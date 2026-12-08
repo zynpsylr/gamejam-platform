@@ -12,6 +12,8 @@ import { EventStage } from "@/components/home/event-stage";
 import { FaqList } from "@/components/home/faq-list";
 import { JourneyMap } from "@/components/home/journey-map";
 import { TeamGrid } from "@/components/home/team-grid";
+import { HomeMotion } from "@/components/home/home-motion";
+import { Mascot } from "@/components/brand/mascot";
 import { FEATURES } from "@/config/features";
 import { getApplicationCta, getCountdownTarget } from "@/modules/events/public";
 import { getHomePageData, type FeaturedEvent, type PublicEventCard } from "@/modules/events/queries";
@@ -37,7 +39,7 @@ async function HomeContent() {
   const { featured, current, past } = await getHomePageData(now);
 
   return (
-    <>
+    <HomeMotion>
       {featured ? <FeaturedSections event={featured} now={now} /> : <NoEventHero />}
       {current.length > 0 ? (
         <EventGridSection id="diger-etkinlikler" title="Yayındaki diğer etkinlikler" events={current} showPhase />
@@ -51,14 +53,14 @@ async function HomeContent() {
         />
       ) : null}
       {featured && featured.faqs.length > 0 ? (
-        <EventThemeScope theme={featured.theme} as="section" aria-labelledby="sss" className="border-t py-16 md:py-24">
-          <Container>
-            <SectionHeader pixel id="sss" title="Sıkça sorulan sorular" />
-            <FaqList faqs={featured.faqs} />
+        <EventThemeScope theme={featured.theme} as="section" aria-labelledby="sss" className="camp-faq-section">
+          <Container className="camp-faq-layout">
+            <div data-reveal><span className="camp-section-index">Merak ettiklerin</span><SectionHeader pixel id="sss" title="Sıkça sorulan sorular" /><p className="text-muted-foreground">İlk adımı atmadan önce aklındaki sorular.</p><Mascot scale={6} className="camp-faq-mascot mascot-on-page" /></div>
+            <div data-reveal><FaqList faqs={featured.faqs} /></div>
           </Container>
         </EventThemeScope>
       ) : null}
-    </>
+    </HomeMotion>
   );
 }
 
@@ -69,41 +71,60 @@ function FeaturedSections({ event, now }: { event: FeaturedEvent; now: Date }) {
     <EventThemeScope theme={event.theme}>
       <EventHero event={event} cta={cta} />
 
+      <nav aria-label="Etkinlik bölümleri" className="camp-section-nav">
+        <Container className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
+          <a href="#etkinlik-hakkinda">Kamp hakkında</a>
+          <a href="#yol-haritasi">Yol haritası</a>
+          {event.memberships.length > 0 ? <a href="#ekip">Ekip</a> : null}
+          {event.faqs.length > 0 ? <a href="#sss">Sık sorulanlar</a> : null}
+        </Container>
+      </nav>
+
       {countdown ? (
-        <section aria-label="Geri sayım" className="border-b bg-surface py-10">
+        <section aria-label="Geri sayım" className="camp-countdown-section">
           <Container>
             <Countdown targetIso={countdown.at.toISOString()} label={countdown.label} targetText={formatDateTime(countdown.at)} />
           </Container>
         </section>
       ) : null}
 
-      <section id="etkinlik-hakkinda" aria-labelledby="etkinlik-hakkinda-baslik" className="scroll-mt-20 py-16 md:py-24">
-        <Container className="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
-          <div>
-            <SectionHeader pixel id="etkinlik-hakkinda-baslik" title="Etkinlik hakkında" className="mb-6" />
+      <section id="etkinlik-hakkinda" aria-labelledby="etkinlik-hakkinda-baslik" className="camp-about scroll-mt-20">
+        <Container className="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
+          <div data-reveal>
+            <span className="camp-section-index">Fikirden ilk oynanışa</span>
+            <h2 id="etkinlik-hakkinda-baslik" className="sr-only">Etkinlik hakkında</h2>
+            <p className="camp-section-title">Birlikte öğren.<br /><span className="text-link">Kendi oyununu yap.</span></p>
             <p className="max-w-2xl text-lg leading-relaxed whitespace-pre-line text-foreground/90">
               {event.description ?? event.summary ?? "Etkinlik açıklaması yakında eklenecek."}
             </p>
+            <div className="camp-disciplines"><div><Code2 aria-hidden /><h3>Kodla</h3><p>Mekanikleri kur, fikrini oynanabilir hâle getir.</p></div><div><PenTool aria-hidden /><h3>Tasarla</h3><p>Karakterlere, dünyalara ve hikâyelere hayat ver.</p></div></div>
           </div>
-          <EventFacts event={event} />
+          <div data-reveal><EventFacts event={event} /></div>
         </Container>
       </section>
 
-      <section aria-labelledby="asamalar" className="border-y bg-surface/40 py-16 md:py-24">
+      <section id="yol-haritasi" aria-labelledby="asamalar" className="camp-journey-section">
         <Container>
-          <SectionHeader pixel id="asamalar" title="Etkinlik aşamaları" />
+          <div data-reveal className="camp-section-heading"><span className="camp-section-index">Macera nasıl ilerliyor?</span><SectionHeader pixel id="asamalar" title="Etkinlik aşamaları" /><p className="text-muted-foreground">İlk başvurudan son oynanışa, her adımda birlikte.</p></div>
           <JourneyMap phase={event.phase} />
         </Container>
       </section>
 
       {event.memberships.length > 0 ? (
-        <section aria-labelledby="ekip" className="py-16 md:py-24">
+        <section aria-labelledby="ekip" className="camp-team-section" data-reveal>
           <Container>
+            <span className="camp-section-index">Birlikte üreten insanlar</span>
             <SectionHeader pixel id="ekip" title="Eğitmenler ve organizasyon ekibi" />
             <TeamGrid members={event.memberships} />
           </Container>
         </section>
       ) : null}
+      <section className="camp-coming" aria-label="Yaklaşan içerikler">
+        <Container className="camp-coming-grid" >
+          <div data-reveal><span className="camp-section-index">Kampın ardından</span><h2 className="font-display text-3xl">Burada oyunlar doğacak.</h2><p>Katılımcıların geliştirdiği oyunlar, oyun vitrini açıldığında burada yer alacak.</p><span className="camp-coming-tag">Oyun vitrini hazırlanıyor</span></div>
+          <div data-reveal><span className="camp-section-index">Birlikte daha fazlası</span><h2 className="font-display text-3xl">Destekle büyüyen fikirler.</h2><p>Sponsorlar ve destekçiler, bilgileri yayınlandığında bu alanda paylaşılacak.</p><span className="camp-coming-tag">Destekçiler duyurulacak</span></div>
+        </Container>
+      </section>
     </EventThemeScope>
   );
 }
@@ -124,7 +145,7 @@ function Fact({ icon, label, children }: { icon: ReactNode; label: string; child
 
 function EventFacts({ event }: { event: FeaturedEvent }) {
   return (
-    <dl className="h-fit divide-y border-2 border-secondary bg-surface px-5 shadow-pixel">
+    <dl className="camp-event-facts h-fit divide-y border-2 border-secondary bg-surface px-6 shadow-pixel">
       <Fact icon={<CalendarDays />} label="Etkinlik tarihleri">
         {formatDate(event.startsAt)} – {formatDate(event.endsAt)}
       </Fact>
@@ -174,8 +195,9 @@ function EventGridSection({
   showPhase?: boolean;
 }) {
   return (
-    <section aria-labelledby={id} className="border-t py-16 md:py-24">
+    <section aria-labelledby={id} className="camp-event-section" data-reveal>
       <Container>
+        <span className="camp-section-index">{showPhase ? "Üretmeye devam" : "Her kamp, başka bir hikâye"}</span>
         <SectionHeader pixel id={id} title={title} description={description} />
         <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
@@ -192,18 +214,18 @@ function EventGridSection({
 /** Yayında hiç etkinlik yokken: marka sahnesi ve açık bir boş durum (uydurma etkinlik bilgisi yok). */
 function NoEventHero() {
   return (
-    <section aria-labelledby="hero-title" className="border-b">
-      <Container className="grid items-center gap-12 py-12 md:py-20 lg:grid-cols-[1.05fr_1fr]">
+    <section aria-labelledby="hero-title" className="camp-hero camp-empty-hero">
+      <EventStage label="Yeni etkinliği bekleyen piksel kampüs ve beyaz dinozor" />
+      <Container className="camp-hero-content">
         <div>
-          <h1 id="hero-title" className="font-display text-5xl font-semibold leading-[0.95] sm:text-6xl">
+          <h1 id="hero-title" className="camp-hero-title">
             Yeni etkinlik yakında
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-muted-foreground">
+          <p className="camp-hero-summary">
             Şu anda yayında bir kamp ya da Game Jam yok. Bir sonraki etkinlik duyurulduğunda tarihleri, başvuru bilgileri ve
             programı burada yer alacak.
           </p>
         </div>
-        <EventStage label="Piksel dinozor maskot, oyun kolu, kod ve kalem motifleri" bubble="Yeni macera yolda!" />
       </Container>
     </section>
   );

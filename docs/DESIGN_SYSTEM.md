@@ -131,10 +131,10 @@ Gerçek maskot dosyası proje sahibi tarafından sağlanacak. O zamana kadar `sr
 ## 7. Hareket
 
 - Piksel animasyonlar `steps()` ile kare kare oynar (yumuşak geçiş değil).
-- Sayfa başına en fazla bir kendiliğinden hareket anı: ana sayfada kapak + maskot göz kırpma. Bölüm bölüm kayarak gelen içerik yok.
+- Ana sayfa revizyonunda hero içinde düşük yoğunluklu ateş böcekleri, kademeli giriş ve masaüstünde sınırlı arka plan kayması kullanılabilir. Bölümler yalnızca ilk görünüşlerinde kısa opacity/transform geçişi yapar. İçerik JavaScript olmadan da görünür kalır.
 - Kullanıcı eylemine yanıt veren hareket serbest: buton basma, menü açılma, aşama tamamlanınca rozet "pop".
 - Panel ve yönetimde yalnızca 120–180 ms işlevsel geçişler.
-- `prefers-reduced-motion` açıksa tüm kendiliğinden animasyonlar durur (mevcut `globals.css` kuralı).
+- `prefers-reduced-motion` açıksa giriş, sayaç rakamı, parçacık ve scroll hareketi durur. Mobilde parallax uygulanmaz; tek bir pasif scroll dinleyicisi ve requestAnimationFrame kullanılır.
 
 ## 8. Üç arayüz
 
@@ -253,6 +253,8 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 
 ## 14. Ana sayfa ve etkinlik teması (Aşama 2.2)
 
+Bu bölüm ilk uygulamayı kaydeder. Güncel hero, hareket ve bölüm kompozisyonu §15'te açıklanan görsel revizyonla değiştirilmiştir.
+
 ### Etkinlik teması uygulaması
 - `modules/events/theme.ts` → `buildEventThemeVars()`: `--primary`, `--secondary`, `--accent`, dolgu üzerindeki metin (`--*-foreground`, kontrasta göre otomatik), sahne (`--stage`, `--stage-surface`, `--stage-foreground`) ve `--font-pixel`.
 - `components/event/event-theme-scope.tsx`: değişkenleri yalnızca kendi alt ağacına yazar. Header, footer ve diğer etkinlikler etkilenmez; her geçmiş etkinlik kartı kendi temasıyla çizilir.
@@ -276,3 +278,14 @@ Tek sürekli hareket maskotun iki karelik, piksel adımlı bekleme animasyonudur
 
 ### Referanslar hakkında not
 Ana sayfa tasarımında codedex.io, globalgamejam.org, itch.io/jams ve BAUNTEK afişi bu geliştirme ortamından açılamadı (ağ politikası). Tasarım bu belgede yazılı ilkeler ve palete göre yapıldı; referanslar görsel olarak incelenmedi.
+
+## 15. Ana sayfa görsel revizyonu (8 Aralık 2026)
+
+Proje sahibinin yeni yönlendirmesiyle ana referans Codédex Holiday Hackathon oldu. Ana fikir: başlık ve gerçek etkinlik bilgileri, tam genişlikte bir oyun sahnesinin parçasıdır. Referansın illüstrasyonu, karakterleri, metni ve sayfa düzeni kopyalanmadı.
+
+- Hero: özgün gece kampüsü, saat kulesi, çalışma masaları, devre yolu ve beyaz dinozor; HTML başlık, tarih, konum, gerçek başvuru durumu. Varsayılan görsel `public/images/gamejam-campus.webp`; yönetimden girilen etkinlik kapağı önceliklidir. Bu görsel resmi BAUNTEK maskot varlığı değildir.
+- Gerçek içerik: mevcut sorgu, tema, görünürlük ve yetki kuralları korunur. Yeni tablo, bağımlılık veya migration yazılmaz.
+- Sayfa akışı: hero → sayaç → hakkında/kontenjan → beş aşamalı yol → izinli ekip → açıkça hazırlık durumundaki oyun/destekçi alanları → diğer/geçmiş etkinlikler → SSS. Takım oluşturma ayrı aşamadır.
+- Hareket: kademeli hero girişi, ateş böcekleri, yalnız masaüstünde en fazla 72px arka plan kayması, ilk görünüşte bölüm geçişi, kart hover, değişen sayaç rakamı. Hareket azaltma tercihinde hepsi devre dışıdır.
+- Metin/zemin: atmosferik sahne açık temada da gece kalır; diğer bölümler mevcut açık/koyu temayı izler. Yönetim ve kullanıcı paneline ana sayfa kompozisyonu uygulanmaz.
+- Kaynak ve üretim kaydı: `docs/HOMEPAGE_ARTWORK.md`.

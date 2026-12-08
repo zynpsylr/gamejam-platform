@@ -80,11 +80,42 @@ test.describe("ana sayfa", () => {
 test.describe("ana sayfa mobil", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("yatay taşma yok, hero ve geri sayım görünür", async ({ page }) => {
+  test("yatay taşma yok, hero ve geri sayım görünür", async ({ page }, testInfo) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await expect(page.getByRole("region", { name: "Geri sayım" })).toBeVisible();
+    await expect(page.locator(".camp-hero-note")).toHaveCSS("opacity", "1");
+    await page.screenshot({ path: testInfo.outputPath("home-mobile.png") });
   });
+});
+
+test("hero görseli yüklenir ve beş aşamalı yol haritası gösterilir", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  const scene = page.locator(".camp-hero .camp-scene-image");
+  // Wait for the streamed server markup to be reconciled before asserting a unique image.
+  await expect(scene).toHaveCount(1);
+  await expect(scene).toBeVisible();
+  await expect.poll(() => scene.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const journey = page.getByRole("region", { name: "Etkinlik aşamaları" });
+  await expect(journey.getByRole("listitem")).toHaveCount(5);
+  await expect(journey).toContainText("Takım Oluşturma");
+  await expect(page.locator(".camp-hero-meta")).toHaveCSS("opacity", "1");
+  await page.screenshot({ path: testInfo.outputPath("home-desktop.png") });
+  await page.getByRole("link", { name: "Etkinliği İncele" }).click();
+  await expect(page.getByRole("region", { name: "Etkinlik hakkında" })).toBeInViewport();
+});
+
+test("hareket azaltma tercihinde sahne ve bölüm içeriği hareketsiz ve erişilebilir kalır", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toBeVisible();
+  expect(await title.evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+  const about = page.getByRole("region", { name: "Etkinlik hakkında" });
+  await about.scrollIntoViewIfNeeded();
+  expect(await page.locator(".camp-scene-image").evaluate(el => getComputedStyle(el).transform)).toBe("none");
+  await expect(about).toBeVisible();
 });

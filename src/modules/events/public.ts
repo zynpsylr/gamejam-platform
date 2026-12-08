@@ -89,10 +89,11 @@ export function getApplicationCta(event: Candidate, now: Date, applicationModule
   return notYet ? { state: "upcoming", opensAt: event.applicationOpensAt } : { state: "closed" };
 }
 
-/** Ziyaretçiye gösterilen dört adımlı süreç. */
+/** Ziyaretçiye gösterilen beş adımlı süreç; takım oluşturma ayrı bir duraktır. */
 export const JOURNEY_STEPS = [
   { key: "application", label: "Başvuru", description: "Başvurular alınır, adaylar değerlendirilir." },
-  { key: "training", label: "Eğitim Kampı", description: "Programcı ve tasarımcılar eğitimlere katılır, takımlar kurulur." },
+  { key: "training", label: "Eğitim Kampı", description: "Programcı ve tasarımcılar birlikte öğrenir, yeteneklerini geliştirir." },
+  { key: "teams", label: "Takım Oluşturma", description: "Farklı yetenekler aynı fikir etrafında buluşur." },
   { key: "jam", label: "Game Jam", description: "Takımlar sınırlı sürede oyunlarını geliştirir." },
   { key: "results", label: "Sonuçlar", description: "Jüri değerlendirir, sonuçlar açıklanır." },
 ] as const;
@@ -104,11 +105,11 @@ const PHASE_TO_STEP: Record<EventPhase, number> = {
   CANDIDATE_REVIEW: 0,
   PARTICIPATION_CONFIRMATION: 0,
   TRAINING: 1,
-  TEAM_FORMATION: 1,
-  COMPETITION: 2,
-  JURY_EVALUATION: 3,
-  RESULTS: 3,
-  COMPLETED: 4,
+  TEAM_FORMATION: 2,
+  COMPETITION: 3,
+  JURY_EVALUATION: 4,
+  RESULTS: 4,
+  COMPLETED: 5,
 };
 
 export type JourneyStepState = "done" | "current" | "upcoming";

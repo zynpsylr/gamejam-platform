@@ -13,7 +13,7 @@ const STATE_TEXT: Record<JourneyStepState, string> = { done: "tamamlandı", curr
 export function JourneyMap({ phase }: { phase: EventPhase }) {
   const states = getJourneyStates(phase);
   return (
-    <ol className="relative grid gap-10 md:grid-cols-4 md:gap-6">
+    <ol className="camp-journey relative grid gap-10 md:grid-cols-5 md:gap-6">
       {/* Yol: masaüstünde yatay, mobilde dikey kesikli piksel çizgi */}
       <span
         aria-hidden

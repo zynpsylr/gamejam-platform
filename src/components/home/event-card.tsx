@@ -10,7 +10,7 @@ import { formatDate } from "@/utils/format";
  */
 export function EventCard({ event, showPhase = false }: { event: PublicEventCard; showPhase?: boolean }) {
   return (
-    <EventThemeScope theme={event.theme} as="article" className="flex h-full flex-col border-2 border-secondary bg-surface shadow-pixel">
+    <EventThemeScope theme={event.theme} as="article" className="camp-event-card flex h-full flex-col border-2 border-secondary bg-surface shadow-pixel">
       <div className="relative aspect-[16/9] overflow-hidden border-b-2 border-secondary bg-stage">
         {event.theme?.coverImageUrl ? (
           // Kapak görseli yönetim panelinden https adresi olarak girilir.

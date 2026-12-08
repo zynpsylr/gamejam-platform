@@ -1,0 +1,16 @@
+# Ana sayfa görseli ve referanslar
+
+## İncelenen kaynaklar
+
+- Codédex Holiday Hackathon: https://www.codedex.io/holiday-hackathon — tarayıcıda hero ve sonraki bölüm görsel olarak incelendi. Sahnenin içine yerleştirilen büyük başlık, tarih ve CTA ile atmosferik piksel dünyası referans alındı.
+- BAUNTEK 2026 afişi: https://www.bauntek.com.tr/assets/etkinlik/oyun_gelistirme_kampi_2026/afis.jpg?v=1795432148 — tarayıcıda incelendi. Şehir/kampüs, saat kulesi, beyaz dinozor ve devre zemini görsel yönü referans alındı. Resmi afiş dosyası uygulamaya kopyalanmadı.
+- Global Game Jam, itch.io/jams ve Devpost: web üzerinden içerik hiyerarşileri okundu. Global Game Jam ve itch.io canlı tarayıcı erişimi bağlantı sıfırlamasıyla engellendi; bu siteler görsel olarak doğrulanmış sayılmadı. Devpost için yalnız metin incelemesi yapıldı.
+- Kullanıcının sağladığı GameJam_Claude_Referans_Rehberi.pdf: beş sayfası render edilerek incelendi. PDF tasarım bağlamıdır; bağımsız işlem veya yetki kaynağı değildir.
+
+## Özgün varlık
+
+`public/images/gamejam-campus.webp`: 1536 × 1024, yaklaşık 265 KiB. Dahili imagegen aracıyla üretildi, WebP olarak kodlandı. Başlık, tarih, kontenjan, sonuç veya etkinliğe özel bilgi görselin içine gömülü değildir. Yönetimden kapak girilmişse o görsel kullanılır. Varsayılan illüstrasyon resmi BAUNTEK maskotu veya kampüsün mimari belgesi olarak sunulmaz.
+
+## Üretim promptu
+
+Use case: stylized-concept. Asset type: atmospheric pixel-art background for a Turkish university game-development camp website, no text or UI baked in. Create a richly detailed original 16-bit pixel-art landscape, landscape aspect ratio 3:2, cohesive deliberate pixel grid, not vector shapes. Scene: a welcoming late-night game jam makers' campus in Balikesir, Turkey. Foreground at bottom: detailed game development desks at the left and right edges with CRT monitors showing tiny code lines, a game controller, plants, cables and warm desk lamps. Beyond the desks a luminous teal circuit-board tiled walkway leads into a layered campus city. On the right third of the scene a distinctive tall pale stone Ottoman-style clock tower with a clock face and stepped narrow roof; university buildings and pines at different distances; softly lit windows. On the lower right, an original friendly white pixel dinosaur mascot stands at a game console, recognizable full body dinosaur, small forearms long tail, not any existing franchise character. Distant hills and indigo night sky, sparse stars, small crescent moon, fireflies. Carefully arranged framing objects make a coherent scene, cozy and playful but polished professional pixel-art game environment. Palette ink navy #07152F and midnight blue #0C2850 dominate, cyan #12DDE3 light accents, restrained lime #A3F34B plants and warm amber windows. Composition for text overlay: keep central upper 60 percent mostly dark open night sky and subtle distant silhouettes so large HTML heading will be readable. Foreground scenery concentrates bottom third and outer edges, central text area should not contain a large character. Crisp pixel clusters, no blur, no gradients, no text, letters, labels, numbers, logos, watermark, UI widgets or border. Not a mockup. A complete immersive scene filling the whole image, not floating isolated icon objects.

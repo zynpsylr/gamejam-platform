@@ -27,7 +27,7 @@ export function Countdown({ targetIso, label, targetText }: { targetIso: string;
   const remaining = now === null ? null : splitRemaining(new Date(targetIso).getTime() - now);
 
   return (
-    <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+    <div className="camp-countdown flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
       <div>
         <h2 className="font-display text-2xl font-semibold sm:text-3xl">{label}</h2>
         <p className="mt-1 text-muted-foreground">
@@ -39,8 +39,8 @@ export function Countdown({ targetIso, label, targetText }: { targetIso: string;
         {UNITS.map((unit) => {
           const value = remaining ? remaining[unit.key] : null;
           return (
-            <li key={unit.key} className="flex min-w-16 flex-col items-center border-2 border-secondary bg-background px-2 py-3 shadow-pixel-sm sm:min-w-24 sm:px-4">
-              <span className="font-display text-3xl font-semibold tabular-nums text-foreground sm:text-5xl" suppressHydrationWarning>
+            <li key={unit.key} className="camp-countdown-unit">
+              <span key={value} className="camp-countdown-digit font-display font-semibold tabular-nums" suppressHydrationWarning>
                 {value === null ? "--" : String(value).padStart(2, "0")}
               </span>
               <span className="mt-1 text-xs text-muted-foreground sm:text-sm">{unit.label}</span>
