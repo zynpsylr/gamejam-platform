@@ -4,5 +4,5 @@
  */
 export const FEATURES = {
   /** Başvuru formu. Kapalıyken başvuru dönemi açık olsa bile "Başvuru Yap" butonu pasif ve açıklamalıdır. */
-  applications: false,
+  applications: true,
 } as const;

@@ -72,7 +72,7 @@ export function PublicHeader() {
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <Container className="flex h-16 items-center justify-between gap-4">
         <BrandLogo />
-        <PublicNav />
+        <Suspense fallback={<div className="hidden md:block" aria-hidden />}><PublicNav /></Suspense>
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
           <Suspense fallback={<div className="h-8 w-9 md:w-28" aria-hidden />}>

@@ -158,6 +158,7 @@ const PUBLIC_THEME_SELECT = {
 } as const;
 
 const PUBLIC_EVENT_CARD_SELECT = {
+  applicationSettings: { select: { isEnabled: true } },
   id: true,
   slug: true,
   name: true,

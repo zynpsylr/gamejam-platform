@@ -52,11 +52,15 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
           </span>
         }
         actions={
+          <div className="flex gap-3">
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/applications`}>Başvurular ve form ayarları</Link></Button>
+          {
           admin ? (
             <Button asChild variant="outline">
               <Link href={`/admin/events/new?copyFrom=${event.id}`}>Ayarları kopyalayarak yeni etkinlik</Link>
             </Button>
-          ) : null
+          ) : null}
+          </div>
         }
       />
       {readOnly ? (

@@ -5,7 +5,7 @@ import type { Role } from "@/generated/prisma/enums";
 /** Tüm tabloları boşaltır (yalnızca test veritabanı; setup-env bunu garanti eder). */
 export async function resetDatabase() {
   await db.$executeRawUnsafe(
-    `TRUNCATE TABLE "audit_logs", "event_memberships", "event_faqs", "event_themes", "event_settings", "events", "user_roles", "sessions", "accounts", "verifications", "rate_limits", "users" CASCADE`,
+    `TRUNCATE TABLE "email_outbox", "faculties", "audit_logs", "event_memberships", "event_faqs", "event_themes", "event_settings", "events", "user_roles", "sessions", "accounts", "verifications", "rate_limits", "users" CASCADE`,
   );
 }
 

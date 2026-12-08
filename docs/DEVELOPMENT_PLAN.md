@@ -80,14 +80,29 @@ Son kapsam yönlendirmesi: masaüstü web sürümü yeterli; ek mobil geliştirm
 
 Push sırasında bulunan uzak `887e220` commit'i merge ile korundu. Yeni hero kompozisyonuyla uyumlu etkinlik kapakları, ekip kartları, diyalog tarzı SSS, footer sprite'ları, oyun/sponsor hazırlık alanları ve gerçek tarih aralığından hesaplanan dönem ilerlemesi birleştirildi. Son kapsam masaüstüdür. Birleşmiş sürümde build, lint, typecheck ve 72 birim/entegrasyon testi yeniden başarılı; mobil senaryolar kapsam dışında bırakılarak 20 masaüstü E2E senaryosu başarılı. Hero ve tüm sayfa ekran görüntüleri incelendi.
 
+### Aşama 2.3 — Başvuru formu ve doğrulama (8 Aralık 2026)
+
+Proje sahibi bu aşamayı açıkça başlattı. Başvuru altyapısının aşağıdaki ilk dilimi uygulandı; tam aday değerlendirme / kabul modülü henüz tamamlanmadı.
+
+- Masaüstü hero üst menüyle birlikte ilk ekrana sığar (1366×768 tarayıcı kontrolü). Yeni özgün dört kareli beyaz dinozor sprite'ı göz kırpar; reduced-motion ile durur. Kalın piksel imleç ve yan yana etkinlik kutuları eklendi. Özel etkinlik kapağı ve maskotu önceliklidir.
+- `/events/[slug]/apply`: zorunlu kişisel/öğrencilik alanları, kategori, PDF transkript (10 MiB sınırı); isteğe bağlı GitHub, portfolyo, önceki deneyim, araçlar ve motivasyon. Ek alanlar ve zorunlulukları etkinlik bazında yönetilir.
+- Üniversite e-postasına tek kullanımlık 30 dakikalık bağlantı; GET bağlantıyı tüketmez, açık doğrulama işlemi gerekir. Ayrı hashlenmiş 24 saatlik HttpOnly oturum; etkinlik bazlı erişim ve çıkışta iptal. E-posta bağlantısı istekleri DB üzerinden sınırlandırılır.
+- Gerçek PostgreSQL kaydı: etkinlik/e-posta ve etkinlik/öğrenci numarası benzersizliği, sürüm kontrolü, transaction ve etkinlik satır kilidi. Süre içinde güncelleme; kapanıştan sonra salt okunur takip. Pasifleştirilen alanların yanıtları ve eski transkript sürümleri korunur.
+- Transkriptler public dışında özel diskte. MIME/uzantı, PDF başlığı, boyut ve bilinen etkin eylem kontrolleri; yalnızca yetkili organizatöre indirme ve denetim kaydı. Bu kontroller antivirüs taraması değildir.
+- `/admin/events/[id]/applications`: başvuru listesi/detayı, form ayarları, öğrencilik kontrolü. Ortak akademik listeyi yalnızca sistem yöneticisi yönetir. Öğrencilik doğrulaması manuel; OBS bağlantısı yoktur.
+- Temel bireysel başvuru sonucu yayınlama: aday değerlendirme / katılım onayı aşamasında, kabul için doğrulanmış öğrencilik ve kategori kontenjanı zorunlu. Ağırlıklı sıralama, otomatik asil/yedek, davet ve katılım onayı kapsam dışıdır.
+- `EmailOutbox` ve `npm run mail:worker`: transaction içinde kalıcı bildirim kuyruğu, eşzamanlı işçi kilidi, tekrar deneme. SMTP yoksa `DEVELOPMENT_LOGGED`, gönderilmiş sayılmaz. Gerçek SMTP teslimatı bu ortamda sınanmadı.
+- `application_foundation` migration'ı geliştirme ve ayrı test veritabanına uygulandı; eski kayıtlar silinmedi. `db:catalog` yalnızca eksik başlangıç kayıtlarını ekler, mevcut ayarları değiştirmez. 28 akademik birim, mühendislik ve güzel sanatlar için 13 başlangıç bölümü; tüm bölümlerin eksiksiz OBS kataloğu değildir. Listede olmayan bölüm yazılabilir ve manuel kontrol edilir.
+- Doğrulama: production build, type-check, lint başarılı. 89 birim/entegrasyon testi ve 22 masaüstü E2E testi başarılı. E2E: gerçek doğrulama/başvuru/güncelleme, tekrar kullanılan bağlantının reddi, yetkisiz dosya erişimi, yetkili indirme ve öğrencilik kontrolü dahil. Ek mobil çalışma yapılmadı.
+
+Bu kayıt, üstteki 2.2 tarihçesinde yer alan “başvuru kapalı / form yok” durumunu günceller.
+
 ### Sonraki
 
 - Etkinlik listesi/arşiv ve etkinlik detay sayfası (menüdeki "Etkinlikler" o zaman açılır)
 - `EventSection` (bölüm görünürlüğü/sırası), logo/kapak/maskot yükleme → **dosya depolama altyapısı** (local + S3 adaptörü, `StoredFile` tablosu)
-- **E-posta outbox + worker** (`BackgroundJob`, `EmailLog`)
-- Faculty, Department, ApplicationFormField, Application, ApplicationAnswer
-- Başvuru formu (dinamik alanlar, transkript yükleme, e-posta doğrulama, mükerrer başvuru engeli — unique(eventId, studentNumber) ve unique(eventId, email))
-- Başvuru takibi (e-posta ile güvenli bağlantı)
+- Gerçek SMTP yapılandırması ve teslimat testi; işçi süreç yönetimi, özel dosya diskinin yedeklemesi ve saklama politikası
+- Akademik bölüm kataloğunun yöneticiyle tamamlanması; S3 ihtiyacı oluşursa adaptör (bu dilimde yerel kalıcı disk)
 - ApplicationCriterion, ApplicationReview, Admission; ağırlıklı sıralama, öncelik kuralları, asil/yedek, kontenjan kontrolü (transaction + satır kilidi), katılım daveti son tarihi
 
 ## Aşama 3 — Eğitim kampı ⏳
@@ -109,3 +124,5 @@ Duyuru/bildirim, medya/galeri, sertifika (benzersiz numara, QR, iptal), sponsor,
 ## Aşama 7 — Test ve canlıya alma ⏳
 
 Güvenlik ve performans testleri, ER diyagramı, yetki matrisi, API dokümantasyonu, tehdit analizi, yedekleme/geri yükleme, HTTPS ile yayın.
+
+Son görsel düzeltme: kullanıcı ekran görüntüsüne göre imleç 36 px koyu dolgulu, beyaz çerçeveli ve hafif parıltılı oyun oku oldu; bağlantılarda camgöbeği parıltı kullanılır. Header/footer/oturum ekranlarındaki ortak BrandLogo eski SVG yerine yeni özgün dinozorun sabit karesini kullanır.

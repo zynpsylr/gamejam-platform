@@ -29,6 +29,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: { serverActions: { bodySizeLimit: "11mb" } },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

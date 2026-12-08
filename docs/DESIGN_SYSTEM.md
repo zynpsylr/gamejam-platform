@@ -289,3 +289,12 @@ Proje sahibinin yeni yönlendirmesiyle ana referans Codédex Holiday Hackathon o
 - Hareket: kademeli hero girişi, ateş böcekleri, yalnız masaüstünde en fazla 72px arka plan kayması, ilk görünüşte bölüm geçişi, kart hover, değişen sayaç rakamı. Hareket azaltma tercihinde hepsi devre dışıdır.
 - Metin/zemin: atmosferik sahne açık temada da gece kalır; diğer bölümler mevcut açık/koyu temayı izler. Yönetim ve kullanıcı paneline ana sayfa kompozisyonu uygulanmaz.
 - Kaynak ve üretim kaydı: `docs/HOMEPAGE_ARTWORK.md`.
+
+
+## 8 Aralık 2026 — Masaüstü sahne ve başvuru
+
+Masaüstü ana sayfa hero yüksekliği üst menüyle birlikte bir viewport'a göre ayarlanır. Başlık, durum, tarih ve CTA görselin içine gömülmez. Özgün kampüsün karakteri ayrı dört kareli sprite ile değiştirilmiştir: `gamejam-campus-v2.webp` + `dino-idle-sheet.webp`. Göz kırpma ve küçük poz hareketleri reduced-motion tercihinde durur. Yöneticiye ait özel kapak/maskot önceliklidir.
+
+Public sitede 32 px kalın piksel ok ve bağlantılarda el imleci kullanılır; metin alanları normal metin imlecini korur. Etkinlik grupları geniş ekranda yan yana kart düzenindedir. Başvuru ekranı sakin, okunabilir form yüzeyi ve piksel karakterli etkinlik kenar alanından oluşur. Form metinleri gövde fontuyla, aşama başlıkları piksel fontuyla çizilir. Zorunlu alanlar yıldızla belirtilir. E-posta doğrulaması ve öğrencilik kontrolü ayrı durumlar olarak gösterilir. Ek mobil tasarım kapsam dışıdır.
+
+Son görsel düzeltme: kullanıcı ekran görüntüsüne göre imleç 36 px koyu dolgulu, beyaz çerçeveli ve hafif parıltılı oyun oku oldu; bağlantılarda camgöbeği parıltı kullanılır. Header/footer/oturum ekranlarındaki ortak BrandLogo eski SVG yerine yeni özgün dinozorun sabit karesini kullanır.

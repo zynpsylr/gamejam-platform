@@ -5,6 +5,7 @@
  *   npm run db:seed
  */
 import "dotenv/config";
+import { seedAcademicCatalog, seedApplicationForm } from "./application-defaults";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { PrismaClient, type EventDisplayFont, type EventPhase, type EventPublishStatus, type Role } from "../src/generated/prisma/client";
@@ -171,6 +172,10 @@ async function main() {
   );
 
   await member(open.id, organizerA.id, "ORGANIZER", true);
+  await seedAcademicCatalog(db);
+  await seedApplicationForm(db, open.id, true);
+  await seedApplicationForm(db, running.id);
+  await seedApplicationForm(db, archived.id);
   await member(running.id, organizerA.id, "ORGANIZER");
   await member(archived.id, organizerB.id, "ORGANIZER");
   await member(running.id, instructor.id, "INSTRUCTOR");

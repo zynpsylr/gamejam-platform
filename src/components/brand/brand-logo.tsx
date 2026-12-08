@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Mascot } from "@/components/brand/mascot";
 import { cn } from "@/utils/cn";
 
 type BrandLogoProps = {
@@ -16,8 +15,8 @@ type BrandLogoProps = {
 export function BrandLogo({ href = "/", variant = "full", className }: BrandLogoProps) {
   return (
     <Link href={href} className={cn("group flex items-center gap-2.5 rounded-sm", className)} aria-label="Game Jam · Oyun Geliştirme Kampı ana sayfa">
-      <span className="grid size-9 place-items-center bg-secondary text-mascot shadow-pixel-sm transition-transform group-hover:-translate-y-px motion-reduce:transform-none">
-        <Mascot scale={2} />
+      <span className="brand-mascot-mark shrink-0 transition-transform group-hover:-translate-y-px motion-reduce:transform-none" aria-hidden>
+        <span className="brand-mascot-sprite" />
       </span>
       {variant !== "mark" ? (
         <span className="flex flex-col leading-none">

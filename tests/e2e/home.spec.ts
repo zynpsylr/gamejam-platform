@@ -12,11 +12,9 @@ test.describe("ana sayfa", () => {
     await expect(hero).toContainText("2027");
     await expect(page.getByText("Başvurular açık").first()).toBeVisible();
 
-    // Başvuru modülü henüz yok: buton pasif ve nedenini açıklıyor; çalışmayan bir bağlantı yok.
-    const apply = page.getByRole("button", { name: "Başvuru Yap" });
-    await expect(apply).toBeDisabled();
-    await expect(page.locator("#hero-cta-note:visible")).toContainText("Başvuru formu hazırlanıyor");
-    await expect(page.getByRole("link", { name: "Başvuru Yap" })).toHaveCount(0);
+    const apply = page.getByRole("link", { name: "Başvuru Yap" });
+    await expect(apply).toHaveAttribute("href", "/events/oyun-gelistirme-kampi-2027/apply");
+    await expect(page.locator("#hero-cta-note:visible")).toContainText("Son başvuru");
 
     const countdown = page.getByRole("region", { name: "Geri sayım" });
     await expect(countdown.getByRole("heading", { name: "Başvuruların kapanmasına" })).toBeVisible();

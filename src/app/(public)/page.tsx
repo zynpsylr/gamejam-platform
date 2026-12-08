@@ -43,6 +43,7 @@ async function HomeContent() {
   return (
     <HomeMotion>
       {featured ? <FeaturedSections event={featured} now={now} /> : <NoEventHero />}
+      <div className="camp-event-pair">
       {current.length > 0 ? (
         <EventGridSection id="diger-etkinlikler" title="Yayındaki diğer etkinlikler" events={current} showPhase />
       ) : null}
@@ -54,6 +55,7 @@ async function HomeContent() {
           events={past}
         />
       ) : null}
+      </div>
       <EventThemeScope theme={featured?.theme}>
         <section aria-labelledby="oyunlar" className="bg-stage py-20 text-stage-foreground" data-reveal>
           <Container><SectionHeader pixel id="oyunlar" title="Oyunlar" /><GamesShowcase /></Container>
@@ -75,7 +77,7 @@ async function HomeContent() {
 }
 
 function FeaturedSections({ event, now }: { event: FeaturedEvent; now: Date }) {
-  const cta = getApplicationCta(event, now, FEATURES.applications);
+  const cta = getApplicationCta(event, now, FEATURES.applications && !!event.applicationSettings?.isEnabled);
   const countdown = getCountdownTarget(event, now);
   return (
     <EventThemeScope theme={event.theme}>
@@ -203,7 +205,7 @@ function EventGridSection({
       <Container>
         <span className="camp-section-index">{showPhase ? "Üretmeye devam" : "Her kamp, başka bir hikâye"}</span>
         <SectionHeader pixel id={id} title={title} description={description} />
-        <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-6">
           {events.map((event) => (
             <li key={event.id}>
               <EventCard event={event} status={showPhase ? "current" : "past"} />
