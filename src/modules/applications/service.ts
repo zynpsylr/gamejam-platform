@@ -9,6 +9,8 @@ import { isApplicationOpen, publicApplicationEvent, requireApplicationAccess } f
 import { stageTranscript, discardStagedTranscript, readPrivateFile } from "@/lib/storage";
 import { enqueueEmail } from "@/modules/notifications/service";
 import { writeAudit } from "@/modules/audit/service";
+import { createInvitation } from "@/modules/admissions/service";
+import { countHeldSeats } from "@/modules/admissions/queries";
 
 const nullable = (v: string) => v || null;
 async function lockEvent(tx: DbTx, eventId: string) { await tx.$queryRaw`SELECT id FROM events WHERE id = ${eventId}::uuid FOR UPDATE`; }
@@ -88,20 +90,23 @@ export async function publishApplicationResult(actor: Actor, eventId: string, ap
   const input = resultSchema.parse(raw);
   await db.$transaction(async tx => {
     await lockEvent(tx, eventId);
-    const event = await tx.event.findUniqueOrThrow({ where: { id: eventId }, include: { settings: true } });
+    const event = await tx.event.findUniqueOrThrow({ where: { id: eventId }, include: { settings: true, applicationSettings: true } });
     if (event.publishStatus !== "PUBLISHED" || !["CANDIDATE_REVIEW", "PARTICIPATION_CONFIRMATION"].includes(event.phase)) throw new ConflictError("Başvuru sonuçları yalnızca aday değerlendirme veya katılım onayı aşamasında açıklanabilir.");
     const application = await tx.application.findFirst({ where: { id: applicationId, eventId } });
     if (!application) throw new NotFoundError();
+    if (application.resultPublishedAt) throw new ConflictError("Başvuru sonucu zaten yayınlanmış.");
+    const now = new Date();
     if (input.status === "ACCEPTED") {
       if (application.studentStatus !== "VERIFIED") throw new ConflictError("Öğrenciliği doğrulanmamış başvuru kabul edilemez.");
       const quota = application.category === "PROGRAMMER" ? event.settings?.programmerQuota ?? 0 : event.settings?.designerQuota ?? 0;
-      const accepted = await tx.application.count({ where: { eventId, category: application.category, status: "ACCEPTED", id: { not: applicationId } } });
-      if (accepted >= quota) throw new ConflictError("Bu kategorinin kontenjanı dolu.");
+      const held = await countHeldSeats(tx, eventId, application.category, now);
+      if (held >= quota) throw new ConflictError("Bu kategorinin kontenjanı dolu.");
     }
-    const changed = await tx.application.updateMany({ where: { id: applicationId, eventId, version: input.version, resultPublishedAt: null }, data: { status: input.status, publicResult: input.message, resultPublishedAt: new Date(), version: { increment: 1 } } });
+    const changed = await tx.application.updateMany({ where: { id: applicationId, eventId, version: input.version, resultPublishedAt: null }, data: { status: input.status, publicResult: input.message, resultPublishedAt: now, version: { increment: 1 } } });
     if (!changed.count) throw new ConflictError("Başvuru değişmiş veya sonuç zaten yayınlanmış.");
-    await writeAudit(tx, { actorId: actor.id, eventId, action: "application.result_published", entityType: "Application", entityId: applicationId, metadata: { status: input.status } });
-    await enqueueEmail(tx, { dedupeKey: "application-result:" + applicationId, to: application.email, subject: event.name + " · Başvuru sonucun açıklandı", text: "Başvuru sonucuna doğrulanmış e-posta bağlantınla erişebilirsin:\n" + env().APP_URL + "/events/" + event.slug + "/apply" });
+    await writeAudit(tx, { actorId: actor.id, eventId, action: "application.result_published", entityType: "Application", entityId: applicationId, metadata: { status: input.status, source: "manual" } });
+    if (input.status === "ACCEPTED") await createInvitation(tx, event, application, now);
+    else await enqueueEmail(tx, { dedupeKey: "application-result:" + applicationId, to: application.email, subject: event.name + " · Başvuru sonucun açıklandı", text: "Başvuru sonucuna doğrulanmış e-posta bağlantınla erişebilirsin:\n" + env().APP_URL + "/events/" + event.slug + "/apply" });
   });
 }
 export async function downloadTranscript(actor: Actor, eventId: string, applicationId: string, fileId: string) {

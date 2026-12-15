@@ -6,7 +6,10 @@ test.describe("public layout", () => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Ana menü" });
     await expect(nav.getByRole("link", { name: "Ana Sayfa" })).toHaveAttribute("aria-current", "page");
-    for (const label of ["Etkinlikler", "Oyunlar", "Galeri"]) {
+    await nav.getByRole("link", { name: "Etkinlikler" }).click();
+    await expect(page).toHaveURL(/\/events$/);
+    await expect(nav.getByRole("link", { name: "Etkinlikler" })).toHaveAttribute("aria-current", "page");
+    for (const label of ["Oyunlar", "Galeri"]) {
       await expect(nav.getByRole("link", { name: label })).toHaveCount(0);
       await expect(nav.getByText(label)).toHaveAttribute("aria-disabled", "true");
     }

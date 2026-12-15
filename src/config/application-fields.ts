@@ -11,3 +11,6 @@ export const DEFAULT_APPLICATION_FIELDS = [
 export const OPTIONAL_APPLICATION_KEYS = DEFAULT_APPLICATION_FIELDS.map(f => f.key);
 export const RESERVED_APPLICATION_KEYS = ["fullName", "studentNumber", "email", "phone", "facultyId", "departmentId", "departmentName", "grade", "gpa", "category", "transcript", "version"];
 export type FormFieldDefinition = { id: string; key: string; label: string; type: "TEXT" | "LONG_TEXT" | "SELECT" | "BOOLEAN" | "NUMBER"; required: boolean; isActive: boolean; options: string[]; sortOrder: number };
+export const CATEGORY_LABELS = { PROGRAMMER: "Programcı", DESIGNER: "Tasarımcı" } as const;
+export const ADMISSION_STATUS_LABELS = { INVITED: "Davet bekliyor", CONFIRMED: "Katılım onaylandı", DECLINED: "Davet reddedildi", EXPIRED: "Davet süresi doldu" } as const;
+export const DECISION_LABELS = { ACCEPTED: "Asil", WAITLISTED: "Yedek", REJECTED: "Ret" } as const;

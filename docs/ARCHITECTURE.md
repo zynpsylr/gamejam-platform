@@ -190,3 +190,15 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - `EmailOutbox`: ana işlemle aynı transaction içinde tekil iş anahtarıyla kayıt. Ayrı `src/jobs/email-worker.ts` işçisi `FOR UPDATE SKIP LOCKED` ile talep eder, 5 dakika sonra terk edilmiş kilidi devralabilir. Beş deneme ve gecikmeli yeniden deneme. SMTP sonucu ayrı tutulur; geliştirmede yalnızca günlüğe yazılan iş `SENT` olmaz. SMTP'nin kabulünden sonra süreç çökerse tekrar gönderim mümkündür (en az bir kez teslim yaklaşımı). İşçi ayrıca çalıştırılmalıdır, Next isteğine bağlı değildir.
 - Başvuru sonucu aday değerlendirme / katılım onayı aşamasında bireysel olarak yayınlanır. Kabulde manuel öğrencilik doğrulaması ve kategori kontenjanı kontrol edilir. Bu, oyunların jüri sonucundan ayrıdır. Ağırlıklı aday değerlendirme, otomatik sıralama, davet ve katılım onayı modülü sonraki dilimdedir.
 - `application_foundation` migration'ı eklemelidir; var olan kullanıcı/etkinlik verileri korunur. Tam demo seed mevcut geliştirme veritabanında yeniden çalıştırılmaz. `db:catalog` başlangıç kayıtlarını upsert ile ekler, mevcut ayarları ve pasifleştirmeleri korur. Yalnızca açık `--enable-open-events` bayrağı yayındaki APPLICATION etkinliklerinin başvuru ayarını açar ve değişimi denetim kaydına yazar.
+
+
+## Aday değerlendirme ve kabul — 15 Aralık 2026
+
+- `modules/admissions`: `ranking.ts` saf sıralama kuralları; `queries.ts` (`loadRanking`) yönetim ekranı ile yayın işleminin ortak kullandığı hesap (ekranda görülen öneri yayınlanandır); `service.ts` iş kuralları, transaction, denetim kaydı ve bildirim; `actions.ts` ince katman.
+- Puanlar `ApplicationReview` / `ApplicationReviewScore` ile organizatör başına ayrı satırdır; servis yalnızca oturumdaki kişinin satırını yazar. Özel notlar yalnızca etkinlik organizatörlerine döner.
+- Koltuk tanımı: `status = ACCEPTED` ve (davet yok [eski kayıt] veya `CONFIRMED` veya süresi dolmamış `INVITED`). Kabul, toplu yayın ve yedek daveti etkinlik satırını `FOR UPDATE` ile kilitler; kontenjan yalnızca bu tanımla ve transaction içinde kontrol edilir.
+- Yayında sıra ve puan `Application.rankPosition/rankScore` alanlarına dondurulur; yedek daveti bu sırayı izler, sonraki kriter değişiklikleri geçmiş kararı etkilemez (kriterler zaten kilitlenir).
+- Katılım onayı Better Auth oturumu değil, başvuru erişim oturumu ile yapılır. Hesap oluşturma ve üyelik aynı transaction'dadır; aktivasyon token'ı (Better Auth doğrulama kaydı) transaction'dan sonra üretilip kuyruğa alınır, hatası onayı geri almaz (denetim kaydına yazılır, yönetici kullanıcı ekranından yeniden gönderebilir).
+- Süre aşımı hem işlem anında (onay/davet) hem `src/jobs/email-worker.ts` döngüsünde `expireOverdueAdmissions` ile uygulanır.
+- GitHub özeti `lib/github.ts`: herkese açık REST API, 3 sn zaman aşımı, hata/limitte `null`; sayfada `<Suspense>` içinde akışla gelir.
+- Herkese açık `listPublicEvents` / `getPublicEvent` yalnızca `PUBLISHED`/`ARCHIVED` kayıtları ve `select` ile herkese açık alanları okur.

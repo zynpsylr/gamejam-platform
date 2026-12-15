@@ -11,7 +11,7 @@ import { saveApplicationSettingsAction, saveApplicationFieldAction, saveAcademic
 import type { FormFieldDefinition } from "@/config/application-fields";
 
 type SubmitResult = { ok: true; message?: string } | { ok: false; error: string };
-function AdminForm({ children, submit, label, disabled = false }: { children: ReactNode; submit: (data: FormData) => Promise<SubmitResult>; label: string; disabled?: boolean }) {
+export function AdminForm({ children, submit, label, disabled = false }: { children: ReactNode; submit: (data: FormData) => Promise<SubmitResult>; label: string; disabled?: boolean }) {
   const [busy, setBusy] = useState(false); const [notice, setNotice] = useState<SubmitResult | null>(null); const router = useRouter();
   return <form className="grid gap-4 border bg-card p-5" onSubmit={async e => { e.preventDefault(); const data = new FormData(e.currentTarget); setBusy(true); setNotice(null); try { const result = await submit(data); setNotice(result); if (result.ok) router.refresh(); } catch { setNotice({ ok: false, error: "İşlem tamamlanamadı." }); } finally { setBusy(false); } }}>
     <fieldset disabled={disabled || busy} className="grid gap-4">{children}<Button type="submit" disabled={disabled || busy}>{busy ? "Kaydediliyor…" : label}</Button></fieldset>

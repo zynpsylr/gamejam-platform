@@ -19,10 +19,10 @@ test("e-posta sahipliği, gerçek başvuru, güncelleme, organizatör kontrolü 
   await expect(page.locator("#fullName")).toHaveCount(0);
   await page.getByLabel("Üniversite e-postan").fill("aday@gmail.com");
   await page.getByRole("button", { name: "Doğrulama bağlantısı iste" }).click();
-  await expect(page.getByText("izin verilen üniversite e-posta adresinizi", { exact: false })).toBeVisible();
+  await expect(page.getByText("izin verilen üniversite e-posta adresinizi", { exact: false }).filter({ visible: true })).toBeVisible();
   await page.getByLabel("Üniversite e-postan").fill(email);
   await page.getByRole("button", { name: "Doğrulama bağlantısı iste" }).click();
-  await expect(page.getByText("güvenli bağlantı e-posta kuyruğuna alınır", { exact: false })).toBeVisible();
+  await expect(page.getByText("güvenli bağlantı e-posta kuyruğuna alınır", { exact: false }).filter({ visible: true })).toBeVisible();
   const url = await verificationUrl(email);
   await page.goto(url);
   await page.getByRole("button", { name: "E-postamı doğrula" }).click();
@@ -41,16 +41,16 @@ test("e-posta sahipliği, gerçek başvuru, güncelleme, organizatör kontrolü 
   await expect(page.getByRole("heading", { name: "Başvurun kaydedildi." })).toBeVisible();
   await page.locator("#phone").fill("05559998877");
   await page.getByRole("button", { name: "Başvuruyu güncelle" }).click();
-  await expect(page.getByText("Başvurun güncellendi.", { exact: false })).toBeVisible();
-  await page.reload(); await expect(page.locator("#phone")).toHaveValue("05559998877");
-  await expect(page.getByText("Mevcut: e2e-transkript.pdf", { exact: false })).toBeVisible();
+  await expect(page.getByText("Başvurun güncellendi.", { exact: false }).filter({ visible: true })).toBeVisible();
+  await page.reload(); await expect(page.locator("#main #phone")).toHaveValue("05559998877");
+  await expect(page.getByText("Mevcut: e2e-transkript.pdf", { exact: false }).filter({ visible: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("application-desktop.png"), fullPage: true });
 
   const stranger = await browser.newContext(); const other = await stranger.newPage();
   await other.goto("/events/" + slug + "/apply");
   await expect(other.locator("#fullName")).toHaveCount(0);
   await other.goto(url); await other.getByRole("button", { name: "E-postamı doğrula" }).click();
-  await expect(other.getByText("geçersiz veya süresi dolmuş", { exact: false })).toBeVisible();
+  await expect(other.getByText("geçersiz veya süresi dolmuş", { exact: false }).filter({ visible: true })).toBeVisible();
 
   const admin = await page.context().newPage(); await login(admin, ADMIN_EMAIL);
   const eventId = await eventIdBySlug(slug);
@@ -68,15 +68,15 @@ test("e-posta sahipliği, gerçek başvuru, güncelleme, organizatör kontrolü 
   expect((await download.body()).subarray(0, 5).toString()).toBe("%PDF-");
   await admin.locator("#student-status").selectOption("VERIFIED");
   await admin.getByRole("button", { name: "Öğrencilik kontrolünü kaydet" }).click();
-  await expect(admin.getByText("Öğrencilik kontrolü kaydedildi.")).toBeVisible();
-  await page.reload(); await expect(page.getByText("Öğrencilik doğrulandı", { exact: false })).toBeVisible();
+  await expect(admin.getByText("Öğrencilik kontrolü kaydedildi.").filter({ visible: true })).toBeVisible();
+  await page.reload(); await expect(page.getByText("Öğrencilik doğrulandı", { exact: false }).filter({ visible: true })).toBeVisible();
   await stranger.close(); await admin.close();
 });
 
 test("hero ilk ekrana sığar, maskot animasyonludur ve etkinlik kutuları yan yanadır", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/");
-  await expect(page.locator(".camp-hero-meta")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#main .camp-hero-meta")).toHaveCSS("opacity", "1");
   const bounds = await page.locator(".camp-hero").boundingBox();
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(770);
   await expect(page.locator(".camp-scene-dino")).toHaveCSS("animation-name", "dino-idle");
