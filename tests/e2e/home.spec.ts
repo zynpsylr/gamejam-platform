@@ -64,7 +64,7 @@ test.describe("ana sayfa", () => {
     await expect(question).toHaveAttribute("aria-expanded", "false");
     await question.click();
     await expect(question).toHaveAttribute("aria-expanded", "true");
-    await expect(faq.getByText("kayıtlı öğrenciler başvurabilir")).toBeVisible();
+    await expect(faq.getByText("kayıtlı öğrenciler başvurabilir").filter({ visible: true })).toBeVisible();
   });
 
   test("etkinlik teması yalnızca kendi kapsayıcısına uygulanır", async ({ page }) => {
@@ -89,7 +89,7 @@ test.describe("ana sayfa mobil", () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await expect(page.getByRole("region", { name: "Geri sayım" })).toBeVisible();
-    await expect(page.locator(".camp-hero-note")).toHaveCSS("opacity", "1");
+    await expect(page.locator("#main .camp-hero-note")).toHaveCSS("opacity", "1");
     await page.screenshot({ path: testInfo.outputPath("home-mobile.png") });
   });
 });
@@ -105,7 +105,7 @@ test("hero görseli yüklenir ve beş aşamalı yol haritası gösterilir", asyn
   const journey = page.getByRole("region", { name: "Etkinlik aşamaları" });
   await expect(journey.getByRole("listitem")).toHaveCount(5);
   await expect(journey).toContainText("Takım Oluşturma");
-  await expect(page.locator(".camp-hero-meta")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#main .camp-hero-meta")).toHaveCSS("opacity", "1");
   await page.screenshot({ path: testInfo.outputPath("home-desktop.png") });
   await page.getByRole("link", { name: "Etkinliği İncele" }).click();
   await expect(page.getByRole("region", { name: "Etkinlik hakkında" })).toBeInViewport();

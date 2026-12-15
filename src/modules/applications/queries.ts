@@ -10,7 +10,7 @@ export async function getApplicationPage(slug: string, sessionToken?: string) {
   const access = await loadApplicationAccess(event.id, sessionToken);
   const [faculties, application] = await Promise.all([
     db.faculty.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, departments: { where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } } } }),
-    access ? db.application.findUnique({ where: { eventId_email: { eventId: event.id, email: access.email } }, include: { files: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, originalName: true, size: true } }, answers: { select: { field: { select: { key: true } }, value: true } } } }) : null,
+    access ? db.application.findUnique({ where: { eventId_email: { eventId: event.id, email: access.email } }, include: { files: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, originalName: true, size: true } }, answers: { select: { field: { select: { key: true } }, value: true } }, admission: { select: { status: true, responseDeadline: true, respondedAt: true } } } }) : null,
   ]);
   return { event, access: access ? { email: access.email } : null, faculties, application, developmentMail: env().APP_ENV !== "production" && !env().SMTP_HOST };
 }

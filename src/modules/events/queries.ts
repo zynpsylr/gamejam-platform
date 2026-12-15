@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { type Actor, isSystemAdmin, requireEventRole } from "@/lib/authorization";
 import { NotFoundError } from "@/lib/errors";
-import type { EventListFilter } from "@/modules/events/schemas";
+import type { EventListFilter, PublicEventFilter } from "@/modules/events/schemas";
 import { isPastEvent, selectFeaturedEvent } from "@/modules/events/public";
 import { PUBLIC_TEAM_ROLES } from "@/config/roles";
 
@@ -212,3 +212,63 @@ export async function getHomePageData(now: Date) {
 export type HomePageData = Awaited<ReturnType<typeof getHomePageData>>;
 export type FeaturedEvent = NonNullable<HomePageData["featured"]>;
 export type PublicEventCard = HomePageData["past"][number];
+
+// ---------------------------------------------------------------------------
+// Herkese açık etkinlik listesi / arşiv ve etkinlik detayı
+// ---------------------------------------------------------------------------
+
+export const PUBLIC_EVENT_PAGE_SIZE = 12;
+const PUBLIC_VISIBLE = { publishStatus: { in: ["PUBLISHED", "ARCHIVED"] } } satisfies Prisma.EventWhereInput;
+
+/** Geçmiş etkinlik tanımı public.ts → isPastEvent ile aynıdır (sunucu tarafı filtre). */
+function pastWhere(now: Date): Prisma.EventWhereInput {
+  return { OR: [{ publishStatus: "ARCHIVED" }, { phase: "COMPLETED" }, { endsAt: { lte: now } }] };
+}
+function currentWhere(now: Date): Prisma.EventWhereInput {
+  return { publishStatus: "PUBLISHED", phase: { not: "COMPLETED" }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] };
+}
+
+export async function listPublicEvents(filter: PublicEventFilter, now: Date) {
+  const where: Prisma.EventWhereInput = {
+    AND: [
+      PUBLIC_VISIBLE,
+      filter.when === "past" ? pastWhere(now) : filter.when === "current" ? currentWhere(now) : {},
+      filter.year ? { year: filter.year } : {},
+      filter.q ? { OR: [{ name: { contains: filter.q, mode: "insensitive" } }, { summary: { contains: filter.q, mode: "insensitive" } }, { location: { contains: filter.q, mode: "insensitive" } }] } : {},
+    ],
+  };
+  const [total, rows, years] = await Promise.all([
+    db.event.count({ where }),
+    db.event.findMany({
+      where,
+      orderBy: [{ startsAt: { sort: "desc", nulls: "last" } }, { id: "asc" }],
+      skip: (filter.page - 1) * PUBLIC_EVENT_PAGE_SIZE,
+      take: PUBLIC_EVENT_PAGE_SIZE,
+      select: { ...PUBLIC_EVENT_CARD_SELECT, location: true },
+    }),
+    db.event.findMany({ where: PUBLIC_VISIBLE, distinct: ["year"], orderBy: { year: "desc" }, select: { year: true } }),
+  ]);
+  return { rows, total, page: filter.page, pageCount: Math.max(1, Math.ceil(total / PUBLIC_EVENT_PAGE_SIZE)), years: years.map((y) => y.year) };
+}
+
+/** Etkinlik detay sayfası: yalnızca yayındaki/arşivlenmiş etkinlik ve herkese açık alanlar. Taslak bulunamadı sayılır. */
+export async function getPublicEvent(slug: string) {
+  const event = await db.event.findFirst({
+    where: { slug, ...PUBLIC_VISIBLE },
+    select: {
+      ...PUBLIC_EVENT_CARD_SELECT,
+      description: true,
+      location: true,
+      settings: { select: { programmerQuota: true, designerQuota: true, contactEmail: true, contactPhone: true } },
+      faqs: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, question: true, answer: true } },
+      memberships: {
+        where: { isPublic: true, role: { in: [...PUBLIC_TEAM_ROLES] }, user: { isActive: true } },
+        orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+        select: { id: true, role: true, user: { select: { id: true, name: true, image: true } } },
+      },
+    },
+  });
+  if (!event) throw new NotFoundError("Etkinlik bulunamadı.");
+  return event;
+}
+export type PublicEventDetail = Awaited<ReturnType<typeof getPublicEvent>>;

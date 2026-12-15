@@ -223,6 +223,10 @@ export async function changePhase(actor: Actor, eventId: string, to: EventPhase,
   if (!decision.ok) throw new ConflictError(decision.reason);
 
   return db.$transaction(async (tx) => {
+    // İş akışı koşulu: kabul listesi kesinleşmeden (tüm başvuruların sonucu açıklanmadan) katılım onayına geçilemez.
+    if (to === "PARTICIPATION_CONFIRMATION" && (await tx.application.count({ where: { eventId, resultPublishedAt: null } })) > 0) {
+      throw new ConflictError("Sonucu açıklanmamış başvurular var. Katılım onayına geçmeden önce sonuçları yayınlayın.");
+    }
     const result = await tx.event.updateMany({ where: { id: eventId, phase: event.phase }, data: { phase: to } });
     if (result.count === 0) throw new ConflictError("Etkinlik başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.");
     await writeAudit(tx, {
