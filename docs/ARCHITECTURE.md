@@ -334,3 +334,9 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 | Takımın çalışma alanı ve ekipmanı | ✓ | — | ✓ | ✓ | — |
 | Herkese açık sponsor listesi (tutarsız) | ✓ | ✓ | ✓ | ✓ | ✓ |
 
+## Etkinlik arşivi — 22 Aralık 2026
+
+- `modules/events/archive.ts` → `archiveReadiness(eventId, tx?)`: engelleyici ve uyarı maddeleri. `changePublishStatus(…, "ARCHIVED")` etkinlik satırını `FOR UPDATE` ile kilitleyip kontrolü aynı transaction'da yapar; açık iş üreten işlemler aynı satırı kilitlediği için kontrol ile arşivleme arasına giremez.
+- Arşiv salt okunurdur: servisler `lockEditableEvent` veya `requireNotArchived(access)` ile reddeder. İstisna: ekipman iadesi (fiziksel iade arşivden sonra olabilir).
+- `getPublicEventArchive` yalnızca toplu sayılar ve takım adlarını döndürür; kişi adı/iletişim bilgisi içermez.
+

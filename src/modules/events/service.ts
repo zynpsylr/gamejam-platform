@@ -1,4 +1,5 @@
 import "server-only";
+import { archiveReadiness } from "./archive";
 import type { EventPhase, EventPublishStatus } from "@/generated/prisma/enums";
 import { db, type DbTx } from "@/lib/db";
 import { type Actor, isSystemAdmin, requireEventRole, requireSystemAdmin } from "@/lib/authorization";
@@ -210,6 +211,12 @@ export async function changePublishStatus(actor: Actor, eventId: string, to: Eve
 
   const now = new Date();
   return db.$transaction(async (tx) => {
+    if (to === "ARCHIVED") {
+      // Etkinlik satırı kilitlenir: açık iş oluşturan işlemler (lockEditableEvent) kontrol bitene kadar bekler.
+      await tx.$queryRaw`SELECT id FROM events WHERE id = ${eventId}::uuid FOR UPDATE`;
+      const blocking = (await archiveReadiness(eventId, tx)).filter((c) => c.blocking && c.count > 0);
+      if (blocking.length) throw new ConflictError("Arşivlemeden önce tamamlanmalı: " + blocking.map((c) => `${c.label} (${c.count})`).join(", ") + ".");
+    }
     const result = await tx.event.updateMany({
       where: { id: eventId, publishStatus: event.publishStatus },
       data: {

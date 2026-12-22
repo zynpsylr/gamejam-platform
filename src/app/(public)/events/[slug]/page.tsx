@@ -10,7 +10,7 @@ import { EventOverview } from "@/components/event/event-overview";
 import { HomeMotion } from "@/components/home/home-motion";
 import { FaqList } from "@/components/home/faq-list";
 import { Mascot } from "@/components/brand/mascot";
-import { getPublicEvent, getPublicEventProgram } from "@/modules/events/queries";
+import { getPublicEvent, getPublicEventArchive, getPublicEventProgram } from "@/modules/events/queries";
 import { getPublicCompetition } from "@/modules/competition/queries";
 import { getPublicEventGames } from "@/modules/games/queries";
 import { getPublicResults } from "@/modules/jury/queries";
@@ -39,7 +39,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
   const { slug } = await params;
   const event = await or404(getPublicEvent(slug));
   const archived = event.publishStatus === "ARCHIVED";
-  const [program, competition, games, results, announcements, media, sponsors] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id), getPublicEventGames(event.id), getPublicResults(event.id), getPublicAnnouncements(event.id), getEventGalleryPreview(event.id), getPublicSponsors(event.id)]);
+  const [program, competition, games, results, announcements, media, sponsors, archive] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id), getPublicEventGames(event.id), getPublicResults(event.id), getPublicAnnouncements(event.id), getEventGalleryPreview(event.id), getPublicSponsors(event.id), getPublicEventArchive(event.id)]);
   const contact = event.settings?.contactEmail || event.settings?.contactPhone ? event.settings : null;
   return (
     <HomeMotion>
@@ -47,6 +47,20 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
         <Link href="/events" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-link"><ArrowLeft size={16} />Tüm etkinlikler</Link>
         {archived ? <p className="mt-2 text-sm text-muted-foreground">Bu etkinlik tamamlandı ve arşivlendi. Bilgiler etkinlik dönemindeki haliyle korunur.</p> : null}
       </Container>
+      {archived && archive ? (
+        <EventThemeScope theme={event.theme}>
+          <section aria-labelledby="arsiv-ozeti" className="py-6">
+            <Container>
+              <h2 id="arsiv-ozeti" className="sr-only">Etkinlik özeti</h2>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                {([["Katılımcı", archive.stats.participants], ["Eğitim", archive.stats.trainings], ["Eğitim saati", archive.stats.trainingHours.toLocaleString("tr-TR")], ["Takım", archive.stats.teams], ["Teslim edilen oyun", archive.stats.submitted], ["Fotoğraf ve video", archive.stats.photos]] as const).map(([label, value]) => (
+                  <div key={label} className="border-2 bg-card p-3 text-center"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="font-display text-2xl">{value}</dd></div>
+                ))}
+              </dl>
+            </Container>
+          </section>
+        </EventThemeScope>
+      ) : null}
       <EventOverview event={event} now={new Date()} />
       <EventThemeScope theme={event.theme} as="div">
         {announcements.length ? (
@@ -103,6 +117,22 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
             <Container>
               <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><h2 id="etkinlik-galeri" className="font-display text-3xl font-semibold">Galeri</h2><Link href={"/gallery?event=" + event.slug} className="text-sm underline">Tüm fotoğraf ve videolar</Link></div>
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{media.map((m) => <MediaCard key={m.id} item={m} />)}</ul>
+            </Container>
+          </section>
+        ) : null}
+        {archive && archive.teams.length ? (
+          <section aria-labelledby="etkinlik-takimlari" className="py-12">
+            <Container>
+              <h2 id="etkinlik-takimlari" className="mb-6 font-display text-3xl font-semibold">Takımlar</h2>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {archive.teams.map((t) => (
+                  <li key={t.id} className="border-2 bg-card p-4">
+                    <p className="font-display text-xl">{t.number}. {t.name}</p>
+                    <p className="text-sm text-muted-foreground">{t.members} üye</p>
+                    {t.game ? <Link href={"/games/" + t.game.id} className="mt-1 inline-block text-sm underline">{t.game.title}</Link> : null}
+                  </li>
+                ))}
+              </ul>
             </Container>
           </section>
         ) : null}

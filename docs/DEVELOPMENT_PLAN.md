@@ -21,7 +21,7 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 | 10 Medya ve galeri | Tamamlandı ve doğrulandı | `modules/media`, `/gallery`, `/gallery/[id]`, `/uploads`, `/events/[slug]/wall`, `/admin/events/[id]/media` |
 | 11 Sertifika | Tamamlandı ve doğrulandı | `modules/certificates`, `/certificates` (Belgelerim), `/verify`, `/admin/events/[id]/certificates` |
 | 12 Sponsor, bütçe, kaynak | Tamamlandı ve doğrulandı | `modules/sponsors`, `modules/resources`, `/admin/events/[id]/{sponsors,resources,tasks}`, `/admin/inventory`, etkinlik/ana sayfa sponsorları, takım sayfası çalışma alanı |
-| 13 Arşiv | Kısmen: arşivlenmiş etkinlik teması ve bilgileri korunur; oyun/kazanan bölümleri ilgili modüllerle | `/events/[slug]` |
+| 13 Arşiv | Tamamlandı ve doğrulandı | `modules/events/archive.ts`, yönetim "Arşivlemeye hazırlık", `/events?when=past`, arşiv sayfasında özet ve takımlar |
 | 14 Yönetim dashboard ve raporlar | Kısmen: başvuru, devam ve hakediş raporları/CSV var; grafikli rapor ekranı yok | — |
 | 16 Güvenlik | Her modülde uygulanıyor (sunucu yetkisi, hız sınırı, denetim kaydı, CSV formül kaçışı) | `lib/authorization.ts`, `lib/auth.ts` |
 | Harici servis bekleyen | SMTP, üretim veritabanı/disk, HTML5 oyunları için ayrı alan adı, HTTPS sunucu | — |
@@ -263,7 +263,16 @@ Gereksinim listesindeki Aşama 12.
 - **Seed**: Kış Game Jam'e kurgusal sponsorlar, bütçe kayıtları (biri iptal), envanter, çalışma alanları, ikram planı ve görevler.
 - **Doğrulama**: Vitest 30 dosya, 179 test; Playwright 45 test (tam koşu geçti; jüri E2E testi iki koşuda zaman aşımıyla düştü, tek başına ve üçüncü tam koşuda geçti; kararsız test olarak not edildi).
 
-## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: arşiv, ardından yönetim paneli ve raporlar)
+## Aşama 6e — Etkinlik arşivi ✅ (22 Aralık 2026)
+
+Gereksinim listesindeki Aşama 13.
+
+- **Arşivlemeye hazırlık**: tamamlanmış ve yayındaki etkinliğin yönetim ekranında açık işler listelenir. Arşivden sonra değiştirilemeyecek kayıtlar (onay bekleyen süre bildirimi, bekleyen hakediş, onay bekleyen oyun/medya, çözülmemiş içerik bildirimi) arşivlemeyi **engeller**; taslak değerlendirme, yayınlanmamış sonuç, iade edilmemiş ekipman, açık görev, sertifika ve bütçe kaydı eksikliği uyarıdır. Kontrol, etkinlik satırı kilitliyken aynı transaction'da yapılır.
+- **Salt okunur arşiv**: eğitim, yoklama (QR dahil) ve hakediş servisleri de artık arşivlenmiş etkinlikte değişikliği reddeder (diğer modüller zaten `lockEditableEvent` kullanıyordu). Ekipman iadesi istisnadır.
+- **Genel arşiv sayfası**: etkinlik kendi temasıyla; özet sayılar (katılımcı, eğitim, eğitim saati, takım, teslim edilen oyun, fotoğraf/video), yayınlanmış takımlar (ad, üye sayısı, yayındaki oyun; kişi adı yok), sonuçlar, oyunlar, galeri, sponsorlar. Liste sayfası zaten arama, yıl ve güncel/geçmiş filtresi sunuyordu.
+- **Doğrulama**: Vitest 31 dosya, 181 test; Playwright 46 test geçti.
+
+## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: yönetim paneli ve raporlar)
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 

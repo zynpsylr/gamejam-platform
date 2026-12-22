@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import type { Actor } from "@/lib/authorization";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { writeAudit } from "@/modules/audit/service";
-import { getTrainingAccess, requireEventOrganizer } from "@/modules/trainings/access";
+import { getTrainingAccess, requireEventOrganizer, requireNotArchived } from "@/modules/trainings/access";
+import { lockEditableEvent } from "@/modules/events/lock";
 import { effectiveRate, paymentAmount } from "./calc";
 import { durationReportSchema, durationReviewSchema, paymentUpdateSchema, rateSchema } from "./schemas";
 
@@ -15,6 +16,7 @@ export async function setInstructorRate(actor: Actor, eventId: string, raw: unkn
   if (!member) throw new NotFoundError("Eğitmen bu etkinliğin ekibinde değil.");
   if (input.trainingId && !(await db.training.findFirst({ where: { id: input.trainingId, eventId }, select: { id: true } }))) throw new NotFoundError("Eğitim bulunamadı.");
   return db.$transaction(async (tx) => {
+    await lockEditableEvent(tx, eventId);
     const rate = await tx.instructorRate.create({ data: { eventId, userId: input.userId, trainingId: input.trainingId, hourlyRate: input.hourlyRate, createdById: actor.id } });
     await writeAudit(tx, { actorId: actor.id, eventId, action: "payment.rate_set", entityType: "InstructorRate", entityId: rate.id, metadata: { userId: input.userId, trainingId: input.trainingId, hourlyRate: input.hourlyRate } });
     return rate;
@@ -25,6 +27,7 @@ export async function setInstructorRate(actor: Actor, eventId: string, raw: unkn
 export async function reportDuration(actor: Actor, trainingId: string, raw: unknown) {
   const access = await getTrainingAccess(actor, trainingId);
   if (!access.isInstructor) throw new NotFoundError("Eğitim bulunamadı.");
+  requireNotArchived(access);
   if (access.training.status !== "COMPLETED") throw new ConflictError("Süre, eğitim tamamlandı olarak işaretlendikten sonra bildirilebilir.");
   const input = durationReportSchema.parse(raw);
   return db.$transaction(async (tx) => {
@@ -46,6 +49,7 @@ export async function reviewDuration(actor: Actor, approvalId: string, raw: unkn
   await requireEventOrganizer(actor, eventId);
   const input = durationReviewSchema.parse(raw);
   return db.$transaction(async (tx) => {
+    await lockEditableEvent(tx, eventId);
     const changed = await tx.trainingDurationApproval.updateMany({
       where: { id: approvalId, status: "REPORTED" },
       data: { status: input.decision === "APPROVE" ? "APPROVED" : "REJECTED", approvedMinutes: input.decision === "APPROVE" ? input.approvedMinutes! : null, reviewedById: actor.id, reviewedAt: now, reviewNote: input.note || null },
@@ -69,6 +73,7 @@ export async function updatePaymentStatus(actor: Actor, paymentId: string, raw: 
   await requireEventOrganizer(actor, payment.eventId);
   const input = paymentUpdateSchema.parse(raw);
   await db.$transaction(async (tx) => {
+    await lockEditableEvent(tx, payment.eventId);
     const changed = await tx.instructorPayment.updateMany({ where: { id: paymentId, status: "PENDING" }, data: { status: input.status, paidAt: input.status === "PAID" ? now : null, note: input.note || null } });
     if (!changed.count) throw new ConflictError("Yalnızca bekleyen hakediş güncellenebilir.");
     // Düzeltme: iptal edilen hakedişin süre onayı yeniden açılır; eğitmen süreyi tekrar bildirir, organizatör yeniden onaylar.

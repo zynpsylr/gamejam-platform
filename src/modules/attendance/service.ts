@@ -6,7 +6,8 @@ import type { Actor } from "@/lib/authorization";
 import { env } from "@/lib/env";
 import { ConflictError, NotFoundError, ValidationError, isUniqueViolation } from "@/lib/errors";
 import { writeAudit } from "@/modules/audit/service";
-import { getTrainingAccess, requireTrainingStaff } from "@/modules/trainings/access";
+import { lockEditableEvent } from "@/modules/events/lock";
+import { getTrainingAccess, requireNotArchived, requireTrainingStaff } from "@/modules/trainings/access";
 import { enqueueEmail } from "@/modules/notifications/service";
 import { getEventAttendanceReport } from "./queries";
 import { checkInStatus, isQrOpen } from "./rules";
@@ -20,12 +21,14 @@ async function sessionAccess(actor: Actor, sessionId: string) {
   if (!session) throw new NotFoundError("Yoklama oturumu bulunamadı.");
   const access = await getTrainingAccess(actor, session.trainingId);
   requireTrainingStaff(access);
+  requireNotArchived(access);
   return { session, access };
 }
 
 export async function createSession(actor: Actor, trainingId: string, raw: unknown) {
   const access = await getTrainingAccess(actor, trainingId);
   requireTrainingStaff(access);
+  requireNotArchived(access);
   if (access.training.status === "CANCELLED") throw new ConflictError("İptal edilen eğitimde yoklama alınamaz.");
   const input = sessionSchema.parse(raw);
   return db.$transaction(async (tx) => {
@@ -68,9 +71,9 @@ export async function checkIn(actor: Actor, rawToken: unknown, now = new Date())
   if (!parsed.success) throw new ValidationError("Yoklama bağlantısı geçersiz.");
   const session = await db.attendanceSession.findUnique({
     where: { qrTokenHash: hash(parsed.data) },
-    select: { id: true, title: true, startsAt: true, qrTokenHash: true, qrExpiresAt: true, training: { select: { id: true, title: true, status: true, eventId: true, event: { select: { settings: { select: { lateThresholdMinutes: true } } } } } } },
+    select: { id: true, title: true, startsAt: true, qrTokenHash: true, qrExpiresAt: true, training: { select: { id: true, title: true, status: true, eventId: true, event: { select: { publishStatus: true, settings: { select: { lateThresholdMinutes: true } } } } } } },
   });
-  if (!session || !isQrOpen(session, now) || session.training.status !== "SCHEDULED") throw new ConflictError("Yoklama kodunun süresi dolmuş veya kod geçersiz. Eğitmenden yeni kod isteyin.");
+  if (!session || !isQrOpen(session, now) || session.training.status !== "SCHEDULED" || session.training.event.publishStatus === "ARCHIVED") throw new ConflictError("Yoklama kodunun süresi dolmuş veya kod geçersiz. Eğitmenden yeni kod isteyin.");
   const participant = await db.eventMembership.findFirst({ where: { eventId: session.training.eventId, userId: actor.id, role: "PARTICIPANT" }, select: { id: true } });
   if (!participant) throw new ConflictError("Bu etkinliğin katılımcısı değilsin; yoklama yalnızca katılımcılar içindir.");
   const status = checkInStatus(session.startsAt, now, session.training.event.settings?.lateThresholdMinutes ?? 15);
@@ -112,6 +115,7 @@ export async function sendAttendanceWarnings(actor: Actor, eventId: string, now 
   const day = now.toISOString().slice(0, 10);
   const warned = report.rows.filter((r) => r.warning);
   return db.$transaction(async (tx) => {
+    await lockEditableEvent(tx, eventId);
     for (const row of warned) {
       await enqueueEmail(tx, {
         dedupeKey: `attendance-warning:${eventId}:${row.id}:${day}`,

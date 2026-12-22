@@ -19,7 +19,7 @@ import { DEFAULT_EVENT_THEME } from "@/config/event-theme";
 import { EVENT_STAFF_ROLES, ORGANIZER_ASSIGNABLE_ROLES } from "@/config/roles";
 import { isSystemAdmin, requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
-import { getManageableEvent, listRecentEventAudit } from "@/modules/events/queries";
+import { getManageableEvent, listRecentEventAudit, getArchiveReadiness } from "@/modules/events/queries";
 import { toLocalDateTimeInput } from "@/utils/datetime";
 import { EVENT_SCHEDULE_FIELDS, type EventScheduleInput } from "@/modules/events/schemas";
 
@@ -30,6 +30,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
   const id = uuidParamOr404((await params).id);
   const event = await or404(getManageableEvent(actor, id));
   const audit = await listRecentEventAudit(actor, id);
+  const readiness = event.publishStatus === "PUBLISHED" && event.phase === "COMPLETED" ? await getArchiveReadiness(actor, id) : null;
   const admin = isSystemAdmin(actor);
   const readOnly = event.publishStatus === "ARCHIVED";
 
@@ -95,6 +96,20 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
           <TabsTrigger value="team">Ekip</TabsTrigger>
         </TabsList>
         <TabsContent value="status">
+          {readiness ? (
+            <section aria-labelledby="arsiv-hazirlik" className="mb-6 border bg-card p-5">
+              <h2 id="arsiv-hazirlik" className="font-semibold">Arşivlemeye hazırlık</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Arşivlenen etkinlik salt okunur olur; genel sitede teması, oyunları, sonuçları ve galerisiyle kalır. Kırmızı maddeler tamamlanmadan arşivlenemez.</p>
+              <ul className="mt-3 grid gap-1 text-sm">
+                {readiness.map((c) => (
+                  <li key={c.key} className="flex items-center gap-2">
+                    <span aria-hidden>{c.count === 0 ? "✓" : c.blocking ? "✕" : "!"}</span>
+                    {c.count === 0 ? <span className="text-muted-foreground">{c.label}: yok</span> : <Link href={c.href} className={"underline " + (c.blocking ? "text-error" : "")}>{c.label}{c.count > 1 || c.key !== "certificates" && c.key !== "budget" && c.key !== "results" ? `: ${c.count}` : ""}</Link>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <EventStatusPanel
             eventId={event.id}
             publishStatus={event.publishStatus}

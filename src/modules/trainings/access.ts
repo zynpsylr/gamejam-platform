@@ -1,7 +1,7 @@
 import "server-only";
 import { db, type DbTx } from "@/lib/db";
 import { type Actor, hasEventRole, isSystemAdmin } from "@/lib/authorization";
-import { NotFoundError } from "@/lib/errors";
+import { ConflictError, NotFoundError } from "@/lib/errors";
 
 export type TrainingAccess = {
   training: { id: string; eventId: string; title: string; startsAt: Date; endsAt: Date; status: "SCHEDULED" | "COMPLETED" | "CANCELLED"; version: number };
@@ -9,6 +9,8 @@ export type TrainingAccess = {
   /** Bu eğitime atanmış eğitmen veya yardımcı eğitmen. */
   isInstructor: boolean;
   isParticipant: boolean;
+  /** Etkinlik arşivlendiyse kayıtlar salt okunurdur. */
+  eventArchived: boolean;
 };
 
 /**
@@ -30,11 +32,15 @@ export async function getTrainingAccess(actor: Actor, trainingId: string, tx: Db
   if (!canView || (training.event.publishStatus === "DRAFT" && !isOrganizer)) throw new NotFoundError("Eğitim bulunamadı.");
   const { event: _event, ...rest } = training;
   void _event;
-  return { training: rest, ...access };
+  return { training: rest, ...access, eventArchived: training.event.publishStatus === "ARCHIVED" };
 }
 
 export function requireTrainingStaff(access: TrainingAccess) {
   if (!access.isOrganizer && !access.isInstructor) throw new NotFoundError("Eğitim bulunamadı.");
+}
+/** Arşivlenmiş etkinliğin eğitim, yoklama ve hakediş kayıtları değiştirilemez. */
+export function requireNotArchived(access: TrainingAccess) {
+  if (access.eventArchived) throw new ConflictError("Arşivlenmiş etkinlik değiştirilemez.");
 }
 export function requireOrganizer(access: TrainingAccess) {
   if (!access.isOrganizer) throw new NotFoundError("Eğitim bulunamadı.");
