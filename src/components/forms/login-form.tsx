@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { safeNextPath } from "@/utils/safe-redirect";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -18,10 +19,6 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-/** Yalnızca uygulama içi göreli yollara yönlendir (açık yönlendirme koruması). */
-function safeNext(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
-}
 
 export function LoginForm() {
   const router = useRouter();
@@ -38,7 +35,7 @@ export function LoginForm() {
       else setError("E-posta veya şifre hatalı.");
       return;
     }
-    router.push(safeNext(searchParams.get("next")));
+    router.push(safeNextPath(searchParams.get("next")));
     router.refresh();
   });
 

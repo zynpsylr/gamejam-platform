@@ -3,8 +3,9 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== "production";
 
 /**
- * Temel CSP. Next.js satır içi betikleri nedeniyle script-src 'unsafe-inline' içerir;
- * nonce tabanlı sıkı CSP, Aşama 7 güvenlik sertleştirmesinde ele alınacak.
+ * Temel CSP. Next.js satır içi betikleri nedeniyle script-src 'unsafe-inline' içerir. Nonce tabanlı CSP her sayfayı
+ * istek anında üretmeyi gerektirir (önbellekli/kısmi ön işlenmiş sayfalarla çelişir); kabul edilen risk ve telafi
+ * edici önlemler docs/SECURITY_REPORT.md'de.
  */
 const contentSecurityPolicy = [
   "default-src 'self'",
