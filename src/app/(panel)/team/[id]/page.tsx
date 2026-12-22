@@ -53,6 +53,15 @@ export default async function TeamWorkspacePage({ params }: PageProps<"/team/[id
         </div>
       </Section>
 
+      {ws.resources.workspace || ws.resources.equipment.length ? (
+        <Section id="calisma-alani" title="Çalışma alanı ve ekipman">
+          <div className="grid gap-2 border bg-card p-4 text-sm">
+            {ws.resources.workspace ? <p>Çalışma alanı: <strong>{ws.resources.workspace.location}</strong>{ws.resources.workspace.notes ? " · " + ws.resources.workspace.notes : ""}</p> : null}
+            {ws.resources.equipment.length ? <ul className="list-inside list-disc">{ws.resources.equipment.map((e) => <li key={e.id}>{e.equipment.name} × {e.quantity}{e.dueAt ? " · iade: " + formatDateTime(e.dueAt) : ""}</li>)}</ul> : null}
+          </div>
+        </Section>
+      ) : null}
+
       <Section id="uyeler" title="Üyeler ve yaratıcı girdiler"><TeamOverview members={team.members} inputs={inputs} /></Section>
 
       <Section id="gorevler" title={`Görevler (${ws.tasks.filter((t) => t.status === "DONE").length}/${ws.tasks.length} tamamlandı)`}>

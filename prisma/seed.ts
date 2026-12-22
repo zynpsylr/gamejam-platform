@@ -279,6 +279,41 @@ async function seedCertificates(eventId: string, organizerId: string) {
   }
 }
 
+/** Sponsor, bütçe, envanter, çalışma alanı, ikram ve organizasyon görevi demo verisi (kurgusal kurumlar). Tekrar çalıştırılabilir. */
+async function seedOperations(eventId: string, organizerId: string) {
+  if (await db.sponsor.count({ where: { eventId } })) return;
+  const main = await db.sponsor.create({ data: { eventId, name: "Kuzey Piksel Stüdyo (demo)", tier: "Ana sponsor", contribution: "BOTH", cashAmount: "20000", inKindDescription: "Ödül olarak 3 çizim tableti", sortOrder: 10 } });
+  await db.sponsor.create({ data: { eventId, name: "Ege Kod Atölyesi (demo)", tier: "Destekçi", contribution: "IN_KIND", inKindDescription: "Game Jam gecesi pizza ikramı", sortOrder: 20 } });
+  const cats = new Map<string, string>();
+  for (const [i, [name, kind, planned]] of ([["Sponsor desteği", "INCOME", "20000"], ["Üniversite katkısı", "INCOME", "10000"], ["Yemek ve ikram", "EXPENSE", "12000"], ["Ödüller", "EXPENSE", "9000"], ["Basılı materyal ve tanıtım", "EXPENSE", "3000"]] as const).entries()) {
+    cats.set(name, (await db.budgetCategory.create({ data: { eventId, name, kind, plannedAmount: planned, sortOrder: (i + 1) * 10 } })).id);
+  }
+  await db.budgetTransaction.createMany({ data: [
+    { eventId, categoryId: cats.get("Sponsor desteği")!, sponsorId: main.id, amount: "20000", occurredAt: at(-20, 9), description: "Ana sponsor nakdi desteği", reference: "DEMO-001", createdById: organizerId },
+    { eventId, categoryId: cats.get("Üniversite katkısı")!, amount: "10000", occurredAt: at(-18, 9), description: "Bölüm etkinlik bütçesi", createdById: organizerId },
+    { eventId, categoryId: cats.get("Yemek ve ikram")!, amount: "4850.75", occurredAt: at(-2, 12), description: "Eğitim haftası öğle yemekleri", reference: "DEMO-F-17", createdById: organizerId },
+    { eventId, categoryId: cats.get("Basılı materyal ve tanıtım")!, amount: "1240", occurredAt: at(-15, 9), description: "Afiş ve yaka kartı baskısı", createdById: organizerId },
+    { eventId, categoryId: cats.get("Basılı materyal ve tanıtım")!, amount: "1240", occurredAt: at(-15, 9), description: "Afiş baskısı (mükerrer)", status: "VOIDED", voidedAt: at(-14, 9), voidedById: organizerId, voidReason: "Aynı fatura iki kez girildi", createdById: organizerId },
+  ] });
+  const tablets = await db.equipment.upsert({ where: { serialNumber: "DEMO-TBL" }, update: {}, create: { name: "Çizim tableti", category: "Donanım", serialNumber: "DEMO-TBL", quantity: 6 } });
+  await db.equipment.upsert({ where: { serialNumber: "DEMO-VR" }, update: {}, create: { name: "VR gözlüğü", category: "Donanım", serialNumber: "DEMO-VR", quantity: 2 } });
+  await db.equipment.upsert({ where: { serialNumber: "DEMO-UZT" }, update: {}, create: { name: "Uzatma kablosu", category: "Elektrik", serialNumber: "DEMO-UZT", quantity: 20 } });
+  const teams = await db.team.findMany({ where: { eventId }, orderBy: { number: "asc" }, select: { id: true } });
+  for (const [i, t] of teams.entries()) {
+    await db.workspaceAllocation.upsert({ where: { teamId: t.id }, update: {}, create: { eventId, teamId: t.id, location: `Mühendislik B blok, Lab ${i + 1}`, updatedById: organizerId } });
+  }
+  if (teams[0]) await db.equipmentAllocation.create({ data: { equipmentId: tablets.id, eventId, teamId: teams[0].id, quantity: 2, allocatedById: organizerId, dueAt: at(14, 15) } });
+  await db.cateringPlan.createMany({ data: [
+    { eventId, meal: "LUNCH", servesAt: at(3, 9), menu: "Mercimek çorbası, tavuk sote, pilav, ayran", headcount: 14, vendor: "Kampüs yemekhanesi", estimatedCost: "2100", status: "CONFIRMED", notes: "2 vejetaryen menü" },
+    { eventId, meal: "SNACK", servesAt: at(3, 21), menu: "Gece yarısı pizzası ve çay", headcount: 14, vendor: "Ege Kod Atölyesi (demo) sponsorluğu", status: "PLANNED" },
+  ] });
+  await db.organizationTask.createMany({ data: [
+    { eventId, title: "Jüri davetlerini gönder", assigneeId: organizerId, dueAt: at(2, 15), priority: "HIGH", createdById: organizerId },
+    { eventId, title: "Laboratuvar anahtarlarını teslim al", dueAt: at(1, 7), createdById: organizerId },
+    { eventId, title: "Afiş tasarımını onayla", assigneeId: organizerId, status: "DONE", completedAt: at(-10), createdById: organizerId },
+  ] });
+}
+
 async function main() {
   const password = SEED_ADMIN_PASSWORD!;
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
@@ -369,6 +404,7 @@ async function main() {
   }
   await seedArchivedResults(archived.id, jury.id, participants.slice(0, 2).map((p) => p.id));
   await seedCertificates(archived.id, organizerB.id);
+  await seedOperations(running.id, organizerA.id);
 
   console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar ve yayınlanmış demo oyunu.");
 }

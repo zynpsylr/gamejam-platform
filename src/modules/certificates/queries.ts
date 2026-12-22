@@ -10,7 +10,7 @@ export async function getCertificatesAdmin(actor: Actor, eventId: string) {
   await requireEventOrganizer(actor, eventId);
   const [event, templates, certificates] = await Promise.all([
     db.event.findUniqueOrThrow({ where: { id: eventId }, select: { id: true, name: true, publishStatus: true } }),
-    db.certificateTemplate.findMany({ where: { eventId }, orderBy: [{ isActive: "desc" }, { createdAt: "asc" }], include: { _count: { select: { certificates: { where: { status: "VALID" } } } } } }),
+    db.certificateTemplate.findMany({ where: { eventId }, orderBy: [{ isActive: "desc" }, { kind: "asc" }, { createdAt: "asc" }], include: { _count: { select: { certificates: { where: { status: "VALID" } } } } } }),
     db.certificate.findMany({ where: { eventId }, orderBy: { issuedAt: "desc" }, take: 300, select: { id: true, number: true, recipientName: true, title: true, detail: true, status: true, issuedAt: true, revokedAt: true, revokedReason: true, verifyCode: true } }),
   ]);
   const eligible = await Promise.all(templates.map(async (t) => [t.id, (await eligibleRecipients(eventId, t.kind)).length] as const));

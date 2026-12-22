@@ -20,7 +20,7 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 | 9 Duyuru ve bildirimler | Tamamlandı ve doğrulandı | `modules/announcements`, `/notifications`, `/admin/events/[id]/announcements`, `/admin/email-templates`, e-posta işçisi |
 | 10 Medya ve galeri | Tamamlandı ve doğrulandı | `modules/media`, `/gallery`, `/gallery/[id]`, `/uploads`, `/events/[slug]/wall`, `/admin/events/[id]/media` |
 | 11 Sertifika | Tamamlandı ve doğrulandı | `modules/certificates`, `/certificates` (Belgelerim), `/verify`, `/admin/events/[id]/certificates` |
-| 12 Sponsor, bütçe, kaynak | Henüz geliştirilmedi | — |
+| 12 Sponsor, bütçe, kaynak | Tamamlandı ve doğrulandı | `modules/sponsors`, `modules/resources`, `/admin/events/[id]/{sponsors,resources,tasks}`, `/admin/inventory`, etkinlik/ana sayfa sponsorları, takım sayfası çalışma alanı |
 | 13 Arşiv | Kısmen: arşivlenmiş etkinlik teması ve bilgileri korunur; oyun/kazanan bölümleri ilgili modüllerle | `/events/[slug]` |
 | 14 Yönetim dashboard ve raporlar | Kısmen: başvuru, devam ve hakediş raporları/CSV var; grafikli rapor ekranı yok | — |
 | 16 Güvenlik | Her modülde uygulanıyor (sunucu yetkisi, hız sınırı, denetim kaydı, CSV formül kaçışı) | `lib/authorization.ts`, `lib/auth.ts` |
@@ -250,7 +250,20 @@ Gereksinim listesindeki Aşama 11.
 - **Seed**: arşivlenmiş 2025 kampına katılım ve ödül belgeleri (biri iptal edilmiş).
 - **Doğrulama**: Vitest 27 dosya, 173 test; Playwright 41 test (tam koşu: 40 + düzeltilen sertifika testi ayrıca 3/3).
 
-## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: sponsor, bütçe, envanter, ikram, görevler)
+## Aşama 6d — Sponsor, bütçe, kaynak ve organizasyon ✅ (22 Aralık 2026)
+
+Gereksinim listesindeki Aşama 12.
+
+- **Migration `sponsors_budget_resources`**: `Sponsor` (nakdi/ayni/ikisi, tutar Decimal, logo, genel sitede gösterme), `BudgetCategory` (gelir/gider, planlanan tutar), `BudgetTransaction` (silinmez, gerekçeyle iptal), `Equipment` (kurum envanteri, seri no unique), `EquipmentAllocation` (etkinliğe/takıma/kişiye, iade), `WorkspaceAllocation` (takım başına), `CateringPlan`, `OrganizationTask`. CHECK: pozitif tutar/adet, https web adresi, iptal ↔ iptal tarihi, tamamlandı ↔ tamamlanma tarihi; etkin sponsor/kategori adlarında kısmi unique.
+- **Sponsor ve bütçe** (`/admin/events/[id]/sponsors`): sponsor kayıtları ve logo (sharp ile WebP), kategori bazında plan/gerçekleşen, aşım vurgusu, gelir/gider kaydı ve iptali, özet (gelir, gider, eğitmen hakedişleri ayrı satır, bakiye, sponsor taahhüdü/tahsilatı). Tutarlar Decimal; Türkçe giriş ("1.250,50", "4.500") desteklenir.
+- **Kaynaklar ve ikram** (`/admin/events/[id]/resources`): envanterden tahsis (ekipman satırı kilitlenir; eş zamanlı tahsislerde stok aşılamaz), iade (arşivde de), takım çalışma alanı (takıma bildirim), yemek/ikram planı ve tahmini maliyet.
+- **Organizasyon görevleri** (`/admin/events/[id]/tasks`): yalnızca etkinlik organizatörlerine atanır, atanan kişiye bildirim, durum ve gecikme, "Bana atananlar" filtresi.
+- **Envanter** (`/admin/inventory`): sistem yöneticisi veya global organizatör rolü; tahsisli adedin altına düşürme ve tahsisliyken pasifleştirme engellenir.
+- **Genel site**: etkinlik sayfasında ve ana sayfada (öne çıkan etkinlik) sponsor logoları; tutar bilgisi gösterilmez. Takım sayfasında çalışma alanı ve tahsisli ekipman.
+- **Seed**: Kış Game Jam'e kurgusal sponsorlar, bütçe kayıtları (biri iptal), envanter, çalışma alanları, ikram planı ve görevler.
+- **Doğrulama**: Vitest 30 dosya, 179 test; Playwright 45 test (tam koşu geçti; jüri E2E testi iki koşuda zaman aşımıyla düştü, tek başına ve üçüncü tam koşuda geçti; kararsız test olarak not edildi).
+
+## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: arşiv, ardından yönetim paneli ve raporlar)
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 

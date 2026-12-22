@@ -5,6 +5,7 @@ import { AppShell, type NavSection } from "@/components/layout/app-shell";
 import { LoadingState } from "@/components/shared/states";
 import { canAccessAdmin, getCurrentActor, isSystemAdmin } from "@/lib/authorization";
 import { listEventOptions } from "@/modules/events/queries";
+import { canManageInventory } from "@/modules/resources/service";
 
 async function AdminGate({ children }: { children: React.ReactNode }) {
   const actor = await getCurrentActor();
@@ -17,6 +18,7 @@ async function AdminGate({ children }: { children: React.ReactNode }) {
         { href: "/admin", label: "Genel bakış", icon: "gauge", exact: true },
         { href: "/admin/events", label: "Etkinlikler", icon: "events" },
         ...(isSystemAdmin(actor) ? [{ href: "/admin/users", label: "Kullanıcılar", icon: "users" } as const, { href: "/admin/email-templates", label: "E-posta şablonları", icon: "mail" } as const] : []),
+        ...(canManageInventory(actor) ? [{ href: "/admin/inventory", label: "Envanter", icon: "inventory" } as const] : []),
       ],
     },
     { title: "Hesabım", items: [{ href: "/dashboard", label: "Kullanıcı paneli", icon: "dashboard" }] },

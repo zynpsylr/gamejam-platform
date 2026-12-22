@@ -319,3 +319,18 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 | Belgelerim | — | ✓ | — |
 | Numara/kodla doğrulama | ✓ | ✓ | ✓ |
 
+## Sponsor, bütçe ve kaynaklar — 22 Aralık 2026
+
+- `modules/sponsors` (sponsor + bütçe) ve `modules/resources` (envanter, tahsis, çalışma alanı, ikram, organizasyon görevleri).
+- Para Decimal ile saklanır ve toplanır; formdan gelen tutar `normalizeMoney` ile ondalık noktalı metne çevrilip doğrulanır (kayan nokta yok).
+- Eğitmen hakedişleri bütçeye kopyalanmaz; özet `instructor_payments` tablosundan (iptaller hariç) ayrı satır olarak hesaplanır. İkram planı tahmindir; gerçekleşen harcama gider kaydıdır.
+- Ekipman tahsisi `SELECT … FOR UPDATE` ile ekipman satırını kilitler; müsait adet = toplam − iade edilmemiş tahsisler.
+- Sponsor logosu `/media/sponsors/[id]/[key]` rotasından yalnızca etkin, herkese açık sponsor ve yayındaki/arşivlenmiş etkinlik için verilir.
+
+| İşlem | Sistem yöneticisi | Global organizatör | Etkinlik organizatörü | Takım üyesi | Ziyaretçi |
+| --- | --- | --- | --- | --- | --- |
+| Envanter yönetimi | ✓ | ✓ | — | — | — |
+| Sponsor, bütçe, tahsis, ikram, görev | ✓ | kendi etkinliğinde | ✓ | — | — |
+| Takımın çalışma alanı ve ekipmanı | ✓ | — | ✓ | ✓ | — |
+| Herkese açık sponsor listesi (tutarsız) | ✓ | ✓ | ✓ | ✓ | ✓ |
+
