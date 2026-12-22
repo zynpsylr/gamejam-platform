@@ -4,15 +4,16 @@ import { AppShell, type NavSection } from "@/components/layout/app-shell";
 import { LoadingState } from "@/components/shared/states";
 import { canAccessAdmin, getCurrentActor } from "@/lib/authorization";
 import { listMyMemberships } from "@/modules/events/queries";
+import { getUnreadNotificationCount } from "@/modules/announcements/queries";
 
 async function PanelGate({ children }: { children: React.ReactNode }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login?next=/dashboard");
-  const [admin, memberships] = await Promise.all([canAccessAdmin(actor), listMyMemberships(actor)]);
+  const [admin, memberships, unread] = await Promise.all([canAccessAdmin(actor), listMyMemberships(actor), getUnreadNotificationCount(actor)]);
   // Menü role göre şekillenir; bu yalnızca kolaylıktır, erişim her sayfada sunucuda yeniden kontrol edilir.
   const roles = new Set(memberships.map((m) => m.role));
   const instructor = roles.has("INSTRUCTOR") || roles.has("ASSISTANT_INSTRUCTOR");
-  const items: NavSection["items"] = [{ href: "/dashboard", label: "Panelim", icon: "dashboard", exact: true }];
+  const items: NavSection["items"] = [{ href: "/dashboard", label: "Panelim", icon: "dashboard", exact: true }, { href: "/notifications", label: unread ? `Bildirimler (${unread})` : "Bildirimler", icon: "bell" }];
   if (memberships.length) items.push({ href: "/trainings", label: "Eğitimlerim", icon: "trainings" });
   if (roles.has("PARTICIPANT")) items.push({ href: "/team", label: "Takımım ve Game Jam", icon: "team" });
   if (roles.has("JURY")) items.push({ href: "/jury", label: "Jüri değerlendirmesi", icon: "jury" });

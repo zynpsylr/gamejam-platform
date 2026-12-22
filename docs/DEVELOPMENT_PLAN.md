@@ -17,7 +17,7 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 | 6 Yarışma, görev, Devlog, destek | Tamamlandı ve doğrulandı | `modules/competition`, `modules/workspace`, `/team/[id]`, `/support`, `/admin/events/[id]/competition` |
 | 7 Oyun teslimi, galeri, HTML5 oynatma | Tamamlandı ve doğrulandı. Üretimde ayrı oyun alan adı (`GAMES_ORIGIN`) ve ters vekil yapılandırması gerekir (ARCHITECTURE.md) | `modules/games`, `/team/[id]/game`, `/admin/events/[id]/games`, `/games`, `/play/...` |
 | 8 Jüri ve sonuçlar, halkın favorisi | Tamamlandı ve doğrulandı | `modules/jury`, `/jury`, `/admin/events/[id]/jury`, etkinlik "Sonuçlar ve ödüller", oyun sayfası oylama |
-| 9 Duyuru ve bildirim | Kısmen: kalıcı e-posta kuyruğu ve otomatik e-postalar var; uygulama içi bildirim ve duyuru yönetimi yok | `modules/notifications`, `jobs/email-worker.ts` |
+| 9 Duyuru ve bildirimler | Tamamlandı ve doğrulandı | `modules/announcements`, `/notifications`, `/admin/events/[id]/announcements`, `/admin/email-templates`, e-posta işçisi |
 | 10 Medya | Henüz geliştirilmedi | — |
 | 11 Sertifika | Henüz geliştirilmedi | — |
 | 12 Sponsor, bütçe, kaynak | Henüz geliştirilmedi | — |
@@ -214,7 +214,18 @@ Gereksinim listesindeki Aşama 8.
 - **Genel site**: etkinlik sayfasında "Sonuçlar ve ödüller", oyun sayfasında ödül rozetleri ve oylama paneli. Seed: arşivlenmiş kampta yayınlanmış sonuç, ödül ve 2 halk oyu.
 - **Doğrulama**: Vitest 23 dosya, 163 test; Playwright 36 test.
 
-## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: duyurular ve bildirimler)
+## Aşama 6a — Duyurular ve bildirimler ✅ (22 Aralık 2026)
+
+Gereksinim listesindeki Aşama 9.
+
+- **Migration `announcements_notifications`**: `Announcement` (hedef kitle PUBLIC/EVENT_MEMBERS/PARTICIPANTS/STAFF/JURY, DRAFT/SCHEDULED/PUBLISHED/ARCHIVED, zamanlama, e-posta, sabitleme, sürüm), `Notification` (kullanıcı, tekil dedupeKey, bağlantı, okunma), `EmailTemplate` (özelleştirme).
+- **Duyurular** (`/admin/events/[id]/announcements`): taslak, ileri tarihe zamanlama, şimdi yayınla, arşivle. Yayında hedef kitledeki her etkin üyeye uygulama içi bildirim, işaretlenmişse şablonlu e-posta. Herkese açık duyurular etkinlik sayfasında "Duyurular" bölümünde.
+- **Uygulama içi bildirimler** (`/notifications`): kayıtlı kullanıcıya giden tüm otomatik e-postalar (takım, tema, teslim, yayın kararı, jüri, sonuç, destek…) aynı dedupeKey ile bildirim olarak da yazılır; bağlantı yalnızca uygulama içi göreli yola çevrilir. Tek kullanımlık bağlantı içeren e-postalar (`inApp: false`) bildirime düşmez. Menüde okunmamış sayısı, tekil ve toplu okundu işaretleme.
+- **Zamanlanmış işler** (`npm run mail:worker`, dakikada bir): zamanı gelen duyurular (koşullu güncelleme, tek teslim), teslim son tarihine 24 saatten az kala teslim etmemiş takımlara ve jüri bitişine 24 saatten az kala bekleyen değerlendirmesi olan jüriye hatırlatma (dedupe ile bir kez).
+- **E-posta şablonları** (`/admin/email-templates`, sistem yöneticisi): duyuru, takımlar yayınlandı, tema açıklandı, teslim ve jüri hatırlatması, sonuçlar. Yalnızca tanımlı yer tutucular kabul edilir; varsayılana döndürme denetim kaydıyla.
+- **Doğrulama**: Vitest 24 dosya, 167 test; Playwright 37 test.
+
+## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: medya ve galeri)
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 

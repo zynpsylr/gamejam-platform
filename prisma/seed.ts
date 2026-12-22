@@ -315,6 +315,10 @@ async function main() {
   for (const p of participants.slice(2)) await member(archived.id, p.id, "PARTICIPANT");
   await seedArchivedGame(archived.id, organizerB.id, participants.slice(2).map((p) => p.id));
   await member(archived.id, jury.id, "JURY");
+  if (!(await db.announcement.count({ where: { eventId: running.id } }))) {
+    await db.announcement.create({ data: { eventId: running.id, title: "Game Jam salonu belli oldu", body: "Game Jam, Mühendislik Fakültesi B blok bilgisayar laboratuvarlarında yapılacak. Kendi bilgisayarını getirmek isteyenler için priz ve masa ayrıldı.", audience: "PUBLIC", status: "PUBLISHED", publishedAt: at(-1), pinned: true, createdById: organizerA.id } });
+    await db.announcement.create({ data: { eventId: running.id, title: "Tema açıklama yayını", body: "Tema, yarışma başlangıcında canlı yayında açıklanacak.", audience: "PARTICIPANTS", status: "SCHEDULED", publishAt: at(1), createdById: organizerA.id } });
+  }
   await seedArchivedResults(archived.id, jury.id, participants.slice(0, 2).map((p) => p.id));
 
   console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar ve yayınlanmış demo oyunu.");

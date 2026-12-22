@@ -101,6 +101,9 @@ model User {
   reviewedGames        Game[]                     @relation("GameReviewer")
   juryAssignments      JuryAssignment[]           @relation("JuryMember")
   publicVotes          PublicVote[]
+  notifications        Notification[]
+  announcements        Announcement[]             @relation("AnnouncementAuthor")
+  emailTemplates       EmailTemplate[]            @relation("EmailTemplateEditor")
 
   @@index([isActive])
   @@index([createdAt])
@@ -246,6 +249,7 @@ model Event {
   juryAssignments     JuryAssignment[]
   awards              Award[]
   publicVotes         PublicVote[]
+  announcements       Announcement[]
   competition         Competition?
 
   @@index([publishStatus, startsAt])
@@ -1315,4 +1319,72 @@ model PublicVote {
   @@unique([eventId, userId])
   @@index([eventId, gameId])
   @@map("public_votes")
+}
+
+enum AnnouncementAudience {
+  PUBLIC
+  EVENT_MEMBERS
+  PARTICIPANTS
+  STAFF
+  JURY
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Etkinlik duyurusu. Zamanlanmış duyuruyu işçi `publishAt` gelince yayınlar (koşullu güncellemeyle tek sefer).
+/// Yayınlanan duyuru hedef kitleye uygulama içi bildirim ve istenirse e-posta olarak gider; silinmez, arşivlenir.
+model Announcement {
+  id          String               @id @default(uuid()) @db.Uuid
+  eventId     String               @db.Uuid
+  event       Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  title       String
+  body        String
+  audience    AnnouncementAudience
+  status      AnnouncementStatus   @default(DRAFT)
+  publishAt   DateTime?            @db.Timestamptz(3)
+  publishedAt DateTime?            @db.Timestamptz(3)
+  sendEmail   Boolean              @default(false)
+  pinned      Boolean              @default(false)
+  createdById String?              @db.Uuid
+  createdBy   User?                @relation("AnnouncementAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  version     Int                  @default(1)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, status, publishedAt])
+  @@index([status, publishAt])
+  @@map("announcements")
+}
+
+/// Uygulama içi bildirim. Otomatik e-postaların kayıtlı kullanıcıya giden kopyası ve duyurular buraya düşer.
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  dedupeKey String    @unique
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+/// E-posta şablonu özelleştirmesi. Varsayılanlar kodda (src/config/email-templates.ts); kayıt yoksa varsayılan kullanılır.
+model EmailTemplate {
+  key         String   @id
+  subject     String
+  body        String
+  updatedById String?  @db.Uuid
+  updatedBy   User?    @relation("EmailTemplateEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("email_templates")
 }

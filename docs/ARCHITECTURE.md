@@ -283,3 +283,10 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 | Onaylı değerlendirmeyi yeniden açma | ✓ (gerekçeli) | — | — | — |
 | Puan ve yorumları görme | ✓ | kendi değerlendirmesi | — | — |
 | Halk oyu | ✓ | ✓ | başka takımın oyununa | ✓ (doğrulanmış e-posta) |
+
+## Duyurular, bildirimler ve zamanlanmış işler — 22 Aralık 2026
+
+- `modules/announcements` (duyuru, hatırlatma, bildirim okundu, şablon servisleri) ve `modules/notifications` (`enqueueEmail` → kuyruk + uygulama içi kopya, `enqueueTemplatedEmail`, `createNotification`).
+- Tek dağıtım yolu: tüm otomatik bildirimler `enqueueEmail`/`enqueueTemplatedEmail` üzerinden; böylece e-posta ve uygulama içi bildirim aynı dedupeKey ile tekildir. Kayıtlı olmayan alıcı (ör. başvuru sahibi) yalnızca e-posta alır.
+- Zamanlanmış işler ayrı süreçte (`mail:worker`): davet süreleri, tema açıklama, zamanlanmış duyurular, hatırlatmalar, e-posta gönderimi. Tümü idempotent; birden fazla işçi güvenle çalışabilir.
+- Hedef kitle ↔ rol eşlemesi `AUDIENCE_ROLES`; kullanıcının göreceği duyurular sunucuda etkinlik rolüne göre süzülür.

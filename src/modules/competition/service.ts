@@ -5,7 +5,7 @@ import { env } from "@/lib/env";
 import { ConflictError } from "@/lib/errors";
 import { writeAudit } from "@/modules/audit/service";
 import { lockEditableEvent } from "@/modules/events/lock";
-import { enqueueEmail } from "@/modules/notifications/service";
+import { enqueueEmail, enqueueTemplatedEmail } from "@/modules/notifications/service";
 import { requireEventOrganizer } from "@/modules/trainings/access";
 import { competitionSchema, extensionSchema } from "./schemas";
 
@@ -64,7 +64,7 @@ export async function notifyRevealedThemes(now = new Date()) {
       if (!claimed.count) return;
       const c = await tx.competition.findUniqueOrThrow({ where: { eventId }, select: { theme: true, event: { select: { name: true } } } });
       const members = await tx.eventMembership.findMany({ where: { eventId, role: { in: ["PARTICIPANT", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR", "JURY"] }, user: { isActive: true } }, distinct: ["userId"], select: { user: { select: { email: true } } } });
-      for (const m of members) await enqueueEmail(tx, { dedupeKey: `theme-revealed:${eventId}:${c.theme}:${m.user.email}`, to: m.user.email, subject: c.event.name + " · Yarışma teması açıklandı", text: `Yarışma teması: ${c.theme}\n\nTakım çalışma alanı: ${env().APP_URL}/team` });
+      for (const m of members) await enqueueTemplatedEmail(tx, "theme-revealed", { dedupeKey: `theme-revealed:${eventId}:${c.theme}:${m.user.email}`, to: m.user.email, vars: { etkinlik: c.event.name, tema: c.theme!, baglanti: `${env().APP_URL}/team` } });
       await writeAudit(tx, { actorId: null, eventId, action: "competition.theme_revealed", entityType: "Competition", entityId: eventId, metadata: { recipients: members.length } });
       notified += 1;
     });

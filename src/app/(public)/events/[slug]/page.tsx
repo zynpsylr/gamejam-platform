@@ -14,6 +14,8 @@ import { getPublicEvent, getPublicEventProgram } from "@/modules/events/queries"
 import { getPublicCompetition } from "@/modules/competition/queries";
 import { getPublicEventGames } from "@/modules/games/queries";
 import { getPublicResults } from "@/modules/jury/queries";
+import { getPublicAnnouncements } from "@/modules/announcements/queries";
+import { formatDateTime } from "@/utils/format";
 import { GameCard } from "@/components/game/game-card";
 import { EventProgram } from "@/components/event/event-program";
 import { or404 } from "@/lib/route";
@@ -33,7 +35,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
   const { slug } = await params;
   const event = await or404(getPublicEvent(slug));
   const archived = event.publishStatus === "ARCHIVED";
-  const [program, competition, games, results] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id), getPublicEventGames(event.id), getPublicResults(event.id)]);
+  const [program, competition, games, results, announcements] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id), getPublicEventGames(event.id), getPublicResults(event.id), getPublicAnnouncements(event.id)]);
   const contact = event.settings?.contactEmail || event.settings?.contactPhone ? event.settings : null;
   return (
     <HomeMotion>
@@ -43,6 +45,22 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
       </Container>
       <EventOverview event={event} now={new Date()} />
       <EventThemeScope theme={event.theme} as="div">
+        {announcements.length ? (
+          <section id="duyurular" aria-labelledby="duyurular-baslik" className="py-12">
+            <Container>
+              <h2 id="duyurular-baslik" className="mb-6 font-display text-3xl font-semibold">Duyurular</h2>
+              <ul className="grid gap-4 md:grid-cols-2">
+                {announcements.map((a) => (
+                  <li key={a.id} className="border-2 border-foreground bg-card p-5">
+                    <p className="font-semibold">{a.pinned ? "📌 " : ""}{a.title}</p>
+                    <p className="text-xs text-muted-foreground">{formatDateTime(a.publishedAt)}</p>
+                    <p className="mt-2 whitespace-pre-line text-sm">{a.body}</p>
+                  </li>
+                ))}
+              </ul>
+            </Container>
+          </section>
+        ) : null}
         <EventProgram program={program} competition={competition} />
         {results && (results.awards.length || results.favorite) ? (
           <section id="sonuclar" aria-labelledby="sonuclar-baslik" className="py-12">

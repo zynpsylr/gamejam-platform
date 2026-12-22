@@ -6,7 +6,7 @@ import { env } from "@/lib/env";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { writeAudit } from "@/modules/audit/service";
 import { lockEditableEvent } from "@/modules/events/lock";
-import { enqueueEmail } from "@/modules/notifications/service";
+import { enqueueTemplatedEmail } from "@/modules/notifications/service";
 import { requireEventOrganizer } from "@/modules/trainings/access";
 import { getTeamAccess } from "./access";
 import { generateTeams, type Candidate, type GeneratedTeam } from "./generate";
@@ -84,7 +84,7 @@ export async function publishTeams(actor: Actor, eventId: string, now = new Date
     await tx.event.update({ where: { id: eventId }, data: { teamsPublishedAt: now } });
     const members = await tx.teamMember.findMany({ where: { eventId, leftAt: null }, select: { team: { select: { id: true, name: true } }, user: { select: { email: true, name: true } } } });
     for (const m of members) {
-      await enqueueEmail(tx, { dedupeKey: `team-published:${m.team.id}:${m.user.email}`, to: m.user.email, subject: event.name + " · Takımın belli oldu", text: `Merhaba ${m.user.name},\n\n${m.team.name} takımındasın. Takım çalışma alanın: ${env().APP_URL}/team` });
+      await enqueueTemplatedEmail(tx, "teams-published", { dedupeKey: `team-published:${m.team.id}:${m.user.email}`, to: m.user.email, vars: { etkinlik: event.name, takim: m.team.name, baglanti: `${env().APP_URL}/team/${m.team.id}` } });
     }
     await writeAudit(tx, { actorId: actor.id, eventId, action: "team.published", entityType: "Event", entityId: eventId, metadata: { members: members.length } });
   });

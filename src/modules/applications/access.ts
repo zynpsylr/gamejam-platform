@@ -50,7 +50,7 @@ export async function requestApplicationAccess(slug: string, rawEmail: unknown) 
     await tx.rateLimit.update({ where: { key }, data: { count: elapsed >= 3_600_000 ? 1 : rate.count + 1, lastRequest: BigInt(now.getTime()) } });
     await tx.applicationAccess.upsert({ where: { eventId_email: { eventId: event.id, email } }, create: { eventId: event.id, email, tokenHash: hashCredential(token), tokenExpiresAt: new Date(now.getTime() + 30 * 60_000) }, update: { tokenHash: hashCredential(token), tokenExpiresAt: new Date(now.getTime() + 30 * 60_000) } });
     const link = env().APP_URL + "/events/" + event.slug + "/apply/verify?token=" + token;
-    await enqueueEmail(tx, { dedupeKey: "application-access:" + hashCredential(token), to: email, subject: event.name + " · E-postanı doğrula", text: "Başvuru ve takip sayfana erişmek için bağlantıyı açıp e-postanı doğrula. Bağlantı 30 dakika geçerlidir ve tek kullanımlıktır.\n\n" + link + "\n\nBu isteği sen yapmadıysan bağlantıyı kullanma." });
+    await enqueueEmail(tx, { dedupeKey: "application-access:" + hashCredential(token), to: email, subject: event.name + " · E-postanı doğrula", inApp: false, text: "Başvuru ve takip sayfana erişmek için bağlantıyı açıp e-postanı doğrula. Bağlantı 30 dakika geçerlidir ve tek kullanımlıktır.\n\n" + link + "\n\nBu isteği sen yapmadıysan bağlantıyı kullanma." });
   });
   return { queued: true };
 }

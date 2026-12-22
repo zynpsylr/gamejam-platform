@@ -6,7 +6,7 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { writeAudit } from "@/modules/audit/service";
 import { lockEditableEvent } from "@/modules/events/lock";
 import { publicGameWhere } from "@/modules/games/access";
-import { enqueueEmail } from "@/modules/notifications/service";
+import { enqueueEmail, enqueueTemplatedEmail } from "@/modules/notifications/service";
 import { requireEventOrganizer } from "@/modules/trainings/access";
 import { DEFAULT_CRITERIA, juryWindow, validateScores, voteWindow } from "./rules";
 import { assignmentSchema, awardSchema, criterionSchema, evaluationSchema, reasonSchema } from "./schemas";
@@ -202,7 +202,7 @@ export async function publishResults(actor: Actor, eventId: string) {
     await tx.event.update({ where: { id: eventId }, data: { resultsPublishedAt: new Date() } });
     await writeAudit(tx, { actorId: actor.id, eventId, action: "results.published", entityType: "Event", entityId: eventId });
     const members = await tx.teamMember.findMany({ where: { eventId, leftAt: null }, select: { user: { select: { email: true } } } });
-    for (const m of members) await enqueueEmail(tx, { dedupeKey: `results-published:${eventId}:${m.user.email}`, to: m.user.email, subject: `${event.name} · Sonuçlar açıklandı`, text: `Game Jam sonuçları ve ödüller yayınlandı.\n\n${env().APP_URL}/events/${event.slug}#sonuclar` });
+    for (const m of members) await enqueueTemplatedEmail(tx, "results-published", { dedupeKey: `results-published:${eventId}:${m.user.email}`, to: m.user.email, vars: { etkinlik: event.name, baglanti: `${env().APP_URL}/events/${event.slug}#sonuclar` } });
   });
 }
 
