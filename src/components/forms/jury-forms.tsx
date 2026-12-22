@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,10 +42,14 @@ export function AssignAllButton({ eventId, disabled }: { eventId: string; disabl
 }
 
 /** Jüri değerlendirme formu: taslak kaydetme ve onaylama ayrı düğmeler; onaydan sonra değiştirilemez. */
+const noopSubscribe = () => () => {};
+
 export function EvaluationForm({ assignmentId, criteria, scores, comment, version }: { assignmentId: string; criteria: { id: string; name: string; description: string | null; maxScore: number; weight: number }[]; scores: Record<string, number>; comment: string | null; version: number }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string; fields?: Record<string, string[]> } | null>(null);
   const router = useRouter();
+  // Sayfa etkileşimli olmadan basılan düğme işlemi kaybeder; form o ana kadar kilitli kalır.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   async function send(form: HTMLFormElement, submit: boolean) {
     const data = new FormData(form);
     const values = Object.fromEntries(criteria.map((c) => { const raw = String(data.get("score_" + c.id) ?? "").trim(); return [c.id, raw === "" ? null : Number(raw)]; }));
@@ -58,7 +62,7 @@ export function EvaluationForm({ assignmentId, criteria, scores, comment, versio
   }
   return (
     <form className="grid gap-4 border bg-card p-5" onSubmit={(e) => { e.preventDefault(); void send(e.currentTarget, false); }}>
-      <fieldset disabled={busy} className="grid gap-4">
+      <fieldset disabled={busy || !hydrated} className="grid gap-4">
         {criteria.map((c) => (
           <FormField key={c.id} id={"score-" + c.id} label={`${c.name} (0–${c.maxScore}, ağırlık ${c.weight})`} hint={c.description ?? undefined} error={notice?.fields?.["score_" + c.id]?.[0]}>
             <Input id={"score-" + c.id} name={"score_" + c.id} type="number" min={0} max={c.maxScore} step={1} defaultValue={scores[c.id] ?? ""} className="max-w-32" />

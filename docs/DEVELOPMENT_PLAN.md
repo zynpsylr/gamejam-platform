@@ -23,7 +23,11 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 | 12 Sponsor, bütçe, kaynak | Tamamlandı ve doğrulandı | `modules/sponsors`, `modules/resources`, `/admin/events/[id]/{sponsors,resources,tasks}`, `/admin/inventory`, etkinlik/ana sayfa sponsorları, takım sayfası çalışma alanı |
 | 13 Arşiv | Tamamlandı ve doğrulandı | `modules/events/archive.ts`, yönetim "Arşivlemeye hazırlık", `/events?when=past`, arşiv sayfasında özet ve takımlar |
 | 14 Yönetim dashboard ve raporlar | Tamamlandı ve doğrulandı | `modules/reports`, `/admin` süreç özeti, `/admin/events/[id]/reports` (grafik, CSV, PDF), `/admin/reports` (yıllık karşılaştırma, CSV) |
-| 16 Güvenlik | Her modülde uygulanıyor (sunucu yetkisi, hız sınırı, denetim kaydı, CSV formül kaçışı) | `lib/authorization.ts`, `lib/auth.ts` |
+| 15 Dinamik yapılandırma | Tamamlandı ve doğrulandı | `docs/CONFIGURATION.md`, `lib/env.ts` |
+| 16 Güvenlik | Tamamlandı (inceleme, açık yönlendirme düzeltmesi) | `docs/THREAT_MODEL.md`, `docs/SECURITY_REPORT.md` |
+| 17 Kritik kabul testleri | 24/24 senaryo testli | `docs/TEST_REPORT.md`, `tests/integration/acceptance.test.ts` |
+| 18 Arayüz kontrolü | Tamamlandı | Aşama 7 bölümü |
+| 19 Demo verisi ve belgeler | Tamamlandı; canlıya alma yapılmadı | `prisma/seed.ts`, `docs/REQUIREMENTS_TRACE.md`, `docs/LIMITATIONS.md` |
 | Harici servis bekleyen | SMTP, üretim veritabanı/disk, HTML5 oyunları için ayrı alan adı, HTTPS sunucu | — |
 
 ## Aşama 1 — Temel altyapı ✅ (onay bekliyor)
@@ -282,26 +286,16 @@ Gereksinim listesindeki Aşama 14.
 - **Genel bakış**: yayındaki ilk üç etkinlik için süreç özeti kartı.
 - **Doğrulama**: Vitest 33 dosya, 184 test; Playwright 48 test geçti.
 
-## Aşama 7 — Kontrol, güvenlik, kabul testleri ve belgeler ⏳ (sıradaki: gereksinim listesindeki 18–19)
+## Aşama 7 — Kontrol, güvenlik, kabul testleri ve belgeler ✅ (22 Aralık 2026)
 
 - ✅ 15 Yapılandırma: üretimde zayıf/yer tutucu gizli anahtar reddedilir (`src/lib/env.ts`), `docs/CONFIGURATION.md`.
 - ✅ 16 Güvenlik: açık yönlendirme düzeltildi (`safeNextPath`), `docs/THREAT_MODEL.md`, `docs/SECURITY_REPORT.md`.
-- ✅ 17 Kabul testleri: 24 senaryonun tamamı testle eşlendi (`docs/TEST_REPORT.md`); eksik 5 senaryo `tests/integration/acceptance.test.ts`. Başarısız e-postalar için yönetici "yeniden dene" (/admin/email-templates → Gönderim kuyruğu) eklendi.
-- ⏳ 18 Arayüz kontrolü, ⏳ 19 demo verisi ve belgeler.
+- ✅ 17 Kabul testleri: 24 senaryonun tamamı testle eşlendi (`docs/TEST_REPORT.md`); eksik 5 senaryo `tests/integration/acceptance.test.ts`. Başarısız e-postalar için yönetici "yeniden dene" (/admin/email-templates → Gönderim kuyruğu).
+- ✅ 18 Arayüz kontrolü: 6 rolle 367 sayfa tarandı (kırık bağlantı, 500, konsol hatası yok); mobil 390 px'te yatay taşma yok; açık/koyu tema ve klavye odağı kontrol edildi. Geri alınamaz 6 işleme onay penceresi eklendi (sonuç yayını, takım kesinleştirme ve yayını, toplu jüri ataması, duyuru yayını, devam uyarısı). "Geçersiz origin" gibi 403 hataları artık "hesabınız aktif değil" diye gösterilmiyor.
+- ✅ 19 Demo verisi ve belgeler: seed'e 36 sentetik başvuru ve davet geçmişi eklendi (raporlar ve tekrar başvuru için). Yeni belgeler: REQUIREMENTS_TRACE, DATA_MODEL, AUTHORIZATION, API, DEPLOYMENT, BACKUP, LIMITATIONS, TEST_REPORT; README güncellendi.
 
+## Sonraki adımlar (proje sahibinin kararına bağlı)
 
-CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
-
-## Aşama 5 — Değerlendirme ve sonuç ⏳
-
-JuryAssignment, EvaluationCriterion (ağırlık toplamı doğrulaması), Evaluation/EvaluationScore (unique(juryId, gameId), onay sonrası kilit), Award, sonuç yayın tarihi, PublicVote (mükerrer oy engeli).
-
-## Aşama 6 — Tamamlayıcı modüller ⏳
-
-Duyuru/bildirim, medya/galeri, sertifika (benzersiz numara, QR, iptal), sponsor, bütçe/kaynak, raporlar (Recharts, CSV/Excel), arşiv.
-
-## Aşama 7 — Test ve canlıya alma ⏳
-
-Güvenlik ve performans testleri, ER diyagramı, yetki matrisi, API dokümantasyonu, tehdit analizi, yedekleme/geri yükleme, HTTPS ile yayın.
-
-Son görsel düzeltme: kullanıcı ekran görüntüsüne göre imleç 36 px koyu dolgulu, beyaz çerçeveli ve hafif parıltılı oyun oku oldu; bağlantılarda camgöbeği parıltı kullanılır. Header/footer/oturum ekranlarındaki ortak BrandLogo eski SVG yerine yeni özgün dinozorun sabit karesini kullanır.
+1. Kurum sunucusu, alan adları ve SMTP hazırlanınca DEPLOYMENT.md'ye göre canlıya alma. **Bu yapılmadı.**
+2. LIMITATIONS.md'deki kısmi maddeler: S3 depolama adaptörü, profil/kapak/materyal dosya yükleme, `.xlsx`, kişisel veri saklama süresi ve otomatik anonimleştirme, üretim için ilk yönetici komutu.
+3. Prisma 8 kararlı sürümü çıkınca yükseltme (npm audit bulguları).

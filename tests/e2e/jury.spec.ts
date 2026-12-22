@@ -36,6 +36,8 @@ test("organizatör ölçüt ve atama yapar; jüri taslak kaydedip onaylar; onayd
     await login(page, "juri.ece@kamp.test");
     await page.goto("/jury");
     await page.goto((await page.getByRole("link", { name: "Fener Avcısı" }).filter({ visible: true }).first().getAttribute("href"))!);
+    // Oyun çerçevesi ve sayfa akışı bitmeden ilk kayıt bazen mesajsız kalıyordu (bkz. docs/TEST_REPORT.md).
+    await page.waitForLoadState("networkidle");
     const scores = page.getByRole("spinbutton").filter({ visible: true });
     await scores.first().fill("7");
     await page.getByRole("button", { name: "Taslağı kaydet" }).click();

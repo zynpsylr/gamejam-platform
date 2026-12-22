@@ -10,7 +10,14 @@ Son koşu: 22 Aralık 2026, `claude/project-thread-suhpl1` dalı. Bu rapordaki t
 | `npm run build` (üretim derlemesi, `.env.test` ile) | Başarılı |
 | `npm run test:e2e` (Playwright, Chromium, `next start` üzerinde, seed verisiyle) | **48 test, 48 geçti** |
 
-**Kararsız test notu:** `tests/e2e/jury.spec.ts` içindeki "organizatör ölçüt ve atama yapar…" testi, 22 Aralık'taki tam koşulardan ikisinde "Taslak kaydedildi." mesajını 5 saniyede göremeyerek düştü. Aynı test tek başına, ilgili dosyalarla birlikte ve sonraki üç tam koşuda geçti. Kök neden bulunamadı; yük altında zamanlama kaynaklı olduğu düşünülüyor. Hatalı geçiş olarak raporlanmamıştır.
+**Kararsız test notu:** `tests/e2e/jury.spec.ts` içindeki "organizatör ölçüt ve atama yapar…" testi 22 Aralık'ta 4 tam koşuda "Taslak kaydedildi." mesajını 5 saniyede göremeyerek düştü. Hata anında form etkin ve puan girili, ama mesaj yoktu. Test tek başına ve alt kümelerle her seferinde geçti.
+
+Yapılanlar:
+
+1. Jüri formu sayfa etkileşimli olana kadar kilitli tutuluyor. Erken basılan düğme artık işlemi kaybetmiyor.
+2. Test, puan girmeden önce sayfanın ağ trafiği bitene kadar (oyun çerçevesi dahil) bekliyor. Bu bir kullanıcının davranışına denk geliyor.
+
+Bundan sonraki 2 tam koşuda 48/48 geçti. Kök neden kesin bulunamadı. Sayfa yüklenirken çok hızlı yapılan ilk kayıtta onay mesajının görünmemesi olasılığı ürün tarafında açık bir madde olarak LIMITATIONS.md'de duruyor.
 
 ## Test türleri
 

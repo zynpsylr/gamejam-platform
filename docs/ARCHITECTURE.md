@@ -91,6 +91,8 @@ Menülerin gizlenmesi yalnızca kullanıcı deneyimidir; her server action ve so
 
 ### Faz 1 yetki matrisi
 
+Tüm modülleri kapsayan güncel matris: [AUTHORIZATION.md](AUTHORIZATION.md).
+
 | İşlem | SYSTEM_ADMIN | ORGANIZER (o etkinlikte) | Diğer roller |
 |---|---|---|---|
 | Yönetim paneline giriş | ✓ | ✓ | ✗ |
