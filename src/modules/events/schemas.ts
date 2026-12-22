@@ -69,6 +69,8 @@ export const eventSettingsSchema = z.object({
     .or(z.literal(""))
     .transform((value) => (value === "" ? null : value.toLowerCase())),
   contactPhone: optionalText(30),
+  minAttendanceRate: z.number({ error: "Sayı girin." }).int().min(0, "0–100 arası girin.").max(100, "0–100 arası girin.").default(70),
+  lateThresholdMinutes: z.number({ error: "Sayı girin." }).int().min(0, "0–120 dakika girin.").max(120, "0–120 dakika girin.").default(15),
 });
 export type EventSettingsInput = z.input<typeof eventSettingsSchema>;
 

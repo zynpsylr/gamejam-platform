@@ -259,7 +259,7 @@ export async function getPublicEvent(slug: string) {
       ...PUBLIC_EVENT_CARD_SELECT,
       description: true,
       location: true,
-      settings: { select: { programmerQuota: true, designerQuota: true, contactEmail: true, contactPhone: true } },
+      settings: { select: { programmerQuota: true, designerQuota: true, contactEmail: true, contactPhone: true, minAttendanceRate: true, lateThresholdMinutes: true } },
       faqs: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, question: true, answer: true } },
       memberships: {
         where: { isPublic: true, role: { in: [...PUBLIC_TEAM_ROLES] }, user: { isActive: true } },

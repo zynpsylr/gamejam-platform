@@ -22,7 +22,7 @@ export default async function RankingPage({ params }: PageProps<"/admin/events/[
   const rankedPublished = published.some((p) => p.rankPosition !== null);
   return (
     <>
-      <PageHeader title="Değerlendirme ve sıralama" description={event.name + " · " + PHASE_LABELS[event.phase]} actions={<Link href={"/admin/events/" + id + "/applications"} className="text-sm underline">Başvurulara dön</Link>} />
+      <PageHeader title="Değerlendirme ve sıralama" description={event.name + " · " + PHASE_LABELS[event.phase]} actions={<><Link href={"/admin/events/" + id + "/applications"} className="text-sm underline">Başvurulara dön</Link><a href={"/admin/events/" + id + "/applications/ranking/export"} className="text-sm underline">CSV indir</a></>} />
 
       <section aria-labelledby="sirala" className="mb-10">
         <h2 id="sirala" className="mb-2 text-xl font-semibold">Sonucu açıklanmamış başvurular ({pendingCount})</h2>

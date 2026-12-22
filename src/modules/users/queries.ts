@@ -68,3 +68,8 @@ export async function getUserDetail(actor: Actor, userId: string) {
   const { accounts, ...rest } = user;
   return { ...rest, activated: accounts.length > 0 };
 }
+
+/** Profil sayfası: yalnızca oturumdaki kullanıcının kendi bilgileri. */
+export async function getOwnProfile(actor: Actor) {
+  return db.user.findUniqueOrThrow({ where: { id: actor.id }, select: { name: true, email: true, phone: true, image: true, githubUrl: true, portfolioUrl: true, bio: true, createdAt: true } });
+}

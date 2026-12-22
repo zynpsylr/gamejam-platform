@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { CalendarRange, Gauge, LayoutDashboard, Menu, Users, type LucideIcon } from "lucide-react";
+import { CalendarRange, Gauge, GraduationCap, LayoutDashboard, Menu, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu, type MenuUser } from "@/components/layout/user-menu";
@@ -12,7 +12,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { cn } from "@/utils/cn";
 
 /** Sunucudan istemciye ikon bileşeni geçirilemediği için ikonlar adla seçilir. */
-const ICONS = { dashboard: LayoutDashboard, gauge: Gauge, events: CalendarRange, users: Users } satisfies Record<string, LucideIcon>;
+const ICONS = { dashboard: LayoutDashboard, gauge: Gauge, events: CalendarRange, users: Users, trainings: GraduationCap, payments: Wallet, profile: UserRound } satisfies Record<string, LucideIcon>;
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean };
 export type NavSection = { title?: string; items: NavItem[] };

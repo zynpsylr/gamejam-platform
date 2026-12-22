@@ -55,6 +55,11 @@ model User {
   email         String    @unique
   emailVerified Boolean   @default(false)
   image         String?
+  /// Profil bilgileri (kullanıcı kendisi düzenler).
+  phone         String?
+  githubUrl     String?
+  portfolioUrl  String?
+  bio           String?
   /// Pasif kullanıcı giriş yapamaz; kayıt silinmez.
   isActive      Boolean   @default(true)
   deactivatedAt DateTime? @db.Timestamptz(3)
@@ -71,6 +76,16 @@ model User {
   reviewedApplications Application[] @relation("StudentReviewer")
   applicationReviews   ApplicationReview[]
   admissions           Admission[]
+  trainingAssignments  TrainingInstructor[]
+  trainingMaterials    TrainingMaterial[]
+  trainingQuestions    TrainingQuestion[]
+  trainingAnswers      TrainingAnswer[]
+  trainingFeedback     TrainingFeedback[]
+  attendances          Attendance[]       @relation("AttendanceUser")
+  attendanceChanges    AttendanceHistory[]
+  instructorRates      InstructorRate[]   @relation("RateInstructor")
+  durationApprovals    TrainingDurationApproval[] @relation("DurationInstructor")
+  instructorPayments   InstructorPayment[]
 
   @@index([isActive])
   @@index([createdAt])
@@ -187,6 +202,9 @@ model Event {
   applicationAccesses ApplicationAccess[]
   applicationCriteria ApplicationCriterion[]
   admissions          Admission[]
+  trainings           Training[]
+  instructorRates     InstructorRate[]
+  instructorPayments  InstructorPayment[]
 
   @@index([publishStatus, startsAt])
   @@index([year])
@@ -200,6 +218,9 @@ model EventSettings {
   designerQuota   Int      @default(0)
   contactEmail    String?
   contactPhone    String?
+  /// Devam zorunluluğu: katılımcının en az devam oranı (%) ve geç sayılma eşiği (dakika).
+  minAttendanceRate    Int  @default(70)
+  lateThresholdMinutes Int  @default(15)
   createdAt       DateTime @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime @updatedAt @db.Timestamptz(3)
 
@@ -571,4 +592,266 @@ model Admission {
 
   @@index([eventId, status, responseDeadline])
   @@map("admissions")
+}
+
+// ---------------------------------------------------------------------------
+// Eğitim kampı: eğitimler, materyaller, soru-cevap, geri bildirim
+// ---------------------------------------------------------------------------
+
+enum TrainingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model Training {
+  id          String               @id @default(uuid()) @db.Uuid
+  eventId     String               @db.Uuid
+  event       Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  title       String
+  description String?
+  location    String?
+  startsAt    DateTime             @db.Timestamptz(3)
+  endsAt      DateTime             @db.Timestamptz(3)
+  status      TrainingStatus       @default(SCHEDULED)
+  version     Int                  @default(1)
+  instructors TrainingInstructor[]
+  materials   TrainingMaterial[]
+  questions   TrainingQuestion[]
+  feedback    TrainingFeedback[]
+  sessions    AttendanceSession[]
+  approvals   TrainingDurationApproval[]
+  rates       InstructorRate[]
+  payments    InstructorPayment[]
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, startsAt])
+  @@map("trainings")
+}
+
+/// Eğitimin eğitmenleri. Rol INSTRUCTOR veya ASSISTANT_INSTRUCTOR olabilir.
+model TrainingInstructor {
+  id         String   @id @default(uuid()) @db.Uuid
+  trainingId String   @db.Uuid
+  training   Training @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role       Role
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([trainingId, userId])
+  @@index([userId])
+  @@map("training_instructors")
+}
+
+/// Materyal bağlantısı (https). Dosya yükleme altyapısı geldiğinde dosya kaydına bağlanacak. Silinmez, gizlenir.
+model TrainingMaterial {
+  id          String   @id @default(uuid()) @db.Uuid
+  trainingId  String   @db.Uuid
+  training    Training @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  title       String
+  url         String
+  isActive    Boolean  @default(true)
+  createdById String   @db.Uuid
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([trainingId, isActive])
+  @@map("training_materials")
+}
+
+model TrainingQuestion {
+  id         String           @id @default(uuid()) @db.Uuid
+  trainingId String           @db.Uuid
+  training   Training         @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  authorId   String           @db.Uuid
+  author     User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  body       String
+  isHidden   Boolean          @default(false)
+  answers    TrainingAnswer[]
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([trainingId, createdAt])
+  @@map("training_questions")
+}
+
+model TrainingAnswer {
+  id         String           @id @default(uuid()) @db.Uuid
+  questionId String           @db.Uuid
+  question   TrainingQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  authorId   String           @db.Uuid
+  author     User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  body       String
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([questionId, createdAt])
+  @@map("training_answers")
+}
+
+/// Katılımcının eğitim değerlendirmesi (1–5). Katılımcı başına tek kayıt; yorum yalnızca eğitmen ve organizatöre görünür.
+model TrainingFeedback {
+  id         String   @id @default(uuid()) @db.Uuid
+  trainingId String   @db.Uuid
+  training   Training @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([trainingId, userId])
+  @@map("training_feedback")
+}
+
+// ---------------------------------------------------------------------------
+// Yoklama
+// ---------------------------------------------------------------------------
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  EXCUSED
+  ABSENT
+}
+
+enum AttendanceMethod {
+  QR
+  MANUAL
+}
+
+/// Bir eğitimdeki yoklama oturumu. QR bağlantısı süreli ve tek seferlik açılır; token yalnızca özetiyle saklanır.
+model AttendanceSession {
+  id          String       @id @default(uuid()) @db.Uuid
+  trainingId  String       @db.Uuid
+  training    Training     @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  title       String
+  /// Geç kalma bu zamana göre hesaplanır.
+  startsAt    DateTime     @db.Timestamptz(3)
+  qrTokenHash String?      @unique
+  qrExpiresAt DateTime?    @db.Timestamptz(3)
+  createdById String?      @db.Uuid
+  attendances Attendance[]
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([trainingId, startsAt])
+  @@map("attendance_sessions")
+}
+
+model Attendance {
+  id          String              @id @default(uuid()) @db.Uuid
+  sessionId   String              @db.Uuid
+  session     AttendanceSession   @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  userId      String              @db.Uuid
+  user        User                @relation("AttendanceUser", fields: [userId], references: [id], onDelete: Restrict)
+  status      AttendanceStatus
+  method      AttendanceMethod
+  checkedInAt DateTime?           @db.Timestamptz(3)
+  note        String?
+  history     AttendanceHistory[]
+  createdAt   DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@unique([sessionId, userId])
+  @@index([userId])
+  @@map("attendances")
+}
+
+/// Yoklama düzeltme geçmişi: her değişiklik, eski/yeni durum, yapan kişi ve gerekçeyle saklanır.
+model AttendanceHistory {
+  id           String            @id @default(uuid()) @db.Uuid
+  attendanceId String            @db.Uuid
+  attendance   Attendance        @relation(fields: [attendanceId], references: [id], onDelete: Restrict)
+  fromStatus   AttendanceStatus?
+  toStatus     AttendanceStatus
+  method       AttendanceMethod
+  reason       String?
+  changedById  String?           @db.Uuid
+  changedBy    User?             @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@index([attendanceId, createdAt])
+  @@map("attendance_history")
+}
+
+// ---------------------------------------------------------------------------
+// Hakediş
+// ---------------------------------------------------------------------------
+
+enum DurationApprovalStatus {
+  REPORTED
+  APPROVED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+/// Eğitmenin saatlik ücreti. Değişiklik yeni satır olarak eklenir (geçmiş korunur). trainingId doluysa yalnızca o eğitime özeldir.
+model InstructorRate {
+  id          String   @id @default(uuid()) @db.Uuid
+  eventId     String   @db.Uuid
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  userId      String   @db.Uuid
+  user        User     @relation("RateInstructor", fields: [userId], references: [id], onDelete: Restrict)
+  trainingId  String?  @db.Uuid
+  training    Training? @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  hourlyRate  Decimal  @db.Decimal(12, 2)
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([eventId, userId, createdAt])
+  @@map("instructor_rates")
+}
+
+/// Eğitmenin bildirdiği gerçekleşen süre ve organizatör onayı. Onayda ücret InstructorPayment'a dondurulur.
+model TrainingDurationApproval {
+  id               String                 @id @default(uuid()) @db.Uuid
+  trainingId       String                 @db.Uuid
+  training         Training               @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  instructorId     String                 @db.Uuid
+  instructor       User                   @relation("DurationInstructor", fields: [instructorId], references: [id], onDelete: Restrict)
+  reportedMinutes  Int
+  reportedAt       DateTime               @default(now()) @db.Timestamptz(3)
+  instructorNote   String?
+  status           DurationApprovalStatus @default(REPORTED)
+  approvedMinutes  Int?
+  reviewedById     String?                @db.Uuid
+  reviewedAt       DateTime?              @db.Timestamptz(3)
+  reviewNote       String?
+  payments         InstructorPayment[]
+
+  @@unique([trainingId, instructorId])
+  @@index([status])
+  @@map("training_duration_approvals")
+}
+
+model InstructorPayment {
+  id               String                   @id @default(uuid()) @db.Uuid
+  eventId          String                   @db.Uuid
+  event            Event                    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  userId           String                   @db.Uuid
+  user             User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  trainingId       String                   @db.Uuid
+  training         Training                 @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  approvalId       String                   @db.Uuid
+  approval         TrainingDurationApproval @relation(fields: [approvalId], references: [id], onDelete: Restrict)
+  minutes          Int
+  /// Onay anındaki saatlik ücret; sonraki ücret değişikliklerinden etkilenmez.
+  hourlyRate       Decimal                  @db.Decimal(12, 2)
+  amount           Decimal                  @db.Decimal(12, 2)
+  status           PaymentStatus            @default(PENDING)
+  paidAt           DateTime?                @db.Timestamptz(3)
+  note             String?
+  createdAt        DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime                 @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, userId])
+  @@index([approvalId])
+  @@index([userId, status])
+  @@map("instructor_payments")
 }

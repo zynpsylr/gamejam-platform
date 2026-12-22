@@ -114,6 +114,37 @@ async function member(eventId: string, userId: string, role: Role, isPublic = fa
   });
 }
 
+/** Eğitimdeki etkinlik için örnek program: tamamlanmış bir eğitim (yoklama + onaylı hakediş) ve yaklaşan bir eğitim. Tekrar çalıştırılabilir. */
+async function seedTrainingCamp(eventId: string, organizerId: string, instructorId: string, assistantId: string, participantIds: string[]) {
+  const hour = 3_600_000;
+  const plan = [
+    { title: "Godot ile 2D oyun temelleri", start: at(-3), status: "COMPLETED" as const, location: "Lab 1" },
+    { title: "Piksel sanat ve animasyon", start: new Date(at(2).getTime() + 10 * hour), status: "SCHEDULED" as const, location: "Tasarım Atölyesi" },
+  ];
+  for (const item of plan) {
+    const existing = await db.training.findFirst({ where: { eventId, title: item.title }, select: { id: true } });
+    if (existing) continue;
+    const training = await db.training.create({
+      data: {
+        eventId, title: item.title, location: item.location, status: item.status,
+        description: "Sentetik demo eğitimi.", startsAt: item.start, endsAt: new Date(item.start.getTime() + 3 * hour),
+        instructors: { create: [{ userId: instructorId, role: "INSTRUCTOR" }, { userId: assistantId, role: "ASSISTANT_INSTRUCTOR" }] },
+        materials: { create: [{ title: "Ders notları", url: "https://docs.godotengine.org/", createdById: instructorId }] },
+      },
+    });
+    if (item.status !== "COMPLETED") continue;
+    const session = await db.attendanceSession.create({ data: { trainingId: training.id, title: "Ders", startsAt: item.start, createdById: instructorId } });
+    const statuses = ["PRESENT", "LATE", "ABSENT", "EXCUSED"] as const;
+    for (const [i, userId] of participantIds.entries()) {
+      await db.attendance.create({ data: { sessionId: session.id, userId, status: statuses[i % 4], method: "MANUAL", history: { create: { toStatus: statuses[i % 4], method: "MANUAL", changedById: instructorId } } } });
+    }
+    await db.instructorRate.createMany({ data: [{ eventId, userId: instructorId, hourlyRate: "750.00", createdById: organizerId }, { eventId, userId: assistantId, hourlyRate: "400.00", createdById: organizerId }] });
+    const approval = await db.trainingDurationApproval.create({ data: { trainingId: training.id, instructorId, reportedMinutes: 180, status: "APPROVED", approvedMinutes: 180, reviewedById: organizerId, reviewedAt: new Date() } });
+    await db.instructorPayment.create({ data: { eventId, userId: instructorId, trainingId: training.id, approvalId: approval.id, minutes: 180, hourlyRate: "750.00", amount: "2250.00" } });
+    await db.trainingDurationApproval.create({ data: { trainingId: training.id, instructorId: assistantId, reportedMinutes: 170, instructorNote: "Son 10 dakikaya katılamadım." } });
+  }
+}
+
 async function main() {
   const password = SEED_ADMIN_PASSWORD!;
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
@@ -182,7 +213,17 @@ async function main() {
   await member(open.id, instructor.id, "INSTRUCTOR", true);
   await member(running.id, jury.id, "JURY");
 
-  console.info("Seed tamamlandı: 5 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş).");
+  const assistant = await upsertUser("yardimci.can@kamp.test", "Can Yardımcı Eğitmen", password);
+  await member(running.id, assistant.id, "ASSISTANT_INSTRUCTOR");
+  const participants = [];
+  for (const [i, name] of ["Elif Katılımcı", "Burak Katılımcı", "Zehra Katılımcı", "Kaan Katılımcı"].entries()) {
+    const user = await upsertUser(`katilimci${i + 1}@kamp.test`, name, password);
+    await member(running.id, user.id, "PARTICIPANT");
+    participants.push(user);
+  }
+  await seedTrainingCamp(running.id, organizerA.id, instructor.id, assistant.id, participants.map((p) => p.id));
+
+  console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı ve yoklama örnekleri.");
 }
 
 main()

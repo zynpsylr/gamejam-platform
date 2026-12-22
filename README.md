@@ -6,7 +6,7 @@ Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam etkinliklerinin ba�
 - Mimari ve kararlar: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Aşama planı: [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
 
-**Mevcut durum:** Aşama 2 tamamlandı (onay bekliyor) — ana sayfa, etkinlik listesi/arşiv ve detay, başvuru formu ve takibi, aday değerlendirme, ağırlıklı sıralama, kabul daveti ve katılım onayı. Eğitim kampı (Aşama 3) ve sonraki modüller henüz yok. Ayrıntılar ve doğrulama sonuçları: `docs/DEVELOPMENT_PLAN.md`.
+**Mevcut durum:** Aşama 1–3 tamamlandı — ana sayfa, etkinlik listesi/arşiv ve detay, başvuru formu ve takibi, aday değerlendirme, sıralama ve kabul; eğitim programı, materyal, soru-cevap, QR/elle yoklama, devam takibi, eğitmen hakedişleri, profil. Takım, yarışma, oyun teslimi, jüri ve tamamlayıcı modüller sırada. Ayrıntılar ve doğrulama sonuçları: `docs/DEVELOPMENT_PLAN.md`.
 
 ## Teknolojiler
 
@@ -78,8 +78,12 @@ Tüm demo kullanıcıları sentetiktir ve `SEED_ADMIN_PASSWORD` ile giriş yapar
 | `organizator.mert@kamp.test` | Arşivlenmiş 2025 Kampı organizatörü |
 | `egitmen.deniz@kamp.test` | Eğitmen (2027 Kampı, Kış Game Jam) |
 | `juri.ece@kamp.test` | Jüri (Kış Game Jam) |
+| `yardimci.can@kamp.test` | Yardımcı eğitmen (Kış Game Jam) |
+| `katilimci1@kamp.test` … `katilimci4@kamp.test` | Katılımcı (Kış Game Jam; örnek yoklama kayıtlarıyla) |
 
-Demo etkinlikleri: başvuruları açık (2027 Kampı), eğitim aşamasında (Kış Game Jam 2026), tamamlanmış ve arşivlenmiş (2025 Kampı).
+Demo etkinlikleri: başvuruları açık (2027 Kampı), eğitim aşamasında (Kış Game Jam 2026; tamamlanmış ve yaklaşan birer eğitim, yoklama, onaylı ve onay bekleyen hakediş), tamamlanmış ve arşivlenmiş (2025 Kampı).
+
+QR yoklama: eğitmen `/trainings/<id>/attendance` sayfasında QR üretir; katılımcı telefonla okutup açılan sayfada giriş yaparak “Yoklamaya katıl” butonuna basar. QR bağlantısı `APP_URL` ile üretilir; telefondan erişim için `APP_URL` sunucunun erişilebilir adresi olmalıdır.
 
 ## Komutlar
 

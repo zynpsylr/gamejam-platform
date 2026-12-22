@@ -232,6 +232,12 @@ export function EventSettingsForm({ eventId, defaultValues, disabled }: { eventI
         <FormField id="contactPhone" label="İletişim telefonu" error={err(f, "contactPhone")}>
           <Input id="contactPhone" type="tel" {...form.register("contactPhone")} />
         </FormField>
+        <FormField id="minAttendanceRate" label="Zorunlu devam oranı (%)" hint="Altında kalan katılımcılar raporda uyarıyla işaretlenir." error={err(f, "minAttendanceRate")}>
+          <Input id="minAttendanceRate" type="number" min={0} max={100} {...form.register("minAttendanceRate", { valueAsNumber: true })} />
+        </FormField>
+        <FormField id="lateThresholdMinutes" label="Geç kalma eşiği (dakika)" hint="Oturum başlangıcından bu kadar sonra yapılan QR yoklama “geç” sayılır." error={err(f, "lateThresholdMinutes")}>
+          <Input id="lateThresholdMinutes" type="number" min={0} max={120} {...form.register("lateThresholdMinutes", { valueAsNumber: true })} />
+        </FormField>
       </div>
     </FormCard>
   );

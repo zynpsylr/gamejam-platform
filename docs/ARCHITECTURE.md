@@ -202,3 +202,23 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - Süre aşımı hem işlem anında (onay/davet) hem `src/jobs/email-worker.ts` döngüsünde `expireOverdueAdmissions` ile uygulanır.
 - GitHub özeti `lib/github.ts`: herkese açık REST API, 3 sn zaman aşımı, hata/limitte `null`; sayfada `<Suspense>` içinde akışla gelir.
 - Herkese açık `listPublicEvents` / `getPublicEvent` yalnızca `PUBLISHED`/`ARCHIVED` kayıtları ve `select` ile herkese açık alanları okur.
+
+## Eğitim kampı, yoklama ve hakediş — 22 Aralık 2026
+
+- Modüller: `modules/trainings` (eğitim, materyal, soru-cevap, değerlendirme; `access.ts` eğitim erişimini tek yerde hesaplar), `modules/attendance` (`rules.ts` saf kurallar: geç kalma, QR geçerliliği, devam oranı), `modules/payments` (`calc.ts`: Decimal ile tutar ve geçerli tarife seçimi).
+- **Eğitim erişimi**: sistem yöneticisi ve etkinlik organizatörü her şeyi yönetir; etkinliğin eğitmen/yardımcı eğitmenleri eğitimleri görür, atandıkları eğitimde materyal, yanıt, yoklama ve süre bildirimi yapar (organizatör de yoklama alabilir); katılımcılar görüntüler, soru sorar, değerlendirir, yoklama verir. Taslak etkinlik yalnızca organizatöre açıktır; yetkisiz erişim 404'tür.
+- **QR yoklama**: 32 baytlık rastgele anahtar yalnızca üretildiği yanıtta döner; veritabanında SHA-256 özeti ve son geçerlilik saklanır. Yeni QR eskisini geçersiz kılar. Yoklama `/attend?t=` sayfasında giriş yapmış kullanıcının bilinçli buton basışıyla alınır (bağlantı önizlemesi yoklama oluşturmaz). Mükerrerlik unique(sessionId, userId) ile garanti edilir.
+- **Devam oranı**: (katıldı + geç) / (başlangıcı geçmiş, iptal edilmemiş eğitimlerin oturumları − mazeretli). Eşik ve geç kalma süresi `EventSettings`'tedir.
+- **Hakediş**: `InstructorRate` satırları değiştirilmez; yeni ücret yeni satırdır. Onay transaction'ı süre onayını `updateMany(status = REPORTED)` ile koşullu günceller (eş zamanlı iki onaydan biri başarısız olur), onay anına kadar eklenmiş tarifelerden eğitime özel olanı, yoksa genel olanı seçer ve tutarı `InstructorPayment`'a dondurur. Bir onaya en fazla bir iptal edilmemiş hakediş bağlanabilir (kısmi unique index). Düzeltme iptal + yeniden bildirim/onay ile yapılır; hepsi denetim kaydına yazılır.
+- **CSV**: `lib/csv.ts` (`;` ayraç, BOM, `= + - @` ile başlayan hücrelerde formül kaçışı), `lib/export-route.ts` etkinlik bazlı rota sarmalayıcısı; yetki kontrolü sorgu katmanında.
+- **Yetki matrisi eklemesi**
+
+| İşlem | Yönetici | Organizatör | Eğitmen/Yardımcı | Katılımcı |
+| --- | --- | --- | --- | --- |
+| Eğitim oluştur/düzenle/iptal | ✓ | ✓ (kendi etkinliği) | — | — |
+| Materyal ekle/gizle, soru yanıtla, tamamlandı işaretle | ✓ | ✓ | atandığı eğitim | — |
+| Yoklama oturumu, QR, elle yoklama/düzeltme | ✓ | ✓ | atandığı eğitim | — |
+| QR ile yoklama verme, soru, değerlendirme | — | — | — | kendi etkinliği |
+| Devam raporu, uyarı gönderme | ✓ | ✓ | — | kendi oranı |
+| Ücret tarifesi, süre onayı, ödeme durumu | ✓ | ✓ | — | — |
+| Süre bildirimi, hakediş görüntüleme | — | — | yalnızca kendisi | — |

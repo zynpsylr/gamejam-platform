@@ -2,7 +2,29 @@
 
 Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay bekleniyor)
 
-> Kural: Her aşama sonunda rapor verilir ve **proje sahibinin onayı olmadan bir sonraki aşamaya geçilmez.**
+> Kural: Her aşama sonunda rapor verilir. 22 Aralık 2026'da proje sahibi kalan aşamaların sırayla, ara onay beklemeden geliştirilmesine ve PR açılmasına izin verdi; son kontrolü kendisi yapacak. Geri dönüşü zor mimari kararlar, veri kaybı riski veya eksik harici servis yine sorulur.
+
+## Gereksinim durumu (22 Aralık 2026, gerçek kod ve testlerle kontrol edildi)
+
+| Alan (proje sahibinin aşama listesi) | Durum | Nerede |
+| --- | --- | --- |
+| 1 Kullanıcı/yetki, etkinlik, tema, genel site | Tamamlandı ve doğrulandı; logo/kapak dosya yükleme ve bölüm sıralama kısmen | `modules/users`, `modules/events`, `/admin/events`, `/events` |
+| 1.1 Profil düzenleme, şifre değiştirme | Tamamlandı ve doğrulandı | `/profile`, `modules/users` |
+| 2 Başvuru, doğrulama, takip, puanlama, asil/yedek, kabul | Tamamlandı ve doğrulandı (sıralama CSV dahil) | `modules/applications`, `modules/admissions` |
+| 3 Rol bazlı panel, eğitim, materyal, yoklama, devam | Tamamlandı ve doğrulandı; jüri/takım kartları ilgili modüllerle gelecek | `modules/trainings`, `modules/attendance`, `/trainings`, `/admin/events/[id]/trainings`, `/attendance` |
+| 4 Eğitmen hakedişleri | Tamamlandı ve doğrulandı | `modules/payments`, `/payments`, `/admin/events/[id]/payments` |
+| 5 Yaratıcı girdiler ve takım oluşturma | Henüz geliştirilmedi | — |
+| 6 Yarışma, görev, Devlog, destek | Henüz geliştirilmedi | — |
+| 7 Oyun teslimi, galeri, HTML5 oynatma | Henüz geliştirilmedi (HTML5 için ayrı origin harici yapılandırma ister) | — |
+| 8 Jüri ve sonuçlar, halkın favorisi | Henüz geliştirilmedi | — |
+| 9 Duyuru ve bildirim | Kısmen: kalıcı e-posta kuyruğu ve otomatik e-postalar var; uygulama içi bildirim ve duyuru yönetimi yok | `modules/notifications`, `jobs/email-worker.ts` |
+| 10 Medya | Henüz geliştirilmedi | — |
+| 11 Sertifika | Henüz geliştirilmedi | — |
+| 12 Sponsor, bütçe, kaynak | Henüz geliştirilmedi | — |
+| 13 Arşiv | Kısmen: arşivlenmiş etkinlik teması ve bilgileri korunur; oyun/kazanan bölümleri ilgili modüllerle | `/events/[slug]` |
+| 14 Yönetim dashboard ve raporlar | Kısmen: başvuru, devam ve hakediş raporları/CSV var; grafikli rapor ekranı yok | — |
+| 16 Güvenlik | Her modülde uygulanıyor (sunucu yetkisi, hız sınırı, denetim kaydı, CSV formül kaçışı) | `lib/authorization.ts`, `lib/auth.ts` |
+| Harici servis bekleyen | SMTP, üretim veritabanı/disk, HTML5 oyunları için ayrı alan adı, HTTPS sunucu | — |
 
 ## Aşama 1 — Temel altyapı ✅ (onay bekliyor)
 
@@ -121,11 +143,23 @@ Proje sahibinin "projeyi bitir" talebiyle Aşama 2'nin kalan işleri tamamlandı
 - Gerçek SMTP yapılandırması ve teslimat testi; işçi süreç yönetimi, özel dosya diskinin yedeklemesi ve saklama politikası
 - Akademik bölüm kataloğunun yöneticiyle tamamlanması; S3 ihtiyacı oluşursa adaptör (bu dilimde yerel kalıcı disk)
 
-## Aşama 3 — Eğitim kampı ⏳
+## Aşama 3 — Eğitim kampı ve eğitmen hakedişleri ✅ (22 Aralık 2026)
 
-Kullanıcı dashboard'unun genişletilmesi, profil, Training/TrainingInstructor/TrainingMaterial/soru-cevap/geri bildirim, AttendanceSession (QR, süre), Attendance (unique(sessionId, userId)), AttendanceHistory, InstructorRate, TrainingDurationApproval, InstructorPayment (Decimal, onay anında ücret dondurma).
+Proje sahibinin aşama listesindeki 3 (panel ve eğitim kampı) ve 4 (hakediş) birlikte tamamlandı.
 
-## Aşama 4 — Game Jam ⏳
+- **Migration `training_camp`**: `User` profil alanları (telefon, GitHub, portfolyo, tanıtım); `EventSettings.minAttendanceRate` (%70) ve `lateThresholdMinutes` (15 dk); `Training` (sürüm alanı, SCHEDULED/COMPLETED/CANCELLED), `TrainingInstructor` (eğitmen/yardımcı), `TrainingMaterial` (https bağlantı, gizlenebilir), `TrainingQuestion`/`TrainingAnswer`, `TrainingFeedback` (1–5, kişi başı tek); `AttendanceSession` (QR anahtarının yalnızca SHA-256 özeti ve son geçerlilik), `Attendance` (unique(sessionId, userId)), `AttendanceHistory`; `InstructorRate` (değişmez satırlar, eğitime özel veya genel), `TrainingDurationApproval`, `InstructorPayment` (Decimal(12,2), onay anındaki saatlik ücret ve tutar dondurulur). CHECK kısıtları eklendi.
+- **Migration `payment_corrections`**: bir süre onayına en fazla bir geçerli hakediş (iptal edilmemiş satırlar için kısmi unique index). Düzeltme: hakediş gerekçeyle iptal edilir, süre bildirimi yeniden açılır, yeniden onay yeni kayıt oluşturur; iptal edilen satır geçmişte kalır.
+- **Eğitim yönetimi** (`/admin/events/[id]/trainings`): takvim (gün gün) ve liste, oluşturma/düzenleme (eş zamanlı düzenlemede sürüm kontrolü), birden çok eğitmen/yardımcı eğitmen (yalnızca etkinlik ekibinden), etkinlik tarihleri dışında eğitim reddedilir, gerekçeli iptal. Yayındaki etkinlikte yeni eğitim, tarih/yer değişikliği ve iptal katılımcılara ve eğitmenlere kalıcı kuyrukla e-postalanır.
+- **Eğitim sayfası** (`/trainings/[id]`): bilgiler, materyaller (eğitmen ekler/gizler), soru-cevap (katılımcı sorar, eğitmen yanıtlar/gizler), katılımcı değerlendirmesi (eğitim başladıktan sonra), eğitmene isimsiz değerlendirme listesi ve ortalama, katılımcının kendi yoklaması, eğitmenin süre bildirimi. Erişim: organizatör/yönetici, etkinlik eğitmenleri ve katılımcıları; taslak etkinlikte yalnızca organizatör; diğer herkese 404.
+- **Yoklama** (`/trainings/[id]/attendance`): oturum ekleme, süreli QR (1–120 dk; yeni QR eskisini geçersiz kılar; kod yalnızca üretildiği anda gösterilir), katılımcı `/attend?t=…` bağlantısında giriş yapıp butonla onaylar. Geç kalma eşiği etkinlik ayarından. Süresi dolmuş/kapatılmış kod, katılımcı olmayan kullanıcı ve mükerrer yoklama reddedilir. Elle işaretleme; mevcut kaydın düzeltilmesi gerekçe ister. Her değişiklik `AttendanceHistory` ve denetim kaydına yazılır.
+- **Devam** (`/admin/events/[id]/attendance`): oran = (katıldı + geç) / (gerçekleşen oturum − mazeretli); kaydı olmayan gerçekleşmiş oturum devamsızlıktır. Koşulu sağlamayanlar filtresi, CSV, uyarı e-postası (kişi başı günde bir). Katılımcı kendi oranını panelde görür; altındaysa uyarı gösterilir.
+- **Hakediş** (`/admin/events/[id]/payments`, `/payments`): kişi ve eğitim bazlı ücret tarifeleri; eğitmen süreyi eğitim tamamlandıktan sonra bildirir; organizatör onaylar/reddeder; onayda geçerli tarife (eğitime özel önce, onay anından sonra eklenen tarifeler hariç) ile tutar Decimal olarak hesaplanıp dondurulur; tarife yoksa onay engellenir. Ödendi/iptal; kişi bazlı toplam süre ve hakediş, etkinlik toplam eğitim maliyeti; CSV. Eğitmen yalnızca kendi kayıtlarını görür.
+- **Panel**: rol bazlı menü (Eğitimlerim, Hakedişlerim, Profilim), dashboard'da yaklaşan eğitimler, devam durumu ve devamsızlık uyarısı. **Profil**: ad, telefon, GitHub, portfolyo, görsel adresi, tanıtım; Better Auth ile şifre değiştirme (diğer oturumlar kapatılır).
+- **Diğer**: aday sıralaması için CSV dışa aktarma (Aşama 2.6 eksiği); CSV'lerde Excel için BOM ve formül enjeksiyonu kaçışı; ana sayfa hero'suna az sayıda piksel kar tanesi ("hareketi azalt" açıkken gizli); `dev`, `build`, `typecheck` öncesi `prisma generate` (yerelde eski Prisma client'tan kaynaklanan `studentReviewNote` tip hatasını önler); seed eğitim/yoklama/hakediş örnekleri ve 5 yeni sentetik hesap ekler (tekrar çalıştırılabilir).
+- **Doğrulama**: typecheck, lint, production build başarılı. Vitest 15 dosya, 128+ test (yoklama kuralları, hakediş hesabı, CSV birim testleri; süresi dolmuş QR, mükerrer yoklama, yetki, onaydan sonra tarife değişikliği, başkasının hakedişi, eş zamanlı onay, düzeltme entegrasyon testleri). Playwright 29 test (yeni: QR yoklama uçtan uca, hakediş onayı).
+- **Kapsam dışı / sonra**: materyal için dosya yükleme (şimdilik https bağlantı; dosya depolama altyapısıyla gelecek), uygulama içi bildirim (Aşama 9), eğitmen dashboard'unda destek talepleri (Aşama 6).
+
+## Aşama 4 — Game Jam ⏳ (sıradaki)
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 

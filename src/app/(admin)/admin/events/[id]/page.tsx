@@ -52,8 +52,11 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
           </span>
         }
         actions={
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/applications`}>Başvurular ve form ayarları</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/trainings`}>Eğitim programı</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/attendance`}>Yoklama raporu</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/payments`}>Eğitmen hakedişleri</Link></Button>
           {
           admin ? (
             <Button asChild variant="outline">
@@ -122,6 +125,8 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
               designerQuota: event.settings?.designerQuota ?? 0,
               contactEmail: event.settings?.contactEmail ?? "",
               contactPhone: event.settings?.contactPhone ?? "",
+              minAttendanceRate: event.settings?.minAttendanceRate ?? 70,
+              lateThresholdMinutes: event.settings?.lateThresholdMinutes ?? 15,
             }}
           />
         </TabsContent>

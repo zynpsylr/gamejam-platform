@@ -79,6 +79,8 @@ export async function createEvent(actor: Actor, raw: unknown) {
                   designerQuota: source.settings.designerQuota,
                   contactEmail: source.settings.contactEmail,
                   contactPhone: source.settings.contactPhone,
+                  minAttendanceRate: source.settings.minAttendanceRate,
+                  lateThresholdMinutes: source.settings.lateThresholdMinutes,
                 }
               : {},
           },
