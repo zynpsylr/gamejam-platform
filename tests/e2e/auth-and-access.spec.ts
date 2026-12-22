@@ -11,7 +11,7 @@ test("hatalı şifrede genel hata mesajı gösterilir", async ({ page }) => {
   await page.getByLabel("E-posta").fill(ADMIN_EMAIL);
   await page.getByLabel("Şifre").fill("yanlis-sifre-123");
   await page.getByRole("button", { name: "Giriş yap" }).click();
-  await expect(page.getByText("E-posta veya şifre hatalı.")).toBeVisible();
+  await expect(page.getByText("E-posta veya şifre hatalı.").filter({ visible: true })).toBeVisible();
 });
 
 // Aşama 2 ana sayfası: arşivlenmiş etkinlik yalnızca "Geçmiş etkinlikler" alanında görünür (taslak kontrolü: tests/integration/home.test.ts).
@@ -31,20 +31,20 @@ test("organizatör yalnızca kendi etkinliğini görür, başka etkinliğin adre
   const otherId = await eventIdBySlug("kis-game-jam-2026");
   // Sayfa akış (streaming) ile gönderildiği için HTTP durumu 200 kalır; içerik 404 ekranıdır ve veri sızdırılmaz.
   await page.goto(`/admin/events/${otherId}`);
-  await expect(page.getByText("Aradığınız sayfa bulunamadı")).toBeVisible();
+  await expect(page.getByText("Aradığınız sayfa bulunamadı").filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Kış Game Jam 2026")).toHaveCount(0);
 });
 
 test("eğitmen yönetim paneline erişemez", async ({ page }) => {
   await login(page, "egitmen.deniz@kamp.test");
-  await expect(page.getByText("Kış Game Jam 2026")).toBeVisible();
+  await expect(page.getByText("Kış Game Jam 2026").filter({ visible: true })).toBeVisible();
   await page.goto("/admin");
-  await expect(page.getByText("Aradığınız sayfa bulunamadı")).toBeVisible();
+  await expect(page.getByText("Aradığınız sayfa bulunamadı").filter({ visible: true })).toBeVisible();
 });
 
 test("organizatör kullanıcı yönetimine erişemez", async ({ page }) => {
   await login(page, "organizator.ayse@kamp.test");
   await page.goto("/admin/users");
-  await expect(page.getByText("Aradığınız sayfa bulunamadı")).toBeVisible();
+  await expect(page.getByText("Aradığınız sayfa bulunamadı").filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Kullanıcılar" })).toHaveCount(0);
 });

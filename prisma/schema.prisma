@@ -69,6 +69,8 @@ model User {
   createdEvents     Event[]           @relation("EventCreatedBy")
   auditLogs         AuditLog[]
   reviewedApplications Application[] @relation("StudentReviewer")
+  applicationReviews   ApplicationReview[]
+  admissions           Admission[]
 
   @@index([isActive])
   @@index([createdAt])
@@ -183,6 +185,8 @@ model Event {
   applicationFields   ApplicationFormField[]
   applications        Application[]
   applicationAccesses ApplicationAccess[]
+  applicationCriteria ApplicationCriterion[]
+  admissions          Admission[]
 
   @@index([publishStatus, startsAt])
   @@index([year])
@@ -349,6 +353,13 @@ model ApplicationSettings {
   event               Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   isEnabled           Boolean  @default(false)
   allowedEmailDomains String[] @default(["baun.edu.tr"])
+  /// Öncelik kuralları: bu sınıflardaki adaylar ağırlıklı puana gradePriorityBonus ekler (0–100 ölçeğinde puan).
+  priorityGrades      Int[]    @default([2, 3])
+  gradePriorityBonus  Int      @default(0)
+  /// Önceki etkinliklerde kabul edilmemiş (ret/yedek) adaylara eklenen puan.
+  previouslyNotAcceptedBonus Int @default(0)
+  /// Kabul davetine yanıt süresi (saat). Süresi dolan davet geçersizdir.
+  invitationResponseHours Int @default(72)
   updatedAt           DateTime @updatedAt @db.Timestamptz(3)
   @@map("application_settings")
 }
@@ -416,9 +427,17 @@ model Application {
   status              ApplicationStatus         @default(SUBMITTED)
   publicResult        String?
   resultPublishedAt   DateTime?                 @db.Timestamptz(3)
+  /// Organizatörün sıralamadan bağımsız, gerekçeli manuel kararı (yayın öncesi). Boşsa sıralama önerisi uygulanır.
+  manualDecision       ApplicationStatus?
+  manualDecisionReason String?
+  /// Sonuç yayınlandığı andaki ağırlıklı puan ve kategori içi sıra (dondurulur; yedek daveti bu sırayı izler).
+  rankScore           Decimal?                  @db.Decimal(6, 2)
+  rankPosition        Int?
   version             Int                       @default(1)
   files               StoredFile[]
   answers             ApplicationAnswer[]
+  reviews             ApplicationReview[]
+  admission           Admission?
   createdAt           DateTime                  @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime                  @updatedAt @db.Timestamptz(3)
   @@unique([eventId, studentNumber])
@@ -470,4 +489,86 @@ model EmailOutbox {
   createdAt   DateTime            @default(now()) @db.Timestamptz(3)
   @@index([status, availableAt])
   @@map("email_outbox")
+}
+
+// ---------------------------------------------------------------------------
+// Aday değerlendirme ve kabul
+// ---------------------------------------------------------------------------
+
+enum AdmissionStatus {
+  INVITED
+  CONFIRMED
+  DECLINED
+  EXPIRED
+}
+
+/// Etkinliğe özel aday değerlendirme kriteri. Ağırlıklar göreli; puan, ağırlıklı ortalama ile 0–100 ölçeğine çevrilir.
+model ApplicationCriterion {
+  id          String                   @id @default(uuid()) @db.Uuid
+  eventId     String                   @db.Uuid
+  event       Event                    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  weight      Int
+  maxScore    Int                      @default(10)
+  isActive    Boolean                  @default(true)
+  sortOrder   Int                      @default(0)
+  scores      ApplicationReviewScore[]
+  createdAt   DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime                 @updatedAt @db.Timestamptz(3)
+
+  @@unique([eventId, name])
+  @@index([eventId, isActive, sortOrder])
+  @@map("application_criteria")
+}
+
+/// Bir organizatörün bir başvuruya verdiği bağımsız puanlar. Not yalnızca organizasyon ekibine görünür.
+model ApplicationReview {
+  id            String                   @id @default(uuid()) @db.Uuid
+  applicationId String                   @db.Uuid
+  application   Application              @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  reviewerId    String                   @db.Uuid
+  reviewer      User                     @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  note          String?
+  scores        ApplicationReviewScore[]
+  createdAt     DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime                 @updatedAt @db.Timestamptz(3)
+
+  @@unique([applicationId, reviewerId])
+  @@index([reviewerId])
+  @@map("application_reviews")
+}
+
+model ApplicationReviewScore {
+  id          String               @id @default(uuid()) @db.Uuid
+  reviewId    String               @db.Uuid
+  review      ApplicationReview    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  criterionId String               @db.Uuid
+  criterion   ApplicationCriterion @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+  score       Int
+
+  @@unique([reviewId, criterionId])
+  @@index([criterionId])
+  @@map("application_review_scores")
+}
+
+/// Kabul edilen başvurunun katılım daveti. Koltuk; CONFIRMED veya süresi dolmamış INVITED iken tutulur.
+model Admission {
+  id               String          @id @default(uuid()) @db.Uuid
+  applicationId    String          @unique @db.Uuid
+  application      Application     @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  eventId          String          @db.Uuid
+  event            Event           @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  status           AdmissionStatus @default(INVITED)
+  invitedAt        DateTime        @default(now()) @db.Timestamptz(3)
+  responseDeadline DateTime        @db.Timestamptz(3)
+  respondedAt      DateTime?       @db.Timestamptz(3)
+  /// Onaylayan öğrencinin hesabı (varsa yeniden kullanılır, yoksa oluşturulur).
+  userId           String?         @db.Uuid
+  user             User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, status, responseDeadline])
+  @@map("admissions")
 }

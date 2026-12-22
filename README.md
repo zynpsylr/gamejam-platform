@@ -6,7 +6,7 @@ Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam etkinliklerinin ba�
 - Mimari ve kararlar: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Aşama planı: [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
 
-**Mevcut durum:** Aşama 2.2 — temel altyapı ve etkinlik bazlı ana sayfa. Ana sayfa, özgün piksel kampüs sahnesi ve ölçülü animasyonlarla yeniden tasarlandı. Başvuru, etkinlik listesi/detay ve sonraki modüller henüz hazır değil. Ayrıntılar ve doğrulama sonuçları: `docs/DEVELOPMENT_PLAN.md`.
+**Mevcut durum:** Aşama 2 tamamlandı (onay bekliyor) — ana sayfa, etkinlik listesi/arşiv ve detay, başvuru formu ve takibi, aday değerlendirme, ağırlıklı sıralama, kabul daveti ve katılım onayı. Eğitim kampı (Aşama 3) ve sonraki modüller henüz yok. Ayrıntılar ve doğrulama sonuçları: `docs/DEVELOPMENT_PLAN.md`.
 
 ## Teknolojiler
 
@@ -115,6 +115,8 @@ docs/                gereksinim, mimari, plan
 Başvuru: `/events/[slug]/apply`. Formu etkinlik yönetimindeki **Başvurular ve form ayarları** ekranından açın; yayın durumu, APPLICATION aşaması ve başvuru tarihleri ayrıca kontrol edilir. Öğrencilik transkript üzerinden manuel incelenir; OBS bağlantısı yoktur.
 
 Mevcut geliştirme verisini değiştirmeden başlangıç akademik listesini ve eksik form ayarlarını eklemek için `npm run db:catalog`. Yeni başlangıç ayarlarında yayındaki APPLICATION etkinliklerini açmak için `npm run db:catalog -- --enable-open-events`; bu açık bayrak mevcut kapalı başvuru ayarını da açar, diğer ayarlar korunur. Tam demo seed yalnızca sentetik ortamlar içindir.
+
+Aday değerlendirme: etkinliğin **Başvurular → Değerlendirme ve sıralama** ekranında kriterler, öncelik kuralları ve davet süresi ayarlanır; organizatörler başvuru detayında puan verir, sonuçlar sıralamaya göre toplu yayınlanır. `npm run mail:worker` süresi dolan katılım davetlerini de kapatır; üretimde sürekli çalışmalıdır.
 
 Özel dosyalar için `STORAGE_DIR` kalıcı ve public dışında bir dizin olmalı; uygulama kullanıcısına yazma yetkisi verin. Testte ayrı `storage/test` kullanın. DB ile birlikte yedekleyin.
 

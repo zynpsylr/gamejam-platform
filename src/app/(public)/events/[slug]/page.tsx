@@ -1,0 +1,59 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { connection } from "next/server";
+import { ArrowLeft, Mail, Phone } from "lucide-react";
+import { Container } from "@/components/layout/container";
+import { SectionHeader } from "@/components/shared/section-header";
+import { LoadingState } from "@/components/shared/states";
+import { EventThemeScope } from "@/components/event/event-theme-scope";
+import { EventOverview } from "@/components/event/event-overview";
+import { HomeMotion } from "@/components/home/home-motion";
+import { FaqList } from "@/components/home/faq-list";
+import { Mascot } from "@/components/brand/mascot";
+import { getPublicEvent } from "@/modules/events/queries";
+import { or404 } from "@/lib/route";
+
+export const metadata = { title: "Etkinlik" };
+
+export default function EventDetailPage({ params }: PageProps<"/events/[slug]">) {
+  return (
+    <Suspense fallback={<LoadingState label="Etkinlik yükleniyor…" />}>
+      <EventDetail params={params} />
+    </Suspense>
+  );
+}
+
+async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params">) {
+  await connection();
+  const { slug } = await params;
+  const event = await or404(getPublicEvent(slug));
+  const archived = event.publishStatus === "ARCHIVED";
+  const contact = event.settings?.contactEmail || event.settings?.contactPhone ? event.settings : null;
+  return (
+    <HomeMotion>
+      <Container className="py-4">
+        <Link href="/events" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-link"><ArrowLeft size={16} />Tüm etkinlikler</Link>
+        {archived ? <p className="mt-2 text-sm text-muted-foreground">Bu etkinlik tamamlandı ve arşivlendi. Bilgiler etkinlik dönemindeki haliyle korunur.</p> : null}
+      </Container>
+      <EventOverview event={event} now={new Date()} />
+      {event.faqs.length > 0 || contact ? (
+        <EventThemeScope theme={event.theme} as="section" aria-labelledby="sss" className="camp-faq-section">
+          <Container className="camp-faq-layout">
+            <div data-reveal>
+              <span className="camp-section-index">Merak ettiklerin</span>
+              <SectionHeader pixel id="sss" title={event.faqs.length ? "Sıkça sorulan sorular" : "İletişim"} />
+              {contact ? (
+                <ul className="mt-4 grid gap-2 text-sm">
+                  {contact.contactEmail ? <li className="flex items-center gap-2"><Mail size={16} aria-hidden className="text-link" /><a className="underline" href={"mailto:" + contact.contactEmail}>{contact.contactEmail}</a></li> : null}
+                  {contact.contactPhone ? <li className="flex items-center gap-2"><Phone size={16} aria-hidden className="text-link" />{contact.contactPhone}</li> : null}
+                </ul>
+              ) : null}
+              <Mascot scale={6} className="camp-faq-mascot mascot-on-page" />
+            </div>
+            {event.faqs.length ? <div data-reveal><FaqList faqs={event.faqs} showMascot={false} /></div> : null}
+          </Container>
+        </EventThemeScope>
+      ) : null}
+    </HomeMotion>
+  );
+}

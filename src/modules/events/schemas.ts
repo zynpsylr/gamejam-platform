@@ -130,3 +130,12 @@ export const eventListFilterSchema = z.object({
 export type EventListFilter = z.infer<typeof eventListFilterSchema>;
 
 export const memberVisibilitySchema = z.object({ isPublic: z.boolean() });
+
+/** Herkese açık etkinlik listesi filtresi (URL'den gelir; geçersiz değerler yok sayılır). */
+export const publicEventFilterSchema = z.object({
+  q: z.string().trim().max(100).optional().catch(undefined),
+  year: z.coerce.number().int().min(2000).max(2100).optional().catch(undefined),
+  when: z.enum(["current", "past"]).optional().catch(undefined),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+export type PublicEventFilter = z.infer<typeof publicEventFilterSchema>;

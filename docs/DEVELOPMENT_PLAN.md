@@ -26,7 +26,7 @@ Faz 1 notları:
 - Yetkisiz kayıt adresinde 404 ekranı gösterilir; sayfalar akış (streaming) ile gönderildiği için HTTP durum kodu 200 kalabilir (veri sızmaz, E2E ile doğrulandı).
 - CSP şimdilik `'unsafe-inline'` içeriyor; nonce tabanlı CSP Aşama 7'de.
 
-## Aşama 2 — Genel web sitesi ve başvurular ⏳
+## Aşama 2 — Genel web sitesi ve başvurular ✅ (onay bekliyor)
 
 Hazırlık: ✅ `docs/DESIGN_SYSTEM.md` (Retro Pixel Art + Modern Gaming UI, 2026 paleti, maskot kuralları, etkinlik teması genişleme planı).
 
@@ -97,13 +97,29 @@ Proje sahibi bu aşamayı açıkça başlattı. Başvuru altyapısının aşağ�
 
 Bu kayıt, üstteki 2.2 tarihçesinde yer alan “başvuru kapalı / form yok” durumunu günceller.
 
+### Aşama 2.4 — Etkinlik listesi/detay, aday değerlendirme ve kabul (15 Aralık 2026)
+
+Proje sahibinin "projeyi bitir" talebiyle Aşama 2'nin kalan işleri tamamlandı. Sonraki aşamalara (3–7) proje sahibinin onayıyla geçilecek.
+
+- **Etkinlikler ve arşiv** (`/events`): yayındaki ve arşivlenmiş etkinlik kartları; arama (ad, özet, konum), yıl ve aktif/geçmiş filtresi sunucuda; sayfalama. Taslaklar listelenmez. Menü ve footer'daki "Etkinlikler" bağlantısı açıldı, etkinlik kartları detaya bağlanır.
+- **Etkinlik detay** (`/events/[slug]`): ana sayfanın tanıtım bölümleri ortak `EventOverview` bileşenine taşındı; detay sayfası etkinliğin kendi temasıyla hero, geri sayım, hakkında, aşama haritası, izinli ekip, SSS ve iletişim bilgisini gösterir. Arşivlenmiş etkinlik notu; taslak/olmayan etkinlikte 404.
+- **Migration `admissions`**: `ApplicationCriterion` (ağırlık 1–100, en yüksek puan), `ApplicationReview` (unique(applicationId, reviewerId), özel not), `ApplicationReviewScore`, `Admission` (INVITED / CONFIRMED / DECLINED / EXPIRED, yanıt son tarihi). `ApplicationSettings`: öncelikli sınıflar, sınıf ve "önceki etkinlikte kabul edilmedi" öncelik puanları, davet yanıt süresi. `Application`: gerekçeli manuel karar, dondurulmuş sıra ve puan. CHECK kısıtları eklendi; mevcut veriler korunur.
+- **Aday değerlendirme** (`/admin/events/[id]/applications/ranking` ve başvuru detayı): kriter yönetimi, her organizatörün bağımsız puanı ve özel notu, GitHub herkese açık profil özeti (API erişilemezse bilgi notu; değerlendirme etkilenmez), gerekçeli manuel karar (denetim kaydıyla).
+- **Ağırlıklı sıralama** (`modules/admissions/ranking.ts`, birim testli): kriter ortalamaları ağırlıklarla 0–100'e çevrilir, öncelik puanları eklenir; eşitlikte GNO, sonra başvuru zamanı. Manuel kabul önce koltuk alır; kalan kontenjan sıraya göre asil, sonrası yedek; öğrenciliği doğrulanamayan ret.
+- **Toplu sonuç yayını**: etkinlik satırı kilitli tek transaction; öğrencilik kontrolü bekleyen veya değerlendirilmemiş başvuru varken yayınlanmaz. Asillere süreli katılım daveti, herkese kalıcı kuyrukla bildirim. Yayından sonra puan ve kriterler kilitlenir.
+- **Katılım onayı**: aday doğrulanmış başvuru oturumuyla onaylar/reddeder. Onayda hesabı varsa yeniden kullanılır, yoksa oluşturulur, `PARTICIPANT` olarak eklenir ve 72 saatlik tek kullanımlık aktivasyon bağlantısı kuyruğa alınır. Süresi dolan davet geçersizdir; `mail:worker` dakikada bir süresi dolan davetleri kapatır ve bildirir (sayfa ziyaretine bağlı değil).
+- **Yedekten davet**: boş koltuk (kontenjan − onaylı/süresi dolmamış davet) varsa dondurulmuş sıradaki yedek davet edilir; eşzamanlı davetler kontenjanı aşamaz.
+- **Aşama kuralı**: sonucu açıklanmamış başvuru varken katılım onayı aşamasına geçilemez.
+- Tekil sonuç yayını korunur; kabulde artık davet oluşturur ve kontenjanı tutulan koltuklara göre kontrol eder.
+- **Hata düzeltmeleri**: akışla (streaming) gönderilen sayfalarda React yer değiştirmeden önce kısa süre iki kopya bulunduğu için ara sıra düşen E2E testleri (hero ve başvuru) görünür öğeye göre sağlamlaştırıldı.
+- Doğrulama: typecheck, lint, production build başarılı. Vitest: 12 dosya, 111 test (22 yeni). Playwright: 27 test arka arkaya üç kez başarılı (yeni: etkinlik listesi/detay, uçtan uca puanlama → yayın → aday onayı → katılımcı hesabı).
+- Kapsam dışı (sonraki işler): `EventSection`, logo/kapak/maskot dosya yükleme ve S3 adaptörü, gerçek SMTP teslimat testi, katılımcı profil sayfası (Aşama 3).
+
 ### Sonraki
 
-- Etkinlik listesi/arşiv ve etkinlik detay sayfası (menüdeki "Etkinlikler" o zaman açılır)
 - `EventSection` (bölüm görünürlüğü/sırası), logo/kapak/maskot yükleme → **dosya depolama altyapısı** (local + S3 adaptörü, `StoredFile` tablosu)
 - Gerçek SMTP yapılandırması ve teslimat testi; işçi süreç yönetimi, özel dosya diskinin yedeklemesi ve saklama politikası
 - Akademik bölüm kataloğunun yöneticiyle tamamlanması; S3 ihtiyacı oluşursa adaptör (bu dilimde yerel kalıcı disk)
-- ApplicationCriterion, ApplicationReview, Admission; ağırlıklı sıralama, öncelik kuralları, asil/yedek, kontenjan kontrolü (transaction + satır kilidi), katılım daveti son tarihi
 
 ## Aşama 3 — Eğitim kampı ⏳
 

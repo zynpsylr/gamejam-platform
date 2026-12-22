@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { EventThemeScope } from "@/components/event/event-theme-scope";
 import { PixelSprite } from "@/components/pixel/pixel-sprite";
 import { DINO_IDLE } from "@/components/pixel/sprites";
@@ -8,11 +9,11 @@ import { formatDate } from "@/utils/format";
 /**
  * Etkinlik kartı (oyun vitrini kartı tarzında). Her kart kendi etkinlik temasıyla çizilir; kapak görseli yoksa
  * etkinliğin renkleriyle piksel bir sahne üretilir. Üzerine gelince kart yükselir, kapak piksel adımlarla yakınlaşır.
- * Etkinlik detay sayfası henüz olmadığı için kart bir bağlantı değildir.
+ * Başlık etkinlik detay sayfasına bağlanır; bağlantı tüm kartı kaplar (klavyede tek odak noktası).
  */
-export function EventCard({ event, status }: { event: PublicEventCard; status: "current" | "past" }) {
+export function EventCard({ event, status }: { event: Pick<PublicEventCard, "slug" | "name" | "year" | "summary" | "phase" | "startsAt" | "endsAt" | "theme">; status: "current" | "past" }) {
   return (
-    <EventThemeScope theme={event.theme} as="article" className="camp-event-card group flex h-full flex-col border-2 border-secondary bg-surface shadow-pixel transition-transform duration-200 hover:-translate-y-1.5">
+    <EventThemeScope theme={event.theme} as="article" className="camp-event-card group relative flex h-full flex-col border-2 border-secondary bg-surface shadow-pixel transition-transform duration-200 hover:-translate-y-1.5">
       <div className="relative aspect-[16/10] overflow-hidden border-b-2 border-secondary bg-stage">
         <div className="cover-zoom size-full">
           {event.theme?.coverImageUrl ? (
@@ -28,7 +29,7 @@ export function EventCard({ event, status }: { event: PublicEventCard; status: "
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <h3 className="font-display text-2xl font-semibold leading-tight">{event.name}</h3>
+        <h3 className="font-display text-2xl font-semibold leading-tight"><Link href={`/events/${event.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring">{event.name}</Link></h3>
         {event.summary ? <p className="line-clamp-2 text-sm text-muted-foreground">{event.summary}</p> : null}
         <p className="mt-auto pt-2 text-sm font-medium">
           <span className="sr-only">Tarih: </span>
