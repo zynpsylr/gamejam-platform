@@ -35,7 +35,7 @@ export default async function TeamWorkspacePage({ params }: PageProps<"/team/[id
       <PageHeader
         title={team.name}
         description={team.event.name + (team.bio ? " · " + team.bio : "")}
-        actions={<>{team.githubUrl ? <a href={team.githubUrl} target="_blank" rel="noopener noreferrer" className="text-sm underline">GitHub deposu</a> : null}{access.isOrganizer ? <Link href={"/admin/events/" + team.eventId + "/teams"} className="text-sm underline">Takım yönetimi</Link> : null}</>}
+        actions={<><Link href={"/team/" + team.id + "/game"} className="text-sm font-semibold underline">Oyun teslimi</Link>{team.githubUrl ? <a href={team.githubUrl} target="_blank" rel="noopener noreferrer" className="text-sm underline">GitHub deposu</a> : null}{access.isOrganizer ? <Link href={"/admin/events/" + team.eventId + "/teams"} className="text-sm underline">Takım yönetimi</Link> : null}</>}
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- kullanıcının girdiği harici https adresi */}
       {team.logoUrl ? <img src={team.logoUrl} alt={team.name + " logosu"} className="mb-6 size-24 border object-cover" /> : null}

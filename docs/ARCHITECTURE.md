@@ -252,3 +252,19 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 | Devlog gizleme | ✓ | — | — |
 | Destek talebi açma / kapatma | kapatma | — | ✓ |
 | Destek yanıtlama | ✓ | atanmış veya atanmamış talepler | ✓ |
+
+## Oyun teslimi ve izole HTML5 oynatma — 22 Aralık 2026
+
+- `modules/games`: `build.ts` (saf ZIP doğrulama, testli), `rules.ts` (teslim penceresi, yayın geçişleri), `play-token.ts` (HMAC imzalı süreli oynatma yolu), `access.ts`, `service.ts`, `queries.ts`, `actions.ts`.
+- **Yükleme rotası**: `POST /api/teams/[id]/game/versions` (server action gövde sınırı 11 MB'ta kalır). Origin başlığı APP_URL olmalı, oturum çerezi SameSite=Lax; `Content-Length` gövde okunmadan önce denetlenir. Dosyalar önce diske yazılır, kayıt transaction'ı başarısız olursa klasör silinir.
+- **Depolama**: `STORAGE_DIR/games/<sürüm>/` (0700/0600), `STORAGE_DIR/images/<uuid>.webp`. Sürümler değişmez, silinmez.
+- **Oyun origin'i**: `GAMES_ORIGIN` (üretimde zorunlu, APP_URL'den farklı host, https). Aynı Next.js uygulaması `/play/*` isteklerini yalnızca bu host'tan kabul eder. Ters vekilde oyun alan adına yalnızca `/play/` yolunu yönlendirin, diğer yolları 404 yapın; ana alan adındaki çerezler host'a özeldir (Domain belirtilmez), oyun alan adına gitmez. Ana CSP `frame-src 'self' https:` ile oyun çerçevesine ve YouTube/Vimeo gömmelerine izin verir.
+- **Savunma katmanları**: (1) ayrı origin, (2) iframe `sandbox`, (3) yanıt CSP `sandbox` (doğrudan açılışta da), (4) `frame-ancestors` yalnızca APP_URL, (5) `nosniff` ve izinli içerik türleri, (6) imzalı süreli yol; uygulama sunucusunda yüklenen hiçbir dosya çalıştırılmaz.
+
+| İşlem | Organizatör | Eğitmen | Takım üyesi | Ziyaretçi |
+| --- | --- | --- | --- | --- |
+| Oyun bilgisi, sürüm, görsel, nihai teslim | — | — | ✓ (pencere açıkken) | — |
+| Teslimi ve önizlemeyi görme | ✓ | ✓ (kendi etkinliği) | ✓ | — |
+| Nihai sürümü gerekçeyle değiştirme | ✓ (jüri başlamadan) | — | — | — |
+| Yayın onayı / gizleme | ✓ | — | — | — |
+| Yayınlanmış oyunu oynama | ✓ | ✓ | ✓ | ✓ |

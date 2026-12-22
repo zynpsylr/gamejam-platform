@@ -12,6 +12,8 @@ import { FaqList } from "@/components/home/faq-list";
 import { Mascot } from "@/components/brand/mascot";
 import { getPublicEvent, getPublicEventProgram } from "@/modules/events/queries";
 import { getPublicCompetition } from "@/modules/competition/queries";
+import { getPublicEventGames } from "@/modules/games/queries";
+import { GameCard } from "@/components/game/game-card";
 import { EventProgram } from "@/components/event/event-program";
 import { or404 } from "@/lib/route";
 
@@ -30,7 +32,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
   const { slug } = await params;
   const event = await or404(getPublicEvent(slug));
   const archived = event.publishStatus === "ARCHIVED";
-  const [program, competition] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id)]);
+  const [program, competition, games] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id), getPublicEventGames(event.id)]);
   const contact = event.settings?.contactEmail || event.settings?.contactPhone ? event.settings : null;
   return (
     <HomeMotion>
@@ -41,6 +43,14 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
       <EventOverview event={event} now={new Date()} />
       <EventThemeScope theme={event.theme} as="div">
         <EventProgram program={program} competition={competition} />
+        {games.length ? (
+          <section aria-labelledby="etkinlik-oyunlari" className="py-12">
+            <Container>
+              <h2 id="etkinlik-oyunlari" className="mb-6 font-display text-3xl font-semibold">Oyunlar</h2>
+              <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
+            </Container>
+          </section>
+        ) : null}
       </EventThemeScope>
       {event.faqs.length > 0 || contact ? (
         <EventThemeScope theme={event.theme} as="section" aria-labelledby="sss" className="camp-faq-section">

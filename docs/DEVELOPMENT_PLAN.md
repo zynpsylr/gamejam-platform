@@ -15,7 +15,7 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 | 4 Eğitmen hakedişleri | Tamamlandı ve doğrulandı | `modules/payments`, `/payments`, `/admin/events/[id]/payments` |
 | 5 Yaratıcı girdiler ve takım oluşturma | Tamamlandı ve doğrulandı | `modules/creative`, `modules/teams`, `/team`, `/admin/events/[id]/teams` |
 | 6 Yarışma, görev, Devlog, destek | Tamamlandı ve doğrulandı | `modules/competition`, `modules/workspace`, `/team/[id]`, `/support`, `/admin/events/[id]/competition` |
-| 7 Oyun teslimi, galeri, HTML5 oynatma | Henüz geliştirilmedi (HTML5 için ayrı origin harici yapılandırma ister) | — |
+| 7 Oyun teslimi, galeri, HTML5 oynatma | Tamamlandı ve doğrulandı. Üretimde ayrı oyun alan adı (`GAMES_ORIGIN`) ve ters vekil yapılandırması gerekir (ARCHITECTURE.md) | `modules/games`, `/team/[id]/game`, `/admin/events/[id]/games`, `/games`, `/play/...` |
 | 8 Jüri ve sonuçlar, halkın favorisi | Henüz geliştirilmedi | — |
 | 9 Duyuru ve bildirim | Kısmen: kalıcı e-posta kuyruğu ve otomatik e-postalar var; uygulama içi bildirim ve duyuru yönetimi yok | `modules/notifications`, `jobs/email-worker.ts` |
 | 10 Medya | Henüz geliştirilmedi | — |
@@ -185,7 +185,22 @@ Gereksinim listesindeki Aşama 6.
 - **Etkinlik detayı**: "Program" bölümü (eğitimler, Game Jam tarihleri, açıklandıysa tema, kurallar, yayınlanmış takımlar). Veri yoksa bölüm çizilmez.
 - **Doğrulama**: Vitest 19 dosya, 144 test; Playwright 32 test (yeni: tema gizliliği + görev/Devlog/destek + eğitmen yanıtı; süre uzatma geçmişi).
 
-## Aşama 4 — Game Jam ⏳ (sıradaki: oyun teslimi)
+## Aşama 4c — Oyun teslimi ve oyun galerisi ✅ (22 Aralık 2026)
+
+Gereksinim listesindeki Aşama 7.
+
+- **Migration `game_submissions`**: `Game` (takım başına tek; bilgiler, kapak, nihai sürüm, teslim, yayın durumu PENDING/APPROVED/REJECTED/HIDDEN, sürüm), `GameVersion` (değişmez; giriş dosyası, dosya sayısı, boyut, SHA-256), `GameScreenshot` (kaldırma = `removedAt`). https bağlantı ve "teslim edilmiş oyunun nihai sürümü vardır" CHECK kısıtları.
+- **Teslim penceresi**: yarışma başlangıcı → teslim son tarihi (yoksa yarışma bitişi). Takım yazma işlemleri etkinlik satırı kilitliyken denetlenir; süre dolunca bilgi, görsel, sürüm ve nihai seçim kapanır. Organizatör jüri başlayana kadar gerekçeyle nihai sürümü değiştirebilir (denetim kaydı from/to); jüri başladıktan sonra kimse değiştiremez.
+- **Derleme doğrulama** (`modules/games/build.ts`): yalnızca ZIP; 80 MB arşiv, 250 MB açılmış, 3000 dosya, tek dosya 120 MB (zip bombası için bildirilen ve gerçek boyut). Yol aşımı, mutlak yol, gizli dosya, ters bölü, büyük/küçük harf çakışması reddedilir. Uzantı izin listesi (web dosyaları); PE/ELF/Mach-O imzalı içerik uzantıdan bağımsız reddedilir. Giriş: kökte veya tek klasörde `index.html`. Masaüstü sürümler yalnızca harici indirme bağlantısıdır.
+- **İzole oynatma**: dosyalar `/play/<sürüm>/<imza>/<yol>` rotasından sunulur; imza HMAC ve süreli (önizleme 2 saat, genel 6 saat), yetki kontrolü imzayı üreten sayfada yapılır, oyun origin'i çerez okumaz. Yanıt CSP'si `sandbox` + `frame-ancestors APP_URL` içerir (dosya doğrudan açılsa da opak origin). Çerçeve: `allow-scripts allow-pointer-lock` (ayrı origin varsa `allow-same-origin` eklenir); top-navigation/popup/form/modal izni yok. Global güvenlik başlıkları `/play` hariç uygulanır.
+- **Görseller**: kapak + en fazla 6 ekran görüntüsü; sharp ile WebP'ye yeniden kodlanır (meta veri atılır, 40 MP sınırı). `/media/games/...` rotası yayınlanmamış oyun görsellerini yalnızca takım erişimi olanlara verir.
+- **Yayın onayı** (`/admin/events/[id]/games`): teslim özeti, sürümleri deneme, yayınla/reddet (gerekçe zorunlu)/gizle/yeniden yayınla; karar takıma e-postayla bildirilir. Nihai sürüm değişirse yayın onayı sıfırlanır.
+- **Genel site**: `/games` (arama, etkinlik ve motor filtresi), `/games/[id]` (oynatma, ekran görüntüleri, çerezsiz YouTube/Vimeo, ekip, GitHub, harici indirme), ana sayfa vitrini ve etkinlik detayında "Oyunlar". Menüde "Oyunlar" etkin.
+- **Seed**: arşivlenmiş 2025 kampına "Kum Saati" takımı ve yayınlanmış, oynanabilir sentetik demo oyunu (`prisma/demo-game`).
+- **Doğrulama**: Vitest 21 dosya, 155 test (yeni: derleme doğrulama, pencere/yayın kuralları, teslim servisi ve görsel erişimi); Playwright 34 test (yeni: yalıtılmış çerçeve + başlıklar + imza kurcalama; yükleme → nihai teslim → süre kilidi → yayın).
+- **Bilinen sınır**: imzalı oynatma adresi süresi dolana kadar (en çok 6 saat) gizlenen oyun için de çalışır. Oyun dosyaları uygulama sunucusunun diskinde tutulur; çok sunuculu kurulumda ortak disk gerekir.
+
+## Aşama 4 — Game Jam ⏳ (sıradaki: jüri ve sonuçlar)
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 

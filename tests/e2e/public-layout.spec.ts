@@ -9,7 +9,10 @@ test.describe("public layout", () => {
     await nav.getByRole("link", { name: "Etkinlikler" }).click();
     await expect(page).toHaveURL(/\/events$/);
     await expect(nav.getByRole("link", { name: "Etkinlikler" })).toHaveAttribute("aria-current", "page");
-    for (const label of ["Oyunlar", "Galeri"]) {
+    await nav.getByRole("link", { name: "Oyunlar" }).click();
+    await expect(page).toHaveURL(/\/games$/);
+    await expect(nav.getByRole("link", { name: "Oyunlar" })).toHaveAttribute("aria-current", "page");
+    for (const label of ["Galeri"]) {
       await expect(nav.getByRole("link", { name: label })).toHaveCount(0);
       await expect(nav.getByText(label)).toHaveAttribute("aria-disabled", "true");
     }

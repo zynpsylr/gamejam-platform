@@ -96,6 +96,9 @@ model User {
   supportAssigned      SupportRequest[]           @relation("SupportInstructor")
   supportCreated       SupportRequest[]           @relation("SupportCreatedBy")
   supportReplies       SupportReply[]             @relation("SupportReplyAuthor")
+  gameVersions         GameVersion[]              @relation("GameVersionAuthor")
+  submittedGames       Game[]                     @relation("GameSubmitter")
+  reviewedGames        Game[]                     @relation("GameReviewer")
 
   @@index([isActive])
   @@index([createdAt])
@@ -231,6 +234,7 @@ model Event {
   teams               Team[]
   teamMembers         TeamMember[]
   teamGenerations     TeamGeneration[]
+  games               Game[]
   competition         Competition?
 
   @@index([publishStatus, startsAt])
@@ -979,6 +983,7 @@ model Team {
   tasks           TeamTask[]
   devlogs         Devlog[]
   supportRequests SupportRequest[]
+  game            Game?
   createdAt       DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
 
@@ -1105,4 +1110,86 @@ model SupportReply {
 
   @@index([requestId, createdAt])
   @@map("support_replies")
+}
+
+enum GamePublishStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+}
+
+/// Takım başına tek oyun kaydı. Teslim: nihai sürüm seçilip `submittedAt` dolduğunda.
+/// Teslim son tarihinden sonra takım hiçbir şeyi değiştiremez; jüri başladıktan sonra nihai sürüm kimse tarafından değiştirilemez.
+/// Genel galeride yalnızca organizatörün yayın onayı verdiği (APPROVED) ve nihai sürümü olan oyunlar görünür.
+model Game {
+  id             String            @id @default(uuid()) @db.Uuid
+  eventId        String            @db.Uuid
+  event          Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  teamId         String            @unique @db.Uuid
+  team           Team              @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  title          String
+  summary        String?
+  description    String?
+  engine         String?
+  technologies   String[]          @default([])
+  controls       String?
+  githubUrl      String?
+  videoUrl       String?
+  downloadUrl    String?
+  coverKey       String?
+  finalVersionId String?           @unique @db.Uuid
+  finalVersion   GameVersion?      @relation("GameFinalVersion", fields: [finalVersionId], references: [id], onDelete: Restrict)
+  submittedAt    DateTime?         @db.Timestamptz(3)
+  submittedById  String?           @db.Uuid
+  submittedBy    User?             @relation("GameSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  publishStatus  GamePublishStatus @default(PENDING)
+  publishNote    String?
+  publishedAt    DateTime?         @db.Timestamptz(3)
+  reviewedById   String?           @db.Uuid
+  reviewedBy     User?             @relation("GameReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  version        Int               @default(1)
+  versions       GameVersion[]     @relation("GameVersions")
+  screenshots    GameScreenshot[]
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, publishStatus])
+  @@map("games")
+}
+
+/// Yüklenen HTML5 derlemesi. Sürümler silinmez ve değiştirilmez; dosyalar STORAGE_DIR/games/<id>/ altında, yalnızca oyun origin'inden sunulur.
+model GameVersion {
+  id           String   @id @default(uuid()) @db.Uuid
+  gameId       String   @db.Uuid
+  game         Game     @relation("GameVersions", fields: [gameId], references: [id], onDelete: Restrict)
+  number       Int
+  notes        String?
+  entryPath    String
+  fileCount    Int
+  totalBytes   Int
+  archiveBytes Int
+  checksum     String
+  createdById  String?  @db.Uuid
+  createdBy    User?    @relation("GameVersionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  finalFor     Game?    @relation("GameFinalVersion")
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([gameId, number])
+  @@map("game_versions")
+}
+
+/// Ekran görüntüleri sunucuda yeniden kodlanır (WebP, meta veri temizlenir). Kaldırılan görsel `removedAt` ile gizlenir.
+model GameScreenshot {
+  id         String    @id @default(uuid()) @db.Uuid
+  gameId     String    @db.Uuid
+  game       Game      @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  storageKey String    @unique
+  caption    String?
+  position   Int
+  removedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([gameId, position])
+  @@map("game_screenshots")
 }

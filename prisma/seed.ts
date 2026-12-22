@@ -5,6 +5,9 @@
  *   npm run db:seed
  */
 import "dotenv/config";
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
+import path from "node:path";
 import { seedAcademicCatalog, seedApplicationForm } from "./application-defaults";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
@@ -186,6 +189,35 @@ async function seedCompetition(eventId: string, participantIds: string[], instru
   await db.supportRequest.create({ data: { teamId: team.id, title: "Işık efekti", description: "Godot'ta 2D ışık maskesini nasıl kullanırız?", instructorId, createdById: participantIds[0] } });
 }
 
+/**
+ * Arşivlenmiş 2025 kampı: yayınlanmış takım ve galeride görünen, oynanabilir sentetik demo oyunu (prisma/demo-game).
+ * Dosyalar STORAGE_DIR/games/<sürüm>/ altına yazılır. Tekrar çalıştırılabilir.
+ */
+async function seedArchivedGame(eventId: string, organizerId: string, participantIds: string[]) {
+  await db.event.update({ where: { id: eventId }, data: { competitionStartsAt: at(-345), competitionEndsAt: at(-343), submissionDeadline: at(-343), juryStartsAt: at(-342), juryEndsAt: at(-341), resultsAt: at(-340), teamsPublishedAt: at(-346) } });
+  let team = await db.team.findFirst({ where: { eventId, number: 1 } });
+  if (!team) {
+    team = await db.team.create({ data: { eventId, number: 1, name: "Kum Saati", bio: "2025 kampının fener sevdalısı takımı.", members: { create: participantIds.map((userId, k) => ({ eventId, userId, category: k === 0 ? "PROGRAMMER" as const : "DESIGNER" as const, changedById: organizerId, joinedAt: at(-346) })) } } });
+  }
+  if (await db.game.findUnique({ where: { teamId: team.id } })) return;
+  const dir = path.join(import.meta.dirname, "demo-game");
+  const names = await readdir(dir);
+  const files = await Promise.all(names.map(async (name) => ({ name, data: await readFile(path.join(dir, name)) })));
+  const game = await db.game.create({ data: {
+    eventId, teamId: team.id, title: "Kum Saati Feneri", summary: "Düşen kıvılcımları toplayıp feneri yanık tut.", engine: "HTML5 Canvas", technologies: ["JavaScript", "Canvas 2D"],
+    description: "Kum saati ters döndüğünde kasabanın tek ışığı fenerdir. Gökten düşen kıvılcımları yakalayarak feneri yanık tut; beş kıvılcım kaçırırsan fener söner.\n\nBu oyun demo verisidir.",
+    controls: "Ok tuşları veya A/D: hareket · Fare/dokunma: feneri sürükle · Boşluk: yeniden başla",
+  } });
+  const version = await db.gameVersion.create({ data: {
+    gameId: game.id, number: 1, notes: "Game Jam teslimi", entryPath: "index.html", fileCount: files.length, totalBytes: files.reduce((n, f) => n + f.data.length, 0),
+    archiveBytes: files.reduce((n, f) => n + f.data.length, 0), checksum: createHash("sha256").update(Buffer.concat(files.map((f) => f.data))).digest("hex"), createdById: participantIds[0], createdAt: at(-344),
+  } });
+  const target = path.join(path.resolve(process.env.STORAGE_DIR ?? "storage"), "games", version.id);
+  await mkdir(target, { recursive: true });
+  for (const f of files) await writeFile(path.join(target, f.name), f.data);
+  await db.game.update({ where: { id: game.id }, data: { finalVersionId: version.id, submittedAt: at(-343), submittedById: participantIds[0], publishStatus: "APPROVED", publishedAt: at(-341), reviewedById: organizerId } });
+}
+
 async function main() {
   const password = SEED_ADMIN_PASSWORD!;
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
@@ -266,8 +298,10 @@ async function main() {
   await seedTrainingCamp(running.id, organizerA.id, instructor.id, assistant.id, participants.map((p) => p.id));
   await seedTeams(running.id, organizerA.id, participants.map((p) => p.id));
   await seedCompetition(running.id, participants.map((p) => p.id), instructor.id);
+  for (const p of participants.slice(2)) await member(archived.id, p.id, "PARTICIPANT");
+  await seedArchivedGame(archived.id, organizerB.id, participants.slice(2).map((p) => p.id));
 
-  console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı ve yoklama örnekleri.");
+  console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar ve yayınlanmış demo oyunu.");
 }
 
 main()

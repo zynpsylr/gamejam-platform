@@ -12,6 +12,8 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
+  // Oyun çerçevesi (ayrı oyun origin'i, https) ve YouTube/Vimeo tanıtım videoları.
+  "frame-src 'self' https:",
   `connect-src 'self'${isDev ? " ws:" : ""}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -42,7 +44,8 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // /play altındaki HTML5 oyun dosyaları kendi (çerçevelenebilir, sandbox'lı) güvenlik başlıklarını rota içinde belirler.
+    return [{ source: "/((?!play/).*)", headers: securityHeaders }];
   },
 };
 
