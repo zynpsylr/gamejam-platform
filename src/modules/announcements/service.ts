@@ -150,3 +150,14 @@ export async function resetEmailTemplate(actor: Actor, key: string) {
     await writeAudit(tx, { actorId: actor.id, action: "email_template.reset", entityType: "EmailTemplate", entityId: null, metadata: { key: valid } });
   });
 }
+
+// ── E-posta kuyruğu (sistem yöneticisi) ────────────────────────────────────
+/** Kalıcı olarak başarısız olan e-postaları yeniden kuyruğa alır; worker bir sonraki turda tekrar dener. */
+export async function retryFailedEmails(actor: Actor) {
+  requireSystemAdmin(actor);
+  return db.$transaction(async (tx) => {
+    const r = await tx.emailOutbox.updateMany({ where: { status: "FAILED" }, data: { status: "PENDING", attempts: 0, availableAt: new Date(), lastError: null } });
+    await writeAudit(tx, { actorId: actor.id, action: "email.retry_failed", entityType: "EmailOutbox", entityId: null, metadata: { count: r.count } });
+    return { count: r.count };
+  });
+}

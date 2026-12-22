@@ -282,7 +282,13 @@ Gereksinim listesindeki Aşama 14.
 - **Genel bakış**: yayındaki ilk üç etkinlik için süreç özeti kartı.
 - **Doğrulama**: Vitest 33 dosya, 184 test; Playwright 48 test geçti.
 
-## Aşama 7 — Kontrol, güvenlik, kabul testleri ve belgeler ⏳ (sıradaki: gereksinim listesindeki 15–19)
+## Aşama 7 — Kontrol, güvenlik, kabul testleri ve belgeler ⏳ (sıradaki: gereksinim listesindeki 18–19)
+
+- ✅ 15 Yapılandırma: üretimde zayıf/yer tutucu gizli anahtar reddedilir (`src/lib/env.ts`), `docs/CONFIGURATION.md`.
+- ✅ 16 Güvenlik: açık yönlendirme düzeltildi (`safeNextPath`), `docs/THREAT_MODEL.md`, `docs/SECURITY_REPORT.md`.
+- ✅ 17 Kabul testleri: 24 senaryonun tamamı testle eşlendi (`docs/TEST_REPORT.md`); eksik 5 senaryo `tests/integration/acceptance.test.ts`. Başarısız e-postalar için yönetici "yeniden dene" (/admin/email-templates → Gönderim kuyruğu) eklendi.
+- ⏳ 18 Arayüz kontrolü, ⏳ 19 demo verisi ve belgeler.
+
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 

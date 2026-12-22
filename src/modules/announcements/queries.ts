@@ -50,3 +50,14 @@ export async function getEmailTemplates(actor: Actor) {
     return { key, label: d.label, vars: d.vars, subject: o?.subject ?? d.subject, body: o?.body ?? d.body, customized: !!o, updatedAt: o?.updatedAt ?? null, updatedBy: o?.updatedBy?.name ?? null };
   });
 }
+
+/** E-posta kuyruğu durumu: duruma göre sayılar ve son başarısız gönderimler (sistem yöneticisi). */
+export async function getEmailQueueStatus(actor: Actor) {
+  requireSystemAdmin(actor);
+  const [groups, failed] = await Promise.all([
+    db.emailOutbox.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.emailOutbox.findMany({ where: { status: "FAILED" }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, to: true, subject: true, attempts: true, lastError: true, createdAt: true } }),
+  ]);
+  const counts = Object.fromEntries(groups.map((g) => [g.status, g._count._all])) as Partial<Record<"PENDING" | "PROCESSING" | "SENT" | "DEVELOPMENT_LOGGED" | "FAILED", number>>;
+  return { counts, failed };
+}

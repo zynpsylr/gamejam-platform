@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
-import { archiveAnnouncement, markAllNotificationsRead, markNotificationRead, publishAnnouncementNow, resetEmailTemplate, saveAnnouncement, saveEmailTemplate } from "./service";
+import { archiveAnnouncement, markAllNotificationsRead, markNotificationRead, publishAnnouncementNow, resetEmailTemplate, retryFailedEmails, saveAnnouncement, saveEmailTemplate } from "./service";
 
 const id = (v: string) => z.uuid().parse(v);
 const admin = (eventId: string) => revalidatePath("/admin/events/" + eventId + "/announcements");
@@ -29,4 +29,7 @@ export async function saveEmailTemplateAction(input: unknown) {
 }
 export async function resetEmailTemplateAction(key: string) {
   return runAction(async () => { await resetEmailTemplate(await requireActor(), key); revalidatePath("/admin/email-templates"); }, "Şablon varsayılana döndü.");
+}
+export async function retryFailedEmailsAction() {
+  return runAction(async () => { const r = await retryFailedEmails(await requireActor()); revalidatePath("/admin/email-templates"); return r; }, "Başarısız e-postalar yeniden kuyruğa alındı.");
 }

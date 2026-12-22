@@ -6,7 +6,7 @@ import { FormField } from "@/components/shared/form-field";
 import { AdminForm } from "@/components/forms/application-admin-forms";
 import { ActionButton, selectClass } from "@/components/forms/training-forms";
 import { AUDIENCE_LABELS } from "@/modules/announcements/schemas";
-import { archiveAnnouncementAction, markAllNotificationsReadAction, markNotificationReadAction, publishAnnouncementAction, resetEmailTemplateAction, saveAnnouncementAction, saveEmailTemplateAction } from "@/modules/announcements/actions";
+import { archiveAnnouncementAction, markAllNotificationsReadAction, markNotificationReadAction, publishAnnouncementAction, resetEmailTemplateAction, retryFailedEmailsAction, saveAnnouncementAction, saveEmailTemplateAction } from "@/modules/announcements/actions";
 
 type AnnouncementValues = { id: string; title: string; body: string; audience: keyof typeof AUDIENCE_LABELS; publishAt: string; sendEmail: boolean; pinned: boolean; version: number };
 
@@ -52,4 +52,7 @@ export function EmailTemplateForm({ template }: { template: { key: string; label
       {template.customized ? <ActionButton variant="ghost" action={() => resetEmailTemplateAction(template.key)} label="Varsayılana döndür" /> : null}
     </div>
   );
+}
+export function RetryFailedEmailsButton({ count }: { count: number }) {
+  return <ActionButton variant="default" disabled={!count} action={() => retryFailedEmailsAction()} label={`Başarısızları yeniden dene (${count})`} />;
 }
