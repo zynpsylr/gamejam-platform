@@ -232,6 +232,24 @@ async function seedArchivedResults(eventId: string, juryId: string, voterIds: st
   await db.event.update({ where: { id: eventId }, data: { publicVoteStartsAt: at(-343), publicVoteEndsAt: at(-341), resultsPublishedAt: at(-340) } });
 }
 
+/** Galeri demo verisi: sentetik piksel desenli fotoğraflar (sharp ile üretilir), bir albüm ve bir onay bekleyen paylaşım. */
+async function seedMedia(eventId: string, organizerId: string, participantId: string, palette: string[]) {
+  if (await db.mediaItem.count({ where: { eventId } })) return;
+  const { default: sharp } = await import("sharp");
+  const { randomUUID } = await import("node:crypto");
+  const dir = path.join(path.resolve(process.env.STORAGE_DIR ?? "storage"), "images");
+  await mkdir(dir, { recursive: true });
+  const album = await db.mediaAlbum.create({ data: { eventId, title: "Game Jam anları", visibility: "PUBLIC", sortOrder: 10 } });
+  const captions = ["Tema açıklandığı an", "Gece yarısı hata ayıklama", "Ödül töreni", "Takım fotoğrafı (onay bekliyor)"];
+  for (const [i, caption] of captions.entries()) {
+    const cells = Array.from({ length: 48 }, (_, k) => `<rect x="${(k % 8) * 40}" y="${Math.floor(k / 8) * 40}" width="40" height="40" fill="${palette[(k * (i + 3)) % palette.length]}"/>`).join("");
+    const key = randomUUID() + ".webp";
+    await writeFile(path.join(dir, key), await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240">${cells}</svg>`)).resize(960).webp({ quality: 80 }).toBuffer());
+    const pending = i === 3;
+    await db.mediaItem.create({ data: { eventId, albumId: album.id, uploaderId: pending ? participantId : organizerId, storageKey: key, caption, visibility: "PUBLIC", status: pending ? "PENDING" : "APPROVED", moderatedAt: pending ? null : at(-1) } });
+  }
+}
+
 async function main() {
   const password = SEED_ADMIN_PASSWORD!;
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
@@ -315,6 +333,7 @@ async function main() {
   for (const p of participants.slice(2)) await member(archived.id, p.id, "PARTICIPANT");
   await seedArchivedGame(archived.id, organizerB.id, participants.slice(2).map((p) => p.id));
   await member(archived.id, jury.id, "JURY");
+  await seedMedia(running.id, organizerA.id, participants[0].id, ["#8FD3FF", "#3A4FC4", "#FFB347", "#0E1233", "#F2F4FF"]);
   if (!(await db.announcement.count({ where: { eventId: running.id } }))) {
     await db.announcement.create({ data: { eventId: running.id, title: "Game Jam salonu belli oldu", body: "Game Jam, Mühendislik Fakültesi B blok bilgisayar laboratuvarlarında yapılacak. Kendi bilgisayarını getirmek isteyenler için priz ve masa ayrıldı.", audience: "PUBLIC", status: "PUBLISHED", publishedAt: at(-1), pinned: true, createdById: organizerA.id } });
     await db.announcement.create({ data: { eventId: running.id, title: "Tema açıklama yayını", body: "Tema, yarışma başlangıcında canlı yayında açıklanacak.", audience: "PARTICIPANTS", status: "SCHEDULED", publishAt: at(1), createdById: organizerA.id } });

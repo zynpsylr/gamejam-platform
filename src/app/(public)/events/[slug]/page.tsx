@@ -15,6 +15,8 @@ import { getPublicCompetition } from "@/modules/competition/queries";
 import { getPublicEventGames } from "@/modules/games/queries";
 import { getPublicResults } from "@/modules/jury/queries";
 import { getPublicAnnouncements } from "@/modules/announcements/queries";
+import { getEventGalleryPreview } from "@/modules/media/queries";
+import { MediaCard } from "@/components/media/media-card";
 import { formatDateTime } from "@/utils/format";
 import { GameCard } from "@/components/game/game-card";
 import { EventProgram } from "@/components/event/event-program";
@@ -35,7 +37,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
   const { slug } = await params;
   const event = await or404(getPublicEvent(slug));
   const archived = event.publishStatus === "ARCHIVED";
-  const [program, competition, games, results, announcements] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id), getPublicEventGames(event.id), getPublicResults(event.id), getPublicAnnouncements(event.id)]);
+  const [program, competition, games, results, announcements, media] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id), getPublicEventGames(event.id), getPublicResults(event.id), getPublicAnnouncements(event.id), getEventGalleryPreview(event.id)]);
   const contact = event.settings?.contactEmail || event.settings?.contactPhone ? event.settings : null;
   return (
     <HomeMotion>
@@ -91,6 +93,14 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
             <Container>
               <h2 id="etkinlik-oyunlari" className="mb-6 font-display text-3xl font-semibold">Oyunlar</h2>
               <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
+            </Container>
+          </section>
+        ) : null}
+        {media.length ? (
+          <section aria-labelledby="etkinlik-galeri" className="py-12">
+            <Container>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><h2 id="etkinlik-galeri" className="font-display text-3xl font-semibold">Galeri</h2><Link href={"/gallery?event=" + event.slug} className="text-sm underline">Tüm fotoğraf ve videolar</Link></div>
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{media.map((m) => <MediaCard key={m.id} item={m} />)}</ul>
             </Container>
           </section>
         ) : null}

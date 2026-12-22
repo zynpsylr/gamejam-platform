@@ -290,3 +290,18 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - Tek dağıtım yolu: tüm otomatik bildirimler `enqueueEmail`/`enqueueTemplatedEmail` üzerinden; böylece e-posta ve uygulama içi bildirim aynı dedupeKey ile tekildir. Kayıtlı olmayan alıcı (ör. başvuru sahibi) yalnızca e-posta alır.
 - Zamanlanmış işler ayrı süreçte (`mail:worker`): davet süreleri, tema açıklama, zamanlanmış duyurular, hatırlatmalar, e-posta gönderimi. Tümü idempotent; birden fazla işçi güvenle çalışabilir.
 - Hedef kitle ↔ rol eşlemesi `AUDIENCE_ROLES`; kullanıcının göreceği duyurular sunucuda etkinlik rolüne göre süzülür.
+
+## Medya ve galeri — 22 Aralık 2026
+
+- `modules/media`: `access.ts` (`getViewableItem` tek görünürlük kuralı: sayfa, dosya rotası ve etkileşimler aynı fonksiyonu kullanır), `service.ts`, `queries.ts`, `actions.ts`.
+- Dosyalar `STORAGE_DIR/images/` altında, yeniden kodlanmış WebP; yanıtta `Content-Security-Policy: default-src 'none'; sandbox` ve `nosniff`. Genel içerik 5 dakika önbelleklenir, diğerleri `no-store`.
+- İçerik silinmez: moderasyonla gizlenir. Beğeni ve etiket ilişki kayıtlarıdır, geri alınabilir.
+
+| İşlem | Organizatör | Etkinlik üyesi | Giriş yapmış kullanıcı | Ziyaretçi |
+| --- | --- | --- | --- | --- |
+| Yükleme | ✓ (onaylı) | ✓ (onaya düşer) | — | — |
+| Onaylı herkese açık içeriği görme | ✓ | ✓ | ✓ | ✓ |
+| Üyelere özel içerik | ✓ | ✓ | — | — |
+| Beğeni, yorum, bildirim | ✓ | ✓ | ✓ (görebildiği içerikte) | — |
+| Etiketleme | ✓ | kendi yüklemesinde | — | — |
+| Moderasyon, albüm, bildirim çözme | ✓ | — | — | — |

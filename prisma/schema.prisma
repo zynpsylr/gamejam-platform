@@ -102,6 +102,12 @@ model User {
   juryAssignments      JuryAssignment[]           @relation("JuryMember")
   publicVotes          PublicVote[]
   notifications        Notification[]
+  mediaItems           MediaItem[]                @relation("MediaUploader")
+  mediaTags            MediaTag[]                 @relation("MediaTagged")
+  mediaLikes           MediaLike[]
+  mediaComments        MediaComment[]
+  mediaReports         MediaReport[]              @relation("MediaReporter")
+  resolvedReports      MediaReport[]              @relation("MediaResolver")
   announcements        Announcement[]             @relation("AnnouncementAuthor")
   emailTemplates       EmailTemplate[]            @relation("EmailTemplateEditor")
 
@@ -250,6 +256,8 @@ model Event {
   awards              Award[]
   publicVotes         PublicVote[]
   announcements       Announcement[]
+  mediaAlbums         MediaAlbum[]
+  mediaItems          MediaItem[]
   competition         Competition?
 
   @@index([publishStatus, startsAt])
@@ -1387,4 +1395,126 @@ model EmailTemplate {
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
   @@map("email_templates")
+}
+
+enum MediaVisibility {
+  PUBLIC
+  MEMBERS
+}
+
+enum MediaStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+enum MediaReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model MediaAlbum {
+  id          String          @id @default(uuid()) @db.Uuid
+  eventId     String          @db.Uuid
+  event       Event           @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  title       String
+  description String?
+  visibility  MediaVisibility @default(PUBLIC)
+  sortOrder   Int             @default(0)
+  isArchived  Boolean         @default(false)
+  items       MediaItem[]
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, sortOrder])
+  @@map("media_albums")
+}
+
+/// Fotoğraf (sunucuda WebP'ye yeniden kodlanır) veya YouTube/Vimeo videosu. Organizatörün yüklediği içerik onaylı başlar,
+/// diğer üyelerinki organizatör onayına düşer. İçerik silinmez; gizlenir (HIDDEN).
+model MediaItem {
+  id          String          @id @default(uuid()) @db.Uuid
+  eventId     String          @db.Uuid
+  event       Event           @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  albumId     String?         @db.Uuid
+  album       MediaAlbum?     @relation(fields: [albumId], references: [id], onDelete: Restrict)
+  uploaderId  String?         @db.Uuid
+  uploader    User?           @relation("MediaUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
+  storageKey  String?         @unique
+  videoUrl    String?
+  caption     String?
+  visibility  MediaVisibility @default(PUBLIC)
+  status      MediaStatus     @default(PENDING)
+  showOnWall  Boolean         @default(true)
+  moderatedAt DateTime?       @db.Timestamptz(3)
+  tags        MediaTag[]
+  likes       MediaLike[]
+  comments    MediaComment[]
+  reports     MediaReport[]
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, status, createdAt])
+  @@map("media_items")
+}
+
+model MediaTag {
+  id        String    @id @default(uuid()) @db.Uuid
+  itemId    String    @db.Uuid
+  item      MediaItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  userId    String    @db.Uuid
+  user      User      @relation("MediaTagged", fields: [userId], references: [id], onDelete: Restrict)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([itemId, userId])
+  @@map("media_tags")
+}
+
+model MediaLike {
+  id        String    @id @default(uuid()) @db.Uuid
+  itemId    String    @db.Uuid
+  item      MediaItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([itemId, userId])
+  @@map("media_likes")
+}
+
+model MediaComment {
+  id        String        @id @default(uuid()) @db.Uuid
+  itemId    String        @db.Uuid
+  item      MediaItem     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  authorId  String?       @db.Uuid
+  author    User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body      String
+  isHidden  Boolean       @default(false)
+  reports   MediaReport[]
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([itemId, createdAt])
+  @@map("media_comments")
+}
+
+/// İçerik bildirimi: medya veya yorum için. Organizatör çözüme bağlar (içerik gizlenir) ya da reddeder.
+model MediaReport {
+  id           String            @id @default(uuid()) @db.Uuid
+  itemId       String            @db.Uuid
+  item         MediaItem         @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  commentId    String?           @db.Uuid
+  comment      MediaComment?     @relation(fields: [commentId], references: [id], onDelete: Restrict)
+  reporterId   String?           @db.Uuid
+  reporter     User?             @relation("MediaReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  reason       String
+  status       MediaReportStatus @default(OPEN)
+  resolvedById String?           @db.Uuid
+  resolvedBy   User?             @relation("MediaResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolution   String?
+  resolvedAt   DateTime?         @db.Timestamptz(3)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("media_reports")
 }

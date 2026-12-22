@@ -18,7 +18,7 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 | 7 Oyun teslimi, galeri, HTML5 oynatma | Tamamlandı ve doğrulandı. Üretimde ayrı oyun alan adı (`GAMES_ORIGIN`) ve ters vekil yapılandırması gerekir (ARCHITECTURE.md) | `modules/games`, `/team/[id]/game`, `/admin/events/[id]/games`, `/games`, `/play/...` |
 | 8 Jüri ve sonuçlar, halkın favorisi | Tamamlandı ve doğrulandı | `modules/jury`, `/jury`, `/admin/events/[id]/jury`, etkinlik "Sonuçlar ve ödüller", oyun sayfası oylama |
 | 9 Duyuru ve bildirimler | Tamamlandı ve doğrulandı | `modules/announcements`, `/notifications`, `/admin/events/[id]/announcements`, `/admin/email-templates`, e-posta işçisi |
-| 10 Medya | Henüz geliştirilmedi | — |
+| 10 Medya ve galeri | Tamamlandı ve doğrulandı | `modules/media`, `/gallery`, `/gallery/[id]`, `/uploads`, `/events/[slug]/wall`, `/admin/events/[id]/media` |
 | 11 Sertifika | Henüz geliştirilmedi | — |
 | 12 Sponsor, bütçe, kaynak | Henüz geliştirilmedi | — |
 | 13 Arşiv | Kısmen: arşivlenmiş etkinlik teması ve bilgileri korunur; oyun/kazanan bölümleri ilgili modüllerle | `/events/[slug]` |
@@ -225,7 +225,20 @@ Gereksinim listesindeki Aşama 9.
 - **E-posta şablonları** (`/admin/email-templates`, sistem yöneticisi): duyuru, takımlar yayınlandı, tema açıklandı, teslim ve jüri hatırlatması, sonuçlar. Yalnızca tanımlı yer tutucular kabul edilir; varsayılana döndürme denetim kaydıyla.
 - **Doğrulama**: Vitest 24 dosya, 167 test; Playwright 37 test.
 
-## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: medya ve galeri)
+## Aşama 6b — Medya ve galeri ✅ (22 Aralık 2026)
+
+Gereksinim listesindeki Aşama 10.
+
+- **Migration `media_gallery`**: `MediaAlbum` (görünürlük, arşiv), `MediaItem` (fotoğraf veya YouTube/Vimeo, görünürlük PUBLIC/MEMBERS, durum PENDING/APPROVED/HIDDEN, duvar izni), `MediaTag`, `MediaLike`, `MediaComment` (gizlenebilir), `MediaReport` (OPEN/RESOLVED/DISMISSED). CHECK: tek kaynak (dosya xor video), https video; kullanıcı başına tek açık bildirim (kısmi unique).
+- **Yükleme** (`/uploads`): etkinlik üyeleri fotoğraf (sharp ile WebP, meta veri ve konum silinir, 5 MB / 40 MP) veya video bağlantısı paylaşır; organizatör içeriği onaylı, diğerleri onay kuyruğuna düşer (kullanıcı başına 50 bekleyen sınırı). Arşivlenmiş etkinliğe yükleme yok.
+- **Görünürlük**: onaylı + herkese açık (albümü de herkese açık) içerik genel galeride; üyelere özel içerik yalnızca etkinlik üyelerine; bekleyen içerik yalnızca yükleyene ve organizatöre. Dosya rotası `/media/items/[id]` aynı kuralları uygular.
+- **Etkileşim** (`/gallery/[id]`): beğeni (aç/kapat), yorum (yükleyene bildirim), etiketleme (yükleyen/organizatör, yalnızca etkinlik üyeleri; etiketlenen kişi bildirim alır ve etiketi kaldırabilir), içerik ve yorum bildirimi.
+- **Moderasyon** (`/admin/events/[id]/media`): onay/gizle, duvarda göster/kaldır, albümler, bildirimleri çözme (içerik/yorum gizlenir, aynı içerikteki diğer açık bildirimler kapanır) veya reddetme; denetim kaydı.
+- **Genel site**: `/gallery` (etkinlik ve albüm filtresi), etkinlik sayfasında galeri önizlemesi, `/events/[slug]/wall` büyük ekran paylaşım duvarı (20 saniyede bir yenilenir, sekme gizliyken durur). Menüde "Galeri" etkin.
+- **Seed**: Kış Game Jam'e sentetik piksel desenli 3 onaylı ve 1 onay bekleyen fotoğraf, bir albüm.
+- **Doğrulama**: Vitest 25 dosya, 169 test; Playwright 38 test.
+
+## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: sertifikalar)
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 
