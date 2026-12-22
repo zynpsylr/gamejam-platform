@@ -64,10 +64,10 @@ E-posta işçisi sürekli çalışmalıdır. Zamanlanmış tüm işler buradadı
 
 ```nginx
 server {
-  server_name gamejam.example.edu.tr oyna-gamejam.example.edu.tr;
+  server_name gamejam.example.edu.tr;
   listen 443 ssl http2;
   # ssl_certificate ... (kurumsal sertifika veya Let's Encrypt)
-  client_max_body_size 110m;          # oyun ZIP sınırı + pay
+  client_max_body_size 90m;           # oyun ZIP sınırı 80 MB + pay
   location / {
     proxy_pass http://127.0.0.1:3000;
     proxy_set_header Host $host;
@@ -75,10 +75,16 @@ server {
     proxy_set_header X-Forwarded-Proto https;
   }
 }
+server {
+  server_name oyna-gamejam.example.edu.tr;  # GAMES_ORIGIN
+  listen 443 ssl http2;
+  location /play/ { proxy_pass http://127.0.0.1:3000; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto https; }
+  location / { return 404; }
+}
 server { listen 80; return 301 https://$host$request_uri; }
 ```
 
-Oyun alan adı aynı uygulamaya yönlenir; uygulama `/play/...` isteklerini yalnızca `GAMES_ORIGIN` host'unda, imzalı ve süreli bağlantıyla sunar ve ana sitenin çerezleri oraya gitmez.
+Oyun alan adına yalnızca `/play/` yönlendirilir. Uygulama bu istekleri de yalnızca `GAMES_ORIGIN` host'unda, imzalı ve süreli bağlantıyla sunar. Alan adları farklı olduğu için ana sitenin oturum çerezi oyun alan adına gönderilmez.
 
 ## Canlıya geçiş kontrol listesi
 
