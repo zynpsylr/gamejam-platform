@@ -18,7 +18,7 @@ async function PanelGate({ children }: { children: React.ReactNode }) {
   if (roles.has("PARTICIPANT")) items.push({ href: "/team", label: "Takımım ve Game Jam", icon: "team" });
   if (roles.has("JURY")) items.push({ href: "/jury", label: "Jüri değerlendirmesi", icon: "jury" });
   if (instructor) items.push({ href: "/support", label: "Destek talepleri", icon: "support" }, { href: "/payments", label: "Hakedişlerim", icon: "payments" });
-  items.push({ href: "/profile", label: "Profilim", icon: "profile" });
+  items.push({ href: "/certificates", label: "Belgelerim", icon: "certificate" }, { href: "/profile", label: "Profilim", icon: "profile" });
   const sections: NavSection[] = [{ items }];
   if (admin) sections.push({ title: "Yönetim", items: [{ href: "/admin", label: "Yönetim paneli", icon: "gauge" }] });
   return (

@@ -250,6 +250,35 @@ async function seedMedia(eventId: string, organizerId: string, participantId: st
   }
 }
 
+/** Arşivlenmiş kamp için örnek sertifikalar: katılım ve ödül belgeleri (biri iptal edilmiş). Tekrar çalıştırılabilir. */
+async function seedCertificates(eventId: string, organizerId: string) {
+  if (await db.certificateTemplate.count({ where: { eventId } })) return;
+  const event = await db.event.findUniqueOrThrow({ where: { id: eventId }, select: { name: true, year: true } });
+  const members = await db.teamMember.findMany({ where: { eventId, leftAt: null }, select: { user: { select: { id: true, name: true } } } });
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const { randomBytes } = await import("node:crypto");
+  const kinds = [
+    { kind: "PARTICIPATION" as const, name: "Katılım belgesi", title: "Katılım Belgesi", detail: "", text: (n: string) => `${n}, ${event.name} etkinliğine katılımcı olarak katılmış ve Game Jam sürecini tamamlamıştır.` },
+    { kind: "AWARD" as const, name: "Ödül belgesi", title: "Başarı Belgesi", detail: "Birincilik", text: (n: string) => `${n}, ${event.name} Game Jam yarışmasında takımıyla birlikte “Birincilik” ödülünü kazanmıştır.` },
+  ];
+  const signatories = [{ name: "Etkinlik Koordinatörü", title: "Balıkesir Üniversitesi" }];
+  for (const k of kinds) {
+    const template = await db.certificateTemplate.create({ data: { eventId, kind: k.kind, name: k.name, title: k.title, body: k.text("{{ad}}"), signatory1Name: signatories[0].name, signatory1Title: signatories[0].title } });
+    for (const [i, { user }] of members.entries()) {
+      const [{ nextval }] = await db.$queryRaw<{ nextval: bigint }[]>`SELECT nextval('certificate_number_seq')`;
+      const number = `BAUN-${event.year}-${String(nextval).padStart(6, "0")}`;
+      const body = k.text(user.name);
+      const issuedAt = at(-339);
+      const revoked = k.kind === "AWARD" && i === 1;
+      await db.certificate.create({ data: {
+        number, verifyCode: [...randomBytes(20)].map((b) => alphabet[b % 32]).join(""), eventId, templateId: template.id, userId: user.id, recipientName: user.name, title: k.title, body, detail: k.detail, signatories,
+        contentHash: createHash("sha256").update(JSON.stringify([number, user.name, k.title, body, k.detail, signatories, issuedAt.toISOString()])).digest("hex"), issuedAt, issuedById: organizerId,
+        ...(revoked ? { status: "REVOKED" as const, revokedAt: at(-338), revokedReason: "Demo: hatalı ad yazımı nedeniyle iptal edildi.", revokedById: organizerId } : {}),
+      } });
+    }
+  }
+}
+
 async function main() {
   const password = SEED_ADMIN_PASSWORD!;
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
@@ -339,6 +368,7 @@ async function main() {
     await db.announcement.create({ data: { eventId: running.id, title: "Tema açıklama yayını", body: "Tema, yarışma başlangıcında canlı yayında açıklanacak.", audience: "PARTICIPANTS", status: "SCHEDULED", publishAt: at(1), createdById: organizerA.id } });
   }
   await seedArchivedResults(archived.id, jury.id, participants.slice(0, 2).map((p) => p.id));
+  await seedCertificates(archived.id, organizerB.id);
 
   console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar ve yayınlanmış demo oyunu.");
 }

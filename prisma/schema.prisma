@@ -102,6 +102,9 @@ model User {
   juryAssignments      JuryAssignment[]           @relation("JuryMember")
   publicVotes          PublicVote[]
   notifications        Notification[]
+  certificates         Certificate[]              @relation("CertificateRecipient")
+  issuedCertificates   Certificate[]              @relation("CertificateIssuer")
+  revokedCertificates  Certificate[]              @relation("CertificateRevoker")
   mediaItems           MediaItem[]                @relation("MediaUploader")
   mediaTags            MediaTag[]                 @relation("MediaTagged")
   mediaLikes           MediaLike[]
@@ -257,6 +260,8 @@ model Event {
   publicVotes         PublicVote[]
   announcements       Announcement[]
   mediaAlbums         MediaAlbum[]
+  certificateTemplates CertificateTemplate[]
+  certificates        Certificate[]
   mediaItems          MediaItem[]
   competition         Competition?
 
@@ -1517,4 +1522,73 @@ model MediaReport {
 
   @@index([status, createdAt])
   @@map("media_reports")
+}
+
+enum CertificateKind {
+  PARTICIPATION
+  ATTENDANCE
+  AWARD
+  INSTRUCTOR
+  JURY
+  ORGANIZER
+}
+
+enum CertificateStatus {
+  VALID
+  REVOKED
+}
+
+/// Etkinliğe özgü sertifika şablonu. Metin yer tutucuları: {{ad}}, {{etkinlik}}, {{rol}}, {{odul}}, {{tarih}}.
+model CertificateTemplate {
+  id              String          @id @default(uuid()) @db.Uuid
+  eventId         String          @db.Uuid
+  event           Event           @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  name            String
+  kind            CertificateKind
+  title           String
+  body            String
+  signatory1Name  String?
+  signatory1Title String?
+  signatory2Name  String?
+  signatory2Title String?
+  isActive        Boolean         @default(true)
+  version         Int             @default(1)
+  certificates    Certificate[]
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId])
+  @@map("certificate_templates")
+}
+
+/// Verilen sertifika. İçerik (ad, metin, imzacılar) veriliş anında dondurulur; PDF bu kayıttan her seferinde aynı üretilir.
+/// Silinmez; iptal edilir (REVOKED) ve doğrulama sayfası iptali gösterir. Aynı şablon/kişi/ayrıntı için tek geçerli sertifika (kısmi unique).
+model Certificate {
+  id            String              @id @default(uuid()) @db.Uuid
+  number        String              @unique
+  verifyCode    String              @unique
+  eventId       String              @db.Uuid
+  event         Event               @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  templateId    String              @db.Uuid
+  template      CertificateTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  userId        String              @db.Uuid
+  user          User                @relation("CertificateRecipient", fields: [userId], references: [id], onDelete: Restrict)
+  recipientName String
+  title         String
+  body          String
+  detail        String              @default("")
+  signatories   Json
+  contentHash   String
+  status        CertificateStatus   @default(VALID)
+  issuedAt      DateTime            @default(now()) @db.Timestamptz(3)
+  issuedById    String?             @db.Uuid
+  issuedBy      User?               @relation("CertificateIssuer", fields: [issuedById], references: [id], onDelete: SetNull)
+  revokedAt     DateTime?           @db.Timestamptz(3)
+  revokedReason String?
+  revokedById   String?             @db.Uuid
+  revokedBy     User?               @relation("CertificateRevoker", fields: [revokedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId, status])
+  @@index([userId])
+  @@map("certificates")
 }

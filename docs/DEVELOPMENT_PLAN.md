@@ -19,7 +19,7 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 | 8 Jüri ve sonuçlar, halkın favorisi | Tamamlandı ve doğrulandı | `modules/jury`, `/jury`, `/admin/events/[id]/jury`, etkinlik "Sonuçlar ve ödüller", oyun sayfası oylama |
 | 9 Duyuru ve bildirimler | Tamamlandı ve doğrulandı | `modules/announcements`, `/notifications`, `/admin/events/[id]/announcements`, `/admin/email-templates`, e-posta işçisi |
 | 10 Medya ve galeri | Tamamlandı ve doğrulandı | `modules/media`, `/gallery`, `/gallery/[id]`, `/uploads`, `/events/[slug]/wall`, `/admin/events/[id]/media` |
-| 11 Sertifika | Henüz geliştirilmedi | — |
+| 11 Sertifika | Tamamlandı ve doğrulandı | `modules/certificates`, `/certificates` (Belgelerim), `/verify`, `/admin/events/[id]/certificates` |
 | 12 Sponsor, bütçe, kaynak | Henüz geliştirilmedi | — |
 | 13 Arşiv | Kısmen: arşivlenmiş etkinlik teması ve bilgileri korunur; oyun/kazanan bölümleri ilgili modüllerle | `/events/[slug]` |
 | 14 Yönetim dashboard ve raporlar | Kısmen: başvuru, devam ve hakediş raporları/CSV var; grafikli rapor ekranı yok | — |
@@ -238,7 +238,19 @@ Gereksinim listesindeki Aşama 10.
 - **Seed**: Kış Game Jam'e sentetik piksel desenli 3 onaylı ve 1 onay bekleyen fotoğraf, bir albüm.
 - **Doğrulama**: Vitest 25 dosya, 169 test; Playwright 38 test.
 
-## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: sertifikalar)
+## Aşama 6c — Sertifikalar ✅ (22 Aralık 2026)
+
+Gereksinim listesindeki Aşama 11.
+
+- **Migration `certificates`**: `CertificateTemplate` (tür: katılım, eğitim devamı, ödül, eğitmenlik, jüri, organizasyon; başlık, yer tutuculu metin, iki imzacı, sürüm), `Certificate` (benzersiz numara `BAUN-<yıl>-<6 hane>` veritabanı dizisinden, 20 karakter base32 doğrulama kodu, dondurulmuş içerik, SHA-256 içerik özeti, iptal bilgisi). Kısmi unique: şablon + kişi + ayrıntı başına tek **geçerli** belge; CHECK: iptal ↔ iptal tarihi.
+- **Hak sahipleri** sunucuda hesaplanır: katılım → takımda yer alan katılımcılar; eğitim devamı → `minAttendanceRate` eşiği; ödül → ödül alan oyunun takım üyeleri (ödül adı belgede); diğerleri → etkinlik rolü. Geçerli belgesi olana ikinci kez verilmez.
+- **PDF** (`pdf-lib` + gömülü Liberation Sans, Türkçe karakterli): A4 yatay, etkinlik tema rengi, imzacılar, belge no, doğrulama adresi ve QR. İptal edilen belgede "İPTAL EDİLDİ" damgası. PDF yalnızca belge sahibi ve organizatöre (`/certificates/[id]/pdf`).
+- **İptal**: gerekçe zorunlu (≥10 karakter), denetim kaydı ve kişiye bildirim; iptalden sonra düzeltilmiş belge yeni numarayla verilebilir. Şablon değişikliği verilmiş belgeyi değiştirmez.
+- **Genel doğrulama** (`/verify`, `/verify/[kod]`): numara veya kodla; yalnızca belgede yazan bilgiler, geçerlilik/iptal durumu ve içerik özeti gösterilir. Menüde "Belge doğrulama" etkin. Kişisel panelde "Belgelerim".
+- **Seed**: arşivlenmiş 2025 kampına katılım ve ödül belgeleri (biri iptal edilmiş).
+- **Doğrulama**: Vitest 27 dosya, 173 test; Playwright 41 test (tam koşu: 40 + düzeltilen sertifika testi ayrıca 3/3).
+
+## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: sponsor, bütçe, envanter, ikram, görevler)
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 

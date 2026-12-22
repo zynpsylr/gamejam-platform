@@ -33,7 +33,7 @@ export async function getTrainingAttendanceSheet(actor: Actor, trainingId: strin
 }
 
 /** Gerçekleşmiş oturumlar: iptal edilmemiş eğitimlerin başlangıcı geçmiş oturumları. */
-async function heldSessionIds(eventId: string, now: Date) {
+export async function heldSessionIds(eventId: string, now: Date) {
   const rows = await db.attendanceSession.findMany({ where: { startsAt: { lte: now }, training: { eventId, status: { not: "CANCELLED" } } }, select: { id: true } });
   return rows.map((r) => r.id);
 }

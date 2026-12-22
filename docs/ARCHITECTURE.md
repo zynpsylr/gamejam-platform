@@ -305,3 +305,17 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 | Beğeni, yorum, bildirim | ✓ | ✓ | ✓ (görebildiği içerikte) | — |
 | Etiketleme | ✓ | kendi yüklemesinde | — | — |
 | Moderasyon, albüm, bildirim çözme | ✓ | — | — | — |
+
+## Sertifikalar — 22 Aralık 2026
+
+- `modules/certificates`: `schemas.ts` (şablon, yer tutucular, doğrulama girdisi), `pdf.ts` (sunucuda PDF; fontlar `assets/fonts`, SIL OFL), `service.ts` (hak sahipleri, verme, iptal), `queries.ts`, `actions.ts`.
+- Belge içeriği verildiği anda dondurulur (ad, başlık, metin, imzacılar) ve SHA-256 özeti saklanır; PDF her istekte bu kayıttan üretilir, şablondan değil.
+- Numara `certificate_number_seq` dizisinden gelir (çakışmasız); doğrulama kodu 100 bit rastgele. Genel doğrulama sayfası dizinlenmez (`robots: noindex`) ve e-posta gibi ek kişisel veri göstermez.
+
+| İşlem | Organizatör | Belge sahibi | Ziyaretçi |
+| --- | --- | --- | --- |
+| Şablon, verme, iptal | ✓ | — | — |
+| PDF indirme | ✓ | ✓ | — |
+| Belgelerim | — | ✓ | — |
+| Numara/kodla doğrulama | ✓ | ✓ | ✓ |
+
