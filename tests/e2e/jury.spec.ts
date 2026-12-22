@@ -29,6 +29,7 @@ test("organizatör ölçüt ve atama yapar; jüri taslak kaydedip onaylar; onayd
     await page.getByRole("button", { name: "Önerilen 5 ölçütü ekle" }).filter({ visible: true }).first().click();
     await expect(page.getByLabel("Ölçüt", { exact: true }).filter({ visible: true }).first()).toHaveValue("Eğlence ve oynanış");
     await page.getByRole("button", { name: "Tüm jüriyi tüm oyunlara ata" }).filter({ visible: true }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Tüm jüriyi tüm oyunlara ata" }).click();
     await expect(visible(page, "Atandı")).toBeVisible();
 
     await page.context().clearCookies();

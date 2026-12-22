@@ -38,7 +38,7 @@ export function AssignmentToggle({ eventId, juryId, gameId, active, label, disab
   return <ActionButton variant={active ? "default" : "outline"} disabled={disabled} action={() => setAssignmentAction(eventId, { juryId, gameId, active: !active })} label={label} />;
 }
 export function AssignAllButton({ eventId, disabled }: { eventId: string; disabled?: boolean }) {
-  return <ActionButton variant="default" disabled={disabled} action={() => assignAllJuryAction(eventId)} label="Tüm jüriyi tüm oyunlara ata" />;
+  return <ActionButton variant="default" disabled={disabled} action={() => assignAllJuryAction(eventId)} label="Tüm jüriyi tüm oyunlara ata" confirm={{ title: "Toplu jüri ataması yapılsın mı?", description: "Etkinlikteki tüm jüri üyeleri, çıkar çatışması olanlar hariç, teslim edilen tüm oyunlara atanır ve bilgilendirilir." }} />;
 }
 
 /** Jüri değerlendirme formu: taslak kaydetme ve onaylama ayrı düğmeler; onaydan sonra değiştirilemez. */
@@ -101,7 +101,7 @@ export function AwardForm({ eventId, award, games, disabled }: { eventId: string
 }
 
 export function PublishResultsButton({ eventId, disabled }: { eventId: string; disabled?: boolean }) {
-  return <ActionButton variant="default" disabled={disabled} action={() => publishResultsAction(eventId)} label="Sonuçları yayınla" />;
+  return <ActionButton variant="default" disabled={disabled} action={() => publishResultsAction(eventId)} label="Sonuçları yayınla" confirm={{ title: "Sonuçlar yayınlansın mı?", description: "Sıralama ve ödüller herkese açılır; yayından sonra ödüller kilitlenir. Bu işlem geri alınamaz." }} />;
 }
 export function UnpublishResultsForm({ eventId }: { eventId: string }) {
   return (

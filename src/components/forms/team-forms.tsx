@@ -30,10 +30,10 @@ export function PreviewTeamsButton({ eventId, again, disabled }: { eventId: stri
   return <ActionButton variant="default" action={() => previewTeamsAction(eventId)} label={again ? "Yeniden oluştur" : "Takımları oluştur (ön izleme)"} disabled={disabled} />;
 }
 export function FinalizeTeamsButton({ eventId, generationId }: { eventId: string; generationId: string }) {
-  return <ActionButton variant="default" action={() => finalizeTeamsAction(eventId, generationId)} label="Bu dağılımı kesinleştir" />;
+  return <ActionButton variant="default" action={() => finalizeTeamsAction(eventId, generationId)} label="Bu dağılımı kesinleştir" confirm={{ title: "Takım dağılımı kesinleştirilsin mi?", description: "Bu ön izleme etkinliğin takımları olarak kaydedilir. Sonradan değişiklik yalnızca üye bazında ve denetim kaydıyla yapılabilir." }} />;
 }
 export function PublishTeamsButton({ eventId, disabled }: { eventId: string; disabled: boolean }) {
-  return <ActionButton variant="default" action={() => publishTeamsAction(eventId)} label="Takımları katılımcılara yayınla" disabled={disabled} />;
+  return <ActionButton variant="default" action={() => publishTeamsAction(eventId)} label="Takımları katılımcılara yayınla" disabled={disabled} confirm={{ title: "Takımlar katılımcılara açıklansın mı?", description: "Tüm katılımcılar takımlarını görür ve bildirim alır. Bu işlem geri alınamaz." }} />;
 }
 
 export function MemberChangeForm({ eventId, people, teams }: { eventId: string; people: { id: string; name: string; team: string | null }[]; teams: { id: string; name: string }[] }) {

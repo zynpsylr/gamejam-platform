@@ -28,7 +28,7 @@ export function AnnouncementForm({ eventId, announcement, disabled }: { eventId:
   );
 }
 export function PublishAnnouncementButton({ eventId, id }: { eventId: string; id: string }) {
-  return <ActionButton variant="default" action={() => publishAnnouncementAction(eventId, id)} label="Şimdi yayınla" />;
+  return <ActionButton variant="default" action={() => publishAnnouncementAction(eventId, id)} label="Şimdi yayınla" confirm={{ title: "Duyuru şimdi yayınlansın mı?", description: "Duyuru hedef kitleye hemen görünür; e-posta seçiliyse gönderim kuyruğuna alınır. Gönderilen e-posta geri alınamaz." }} />;
 }
 export function ArchiveAnnouncementButton({ eventId, id }: { eventId: string; id: string }) {
   return <ActionButton variant="ghost" action={() => archiveAnnouncementAction(eventId, id)} label="Arşivle" />;

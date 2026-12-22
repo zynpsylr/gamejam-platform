@@ -44,5 +44,5 @@ export function PaymentStatusForm({ eventId, paymentId }: { eventId: string; pay
 }
 
 export function AttendanceWarningsButton({ eventId, count }: { eventId: string; count: number }) {
-  return <ActionButton action={() => sendAttendanceWarningsAction(eventId)} label={"Koşulu sağlamayan " + count + " kişiye uyarı gönder"} disabled={!count} />;
+  return <ActionButton action={() => sendAttendanceWarningsAction(eventId)} label={"Koşulu sağlamayan " + count + " kişiye uyarı gönder"} disabled={!count} confirm={{ title: "Devam uyarısı gönderilsin mi?", description: "Devam şartını sağlamayan " + count + " katılımcıya e-posta ve bildirim gönderilir." }} />;
 }

@@ -19,6 +19,8 @@ test("herkese açık duyuru etkinlik sayfasında; katılımcı duyurusu yayınla
   await expect(visible(page, "Duyuru kaydedildi.")).toBeVisible();
   const item = page.locator("li", { hasText: "Pizza molası" }).filter({ visible: true }).first();
   await item.getByRole("button", { name: "Şimdi yayınla" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Gönderilen e-posta geri alınamaz");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Şimdi yayınla" }).click();
   await expect(item.getByText("Yayında")).toBeVisible();
 
   await page.context().clearCookies();

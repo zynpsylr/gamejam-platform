@@ -314,6 +314,40 @@ async function seedOperations(eventId: string, organizerId: string) {
   ] });
 }
 
+/**
+ * Raporlar için sentetik başvuru geçmişi: kurgusal adlar, .test alan adı, 2099… öğrenci numaraları.
+ * Bazı adaylar iki etkinliğe de başvurur (tekrar başvuru ve önceki ret raporu için).
+ */
+async function seedApplicationHistory(runningId: string, archivedId: string, participants: { id: string; email: string; name: string }[]) {
+  if (await db.application.count({ where: { eventId: runningId } })) return;
+  const faculties = await db.faculty.findMany({ where: { name: { in: ["Mühendislik Fakültesi", "Güzel Sanatlar Fakültesi", "Fen-Edebiyat Fakültesi", "Necatibey Eğitim Fakültesi"] } }, orderBy: { name: "asc" } });
+  type Row = { no: number; name: string; email?: string; category: "PROGRAMMER" | "DESIGNER"; grade: number; status: "ACCEPTED" | "WAITLISTED" | "REJECTED"; admission?: "CONFIRMED" | "DECLINED" | "EXPIRED"; userId?: string };
+  const names = ["Arda", "Selin", "Mert", "Defne", "Emir", "Ece", "Yusuf", "Nehir", "Ali", "Duru", "Kerem", "İpek", "Ozan", "Lara"];
+  const running: Row[] = [
+    ...participants.map((p, i) => ({ no: 1 + i, name: p.name, email: p.email, category: (i % 2 === 0 ? "PROGRAMMER" : "DESIGNER") as Row["category"], grade: 2 + (i % 3), status: "ACCEPTED" as const, admission: "CONFIRMED" as const, userId: p.id })),
+    ...names.map((n, i) => ({ no: 11 + i, name: `${n} Aday`, category: (i % 3 === 0 ? "DESIGNER" : "PROGRAMMER") as Row["category"], grade: 1 + (i % 4), status: (i < 2 ? "ACCEPTED" : i < 5 ? "WAITLISTED" : "REJECTED") as Row["status"], admission: i === 0 ? ("DECLINED" as const) : i === 1 ? ("EXPIRED" as const) : undefined })),
+  ];
+  // Arşiv etkinliği: 3. ve 4. katılımcı o yıl kabul edilmiş; 6 aday o yıl da reddedilmiş (tekrar başvuru).
+  const archived: Row[] = [
+    ...running.slice(2, 4).map((r) => ({ ...r, admission: "CONFIRMED" as const })),
+    ...running.slice(9, 15).map((r) => ({ ...r, status: "REJECTED" as const, admission: undefined, grade: Math.max(1, r.grade - 1) })),
+    ...["Bora", "Ilgın", "Tuna", "Masal"].map((n, i) => ({ no: 41 + i, name: `${n} Aday`, category: (i % 2 ? "DESIGNER" : "PROGRAMMER") as Row["category"], grade: 3, status: "ACCEPTED" as const, admission: "CONFIRMED" as const })),
+  ];
+  for (const [eventId, rows, base] of [[runningId, running, at(-50, 9)], [archivedId, archived, at(-390, 9)]] as const) {
+    for (const [i, r] of rows.entries()) {
+      const createdAt = new Date(base.getTime() + i * 3 * 60 * 60 * 1000);
+      const app = await db.application.create({ data: {
+        eventId, email: r.email ?? `demo.aday${r.no}@kamp.test`, emailVerifiedAt: createdAt, fullName: r.name, studentNumber: String(20990000 + r.no), phone: "0555000" + String(1000 + r.no),
+        facultyId: faculties[r.no % faculties.length].id, departmentName: r.category === "DESIGNER" ? "Grafik Tasarımı" : "Bilgisayar Mühendisliği", grade: r.grade, gpa: (2.2 + ((r.no * 37) % 17) / 10).toFixed(2),
+        category: r.category, studentStatus: "VERIFIED", status: r.status, resultPublishedAt: new Date(base.getTime() + 25 * DAY), createdAt,
+      } });
+      if (r.admission) {
+        await db.admission.create({ data: { applicationId: app.id, eventId, status: r.admission, invitedAt: new Date(base.getTime() + 25 * DAY), responseDeadline: new Date(base.getTime() + 27 * DAY), respondedAt: r.admission === "EXPIRED" ? null : new Date(base.getTime() + 26 * DAY), userId: r.admission === "CONFIRMED" ? r.userId : undefined } });
+      }
+    }
+  }
+}
+
 async function main() {
   const password = SEED_ADMIN_PASSWORD!;
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
@@ -405,8 +439,9 @@ async function main() {
   await seedArchivedResults(archived.id, jury.id, participants.slice(0, 2).map((p) => p.id));
   await seedCertificates(archived.id, organizerB.id);
   await seedOperations(running.id, organizerA.id);
+  await seedApplicationHistory(running.id, archived.id, participants);
 
-  console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar ve yayınlanmış demo oyunu.");
+  console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar, başvuru geçmişi (36 sentetik başvuru), sponsor/bütçe ve yayınlanmış demo oyunu.");
 }
 
 main()

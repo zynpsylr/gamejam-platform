@@ -31,7 +31,8 @@ export function LoginForm() {
     const { error: authError } = await authClient.signIn.email({ email: values.email, password: values.password });
     if (authError) {
       if (authError.status === 429) setError("Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.");
-      else if (authError.status === 403) setError("Hesabınız aktif değil. Lütfen yöneticinizle iletişime geçin.");
+      else if (authError.status === 403 && authError.code === "ACCOUNT_INACTIVE") setError("Hesabınız aktif değil. Lütfen yöneticinizle iletişime geçin.");
+      else if (authError.status === 403) setError("Giriş isteği doğrulanamadı. Sayfayı yenileyip tekrar deneyin.");
       else setError("E-posta veya şifre hatalı.");
       return;
     }

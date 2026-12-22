@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert } from "@/components/ui/alert";
 import { FormField } from "@/components/shared/form-field";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { AdminForm } from "@/components/forms/application-admin-forms";
 import { INSTRUCTOR_ROLE_LABELS } from "@/config/training";
 import {
@@ -19,14 +20,33 @@ import { reportDurationAction } from "@/modules/payments/actions";
 export const selectClass = "h-10 w-full border border-input bg-background px-3 text-sm";
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
-/** Tek tıklık işlemler: sonucu gösterir, başarılıysa sayfayı sunucudan tazeler. */
-export function ActionButton({ action, label, variant = "outline", disabled }: { action: () => Promise<Result>; label: string; variant?: "outline" | "default" | "ghost"; disabled?: boolean }) {
+/**
+ * Tek tıklık işlemler: sonucu gösterir, başarılıysa sayfayı sunucudan tazeler.
+ * Geri alınamayan veya toplu bildirim gönderen işlemlerde `confirm` verilir; önce onay penceresi açılır.
+ */
+export function ActionButton({ action, label, variant = "outline", disabled, confirm }: { action: () => Promise<Result>; label: string; variant?: "outline" | "default" | "ghost"; disabled?: boolean; confirm?: { title: string; description: string } }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const run = async () => {
+    const r = await action().catch(() => ({ ok: false as const, error: "İşlem tamamlanamadı." }));
+    if (r.ok) router.refresh();
+    return r.ok ? undefined : r.error;
+  };
+  if (confirm) {
+    return (
+      <ConfirmDialog
+        title={confirm.title}
+        description={confirm.description}
+        confirmLabel={label}
+        onConfirm={run}
+        trigger={<Button type="button" size="sm" variant={variant} disabled={disabled}>{label}</Button>}
+      />
+    );
+  }
   return (
     <span className="inline-flex flex-col gap-1">
-      <Button type="button" size="sm" variant={variant} disabled={disabled || busy} onClick={async () => { setBusy(true); setError(null); const r = await action().catch(() => ({ ok: false as const, error: "İşlem tamamlanamadı." })); setBusy(false); if (r.ok) router.refresh(); else setError(r.error); }}>
+      <Button type="button" size="sm" variant={variant} disabled={disabled || busy} onClick={async () => { setBusy(true); setError(null); const e = await run(); setBusy(false); if (e) setError(e); }}>
         {busy ? "İşleniyor…" : label}
       </Button>
       {error ? <span role="alert" className="text-xs text-error">{error}</span> : null}
