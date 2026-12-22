@@ -5,7 +5,7 @@ import type { Role } from "@/generated/prisma/enums";
 /** Tüm tabloları boşaltır (yalnızca test veritabanı; setup-env bunu garanti eder). */
 export async function resetDatabase() {
   await db.$executeRawUnsafe(
-    `TRUNCATE TABLE "email_outbox", "instructor_payments", "training_duration_approvals", "instructor_rates", "attendance_history", "attendances", "attendance_sessions", "training_feedback", "training_answers", "training_questions", "training_materials", "training_instructors", "trainings", "admissions", "application_review_scores", "application_reviews", "application_criteria", "faculties", "audit_logs", "event_memberships", "event_faqs", "event_themes", "event_settings", "events", "user_roles", "sessions", "accounts", "verifications", "rate_limits", "users" CASCADE`,
+    `TRUNCATE TABLE "email_outbox", "team_members", "teams", "team_generations", "creative_inputs", "creative_input_fields", "instructor_payments", "training_duration_approvals", "instructor_rates", "attendance_history", "attendances", "attendance_sessions", "training_feedback", "training_answers", "training_questions", "training_materials", "training_instructors", "trainings", "admissions", "application_review_scores", "application_reviews", "application_criteria", "faculties", "audit_logs", "event_memberships", "event_faqs", "event_themes", "event_settings", "events", "user_roles", "sessions", "accounts", "verifications", "rate_limits", "users" CASCADE`,
   );
 }
 

@@ -145,6 +145,30 @@ async function seedTrainingCamp(eventId: string, organizerId: string, instructor
   }
 }
 
+/** Yaratıcı girdiler ve yayınlanmış iki takım (her biri 1 programcı + 1 tasarımcı). Takım varsa dokunmaz. */
+async function seedTeams(eventId: string, organizerId: string, participantIds: string[]) {
+  await db.eventSettings.update({ where: { eventId }, data: { teamCount: 2, programmersPerTeam: 1, designersPerTeam: 1 } });
+  if (!(await db.creativeInputField.count({ where: { eventId } }))) {
+    await db.creativeInputField.createMany({ data: [
+      { eventId, label: "Kavram 1", type: "TEXT", sortOrder: 10 }, { eventId, label: "Kavram 2", type: "TEXT", sortOrder: 20 },
+      { eventId, label: "Renk 1", type: "COLOR", sortOrder: 30 }, { eventId, label: "Renk 2", type: "COLOR", sortOrder: 40 },
+      { eventId, label: "Cümle", type: "SENTENCE", sortOrder: 50 },
+    ] });
+  }
+  if (await db.team.count({ where: { eventId } })) return;
+  const fields = await db.creativeInputField.findMany({ where: { eventId }, orderBy: { sortOrder: "asc" } });
+  const samples = [["Kar", "Fener", "#8FD3FF", "#FFB347", "Işık söndüğünde dünya değişir."], ["Robot", "Bahçe", "#3A4FC4", "#7BD389", "Her adımda bir çiçek açar."], ["Zaman", "Kedi", "#F25F5C", "#FFE066", "Saat geri sayınca kedi büyür."], ["Ada", "Rüzgar", "#247BA0", "#F2F4FF", "Rüzgar yön değiştirdikçe ada döner."]];
+  for (const [i, userId] of participantIds.entries()) {
+    for (const [j, f] of fields.entries()) await db.creativeInput.upsert({ where: { fieldId_userId: { fieldId: f.id, userId } }, update: {}, create: { fieldId: f.id, userId, value: samples[i % 4][j] } });
+  }
+  const generation = await db.teamGeneration.create({ data: { eventId, seed: 2026, status: "FINALIZED", finalizedAt: new Date(), createdById: organizerId, rules: { teamCount: 2, programmersPerTeam: 1, designersPerTeam: 1 }, assignment: { teams: [], unassigned: [] } } });
+  // katilimci1 (P) + katilimci2 (D) → Takım 1; katilimci3 (P) + katilimci4 (D) → Takım 2
+  for (const n of [1, 2]) {
+    await db.team.create({ data: { eventId, generationId: generation.id, number: n, name: n === 1 ? "Kar Fenerleri" : "Saat Kedileri", members: { create: [0, 1].map((k) => ({ eventId, userId: participantIds[(n - 1) * 2 + k], category: k === 0 ? "PROGRAMMER" as const : "DESIGNER" as const, changedById: organizerId })) } } });
+  }
+  await db.event.update({ where: { id: eventId }, data: { teamsPublishedAt: new Date() } });
+}
+
 async function main() {
   const password = SEED_ADMIN_PASSWORD!;
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
@@ -219,9 +243,11 @@ async function main() {
   for (const [i, name] of ["Elif Katılımcı", "Burak Katılımcı", "Zehra Katılımcı", "Kaan Katılımcı"].entries()) {
     const user = await upsertUser(`katilimci${i + 1}@kamp.test`, name, password);
     await member(running.id, user.id, "PARTICIPANT");
+    await db.eventMembership.update({ where: { eventId_userId_role: { eventId: running.id, userId: user.id, role: "PARTICIPANT" } }, data: { category: i % 2 === 0 ? "PROGRAMMER" : "DESIGNER" } });
     participants.push(user);
   }
   await seedTrainingCamp(running.id, organizerA.id, instructor.id, assistant.id, participants.map((p) => p.id));
+  await seedTeams(running.id, organizerA.id, participants.map((p) => p.id));
 
   console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı ve yoklama örnekleri.");
 }

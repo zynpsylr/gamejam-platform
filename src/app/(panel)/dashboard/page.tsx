@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { listMyTrainings } from "@/modules/trainings/queries";
 import { getMyAttendance } from "@/modules/attendance/queries";
+import { getMyTeams } from "@/modules/teams/queries";
 import { formatDateTime } from "@/utils/format";
 import { PageHeader } from "@/components/shared/page-header";
 import { PhaseBadge } from "@/components/shared/status-badge";
@@ -17,7 +18,7 @@ export const metadata: Metadata = { title: "Panelim" };
 
 export default async function DashboardPage() {
   const actor = await requireActor();
-  const [memberships, trainings, attendance] = await Promise.all([listMyMemberships(actor), listMyTrainings(actor), getMyAttendance(actor)]);
+  const [memberships, trainings, attendance, teams] = await Promise.all([listMyMemberships(actor), listMyTrainings(actor), getMyAttendance(actor), getMyTeams(actor)]);
   const now = new Date();
   const upcoming = trainings.filter((t) => t.status === "SCHEDULED" && t.endsAt >= now).slice(0, 3);
 
@@ -37,6 +38,14 @@ export default async function DashboardPage() {
           {a.eventName}: devam oranın %{a.summary.rate}, zorunlu oran %{a.minRate}. {a.summary.absent} oturuma katılmadın.
         </Alert>
       ))}
+      {teams.length ? (
+        <section className="mb-8">
+          <h2 className="mb-3 text-lg font-semibold">Takımım</h2>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {teams.map(({ team }) => <li key={team.id} className="border bg-card p-3 text-sm"><Link href={"/team/" + team.id} className="font-semibold text-link underline">{team.name}</Link> · {team.event.name} · {team.members.length} üye</li>)}
+          </ul>
+        </section>
+      ) : null}
       {upcoming.length ? (
         <section className="mb-8">
           <div className="mb-3 flex items-baseline justify-between"><h2 className="text-lg font-semibold">Yaklaşan eğitimler</h2><Link href="/trainings" className="text-sm underline">Tümü</Link></div>

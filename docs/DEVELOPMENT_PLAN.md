@@ -8,12 +8,12 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 
 | Alan (proje sahibinin aşama listesi) | Durum | Nerede |
 | --- | --- | --- |
-| 1 Kullanıcı/yetki, etkinlik, tema, genel site | Tamamlandı ve doğrulandı; logo/kapak dosya yükleme ve bölüm sıralama kısmen | `modules/users`, `modules/events`, `/admin/events`, `/events` |
+| 1 Kullanıcı/yetki, etkinlik, tema, genel site | Tamamlandı ve doğrulandı (kamp takvimi tarihleri eklendi); logo/kapak dosya yükleme ve bölüm sıralama kısmen | `modules/users`, `modules/events`, `/admin/events`, `/events` |
 | 1.1 Profil düzenleme, şifre değiştirme | Tamamlandı ve doğrulandı | `/profile`, `modules/users` |
 | 2 Başvuru, doğrulama, takip, puanlama, asil/yedek, kabul | Tamamlandı ve doğrulandı (sıralama CSV dahil) | `modules/applications`, `modules/admissions` |
 | 3 Rol bazlı panel, eğitim, materyal, yoklama, devam | Tamamlandı ve doğrulandı; jüri/takım kartları ilgili modüllerle gelecek | `modules/trainings`, `modules/attendance`, `/trainings`, `/admin/events/[id]/trainings`, `/attendance` |
 | 4 Eğitmen hakedişleri | Tamamlandı ve doğrulandı | `modules/payments`, `/payments`, `/admin/events/[id]/payments` |
-| 5 Yaratıcı girdiler ve takım oluşturma | Henüz geliştirilmedi | — |
+| 5 Yaratıcı girdiler ve takım oluşturma | Tamamlandı ve doğrulandı | `modules/creative`, `modules/teams`, `/team`, `/admin/events/[id]/teams` |
 | 6 Yarışma, görev, Devlog, destek | Henüz geliştirilmedi | — |
 | 7 Oyun teslimi, galeri, HTML5 oynatma | Henüz geliştirilmedi (HTML5 için ayrı origin harici yapılandırma ister) | — |
 | 8 Jüri ve sonuçlar, halkın favorisi | Henüz geliştirilmedi | — |
@@ -158,6 +158,19 @@ Proje sahibinin aşama listesindeki 3 (panel ve eğitim kampı) ve 4 (hakediş) 
 - **Diğer**: aday sıralaması için CSV dışa aktarma (Aşama 2.6 eksiği); CSV'lerde Excel için BOM ve formül enjeksiyonu kaçışı; ana sayfa hero'suna az sayıda piksel kar tanesi ("hareketi azalt" açıkken gizli); `dev`, `build`, `typecheck` öncesi `prisma generate` (yerelde eski Prisma client'tan kaynaklanan `studentReviewNote` tip hatasını önler); seed eğitim/yoklama/hakediş örnekleri ve 5 yeni sentetik hesap ekler (tekrar çalıştırılabilir).
 - **Doğrulama**: typecheck, lint, production build başarılı. Vitest 15 dosya, 128+ test (yoklama kuralları, hakediş hesabı, CSV birim testleri; süresi dolmuş QR, mükerrer yoklama, yetki, onaydan sonra tarife değişikliği, başkasının hakedişi, eş zamanlı onay, düzeltme entegrasyon testleri). Playwright 29 test (yeni: QR yoklama uçtan uca, hakediş onayı).
 - **Kapsam dışı / sonra**: materyal için dosya yükleme (şimdilik https bağlantı; dosya depolama altyapısıyla gelecek), uygulama içi bildirim (Aşama 9), eğitmen dashboard'unda destek talepleri (Aşama 6).
+
+## Aşama 4a — Yaratıcı girdiler ve takım oluşturma ✅ (22 Aralık 2026)
+
+Gereksinim listesindeki Aşama 5.
+
+- **Migration `teams`**: etkinlik takvimi alanları (eğitim başlangıç/bitiş, yaratıcı girdi son tarihi, yarışma başlangıç/bitiş, teslim son tarihi, jüri başlangıç/bitiş, sonuç açıklama) ve `teamsPublishedAt`; `EventSettings` takım kuralları (takım sayısı, takım başına programcı/tasarımcı); `EventMembership.category`; `CreativeInputField` (TEXT/COLOR/SENTENCE, zorunlu, aktif, sıra), `CreativeInput` (unique(fieldId, userId)); `TeamGeneration` (PREVIEW/FINALIZED/DISCARDED, tohum, kurallar ve atama JSON olarak dondurulur), `Team`, `TeamMember` (silinmez; `leftAt` + gerekçe; bir etkinlikte tek aktif takım için kısmi unique index). **Migration `participant_category_backfill`**: onaylı katılımcıların kategorisi kabul edilen başvurudan doldurulur.
+- **Kamp takvimi** (etkinlik yönetimi → "Kamp takvimi" sekmesi): isteğe bağlı kilometre taşları ve sıralama kuralları (ör. jüri teslimden sonra, sonuç jüriden sonra).
+- **Yaratıcı girdiler**: varsayılan alanlar tek tıkla (2 kavram, 2 renk, 1 cümle); alan ekleme/düzenleme/pasifleştirme; girdi toplanmış alanın türü değiştirilemez. Katılımcı renk seçiciyle girer; son tarihe (yoksa takımlar yayınlanana) kadar düzenler. Eksik girdi takibi. Takımlar yayınlanmadan kimse başkasının girdisini göremez; sonra yalnızca aktif takım arkadaşlarınınkini görür.
+- **Takım oluşturma** (`modules/teams/generate.ts`, birim testli): tohumlu karıştırma ile her takıma tam kural kadar programcı/tasarımcı; yetersiz adayda takım oluşmaz (açıklamalı hata); fazla adaylar "atanmadı" listesinde. Ön izleme saklanır; yeniden oluşturma eski ön izlemeyi geçersiz kılar; kesinleştirme yalnızca son ön izlemeyle ve aday listesi değişmediyse yapılır; yayın katılımcılara e-posta gönderir.
+- **Manuel değişiklik**: gerekçeyle taşıma/ekleme/çıkarma; eski üyelik kapanır, çıkarılan kişinin takım sayfası erişimi anında biter; kurala uymayan takım uyarıyla gösterilir; hepsi denetim kaydında.
+- **Takım çalışma alanı** (`/team`, `/team/[id]`): üyeler, kategoriler, profil bağlantıları, takım içi yaratıcı girdiler; takım adı, logo, tanıtım ve GitHub deposu (sürüm kontrollü). Erişim: aktif üye, organizatör, etkinlik eğitmenleri (salt okuma).
+- Etkinlik kopyalanınca takım kuralları ve girdi alanları gelir; takımlar ve girdiler gelmez. Seed iki yayınlanmış takım ve örnek girdiler ekler.
+- **Doğrulama**: Vitest 18 dosya, 140 test; Playwright 30 test (yeni: takım görünürlüğü, gerekçeli çıkarma, ayrılan üyeye 404).
 
 ## Aşama 4 — Game Jam ⏳ (sıradaki)
 

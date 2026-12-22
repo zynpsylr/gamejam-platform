@@ -12,6 +12,7 @@ import {
   addMemberSchema,
   createEventSchema,
   eventDatesSchema,
+  eventScheduleSchema,
   eventFaqSchema,
   eventGeneralSchema,
   eventSettingsSchema,
@@ -57,7 +58,7 @@ export async function createEvent(actor: Actor, raw: unknown) {
   return db
     .$transaction(async (tx) => {
       const source = input.copyFromEventId
-        ? await tx.event.findUnique({ where: { id: input.copyFromEventId }, include: { settings: true, theme: true, faqs: true } })
+        ? await tx.event.findUnique({ where: { id: input.copyFromEventId }, include: { settings: true, theme: true, faqs: true, creativeInputFields: { where: { isActive: true } } } })
         : null;
       if (input.copyFromEventId && !source) throw new NotFoundError("Kopyalanacak etkinlik bulunamadı.");
 
@@ -81,6 +82,9 @@ export async function createEvent(actor: Actor, raw: unknown) {
                   contactPhone: source.settings.contactPhone,
                   minAttendanceRate: source.settings.minAttendanceRate,
                   lateThresholdMinutes: source.settings.lateThresholdMinutes,
+                  teamCount: source.settings.teamCount,
+                  programmersPerTeam: source.settings.programmersPerTeam,
+                  designersPerTeam: source.settings.designersPerTeam,
                 }
               : {},
           },
@@ -101,6 +105,8 @@ export async function createEvent(actor: Actor, raw: unknown) {
               : {},
           },
           faqs: source ? { create: source.faqs.map(({ question, answer, sortOrder }) => ({ question, answer, sortOrder })) } : undefined,
+          // Yaratıcı girdi alanlarının tanımı kopyalanır; katılımcı girdileri kopyalanmaz.
+          creativeInputFields: source ? { create: source.creativeInputFields.map(({ label, type, required, sortOrder }) => ({ label, type, required, sortOrder })) } : undefined,
         },
       });
       await writeAudit(tx, {
@@ -127,6 +133,18 @@ export async function updateEventGeneral(actor: Actor, eventId: string, raw: unk
       return updated;
     })
     .catch(slugConflict);
+}
+
+/** Takvim kilometre taşları (eğitim, yaratıcı girdi, yarışma, teslim, jüri, sonuç). */
+export async function updateEventSchedule(actor: Actor, eventId: string, raw: unknown) {
+  const event = await requireManage(actor, eventId);
+  assertEditable(event);
+  const schedule = eventScheduleSchema.parse(raw);
+  return db.$transaction(async (tx) => {
+    const updated = await tx.event.update({ where: { id: eventId }, data: schedule });
+    await writeAudit(tx, { actorId: actor.id, eventId, action: "event.schedule_updated", entityType: "Event", entityId: eventId, metadata: Object.fromEntries(Object.entries(schedule).map(([k, v]) => [k, v ? (v as Date).toISOString() : null])) });
+    return updated;
+  });
 }
 
 export async function updateEventDates(actor: Actor, eventId: string, raw: unknown) {

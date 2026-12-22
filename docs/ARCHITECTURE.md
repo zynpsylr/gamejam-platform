@@ -222,3 +222,17 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 | Devam raporu, uyarı gönderme | ✓ | ✓ | — | kendi oranı |
 | Ücret tarifesi, süre onayı, ödeme durumu | ✓ | ✓ | — | — |
 | Süre bildirimi, hakediş görüntüleme | — | — | yalnızca kendisi | — |
+
+## Yaratıcı girdiler ve takımlar — 22 Aralık 2026
+
+- `modules/creative` (alan tanımları, katılımcı girdileri, `creativeInputsOpen`), `modules/teams` (`generate.ts` saf algoritma, `access.ts` takım erişimi, servis ve sorgular). Ortak `modules/events/lock.ts` etkinlik satırını kilitler.
+- **Takım oluşturma**: `generateTeams(adaylar, kurallar, tohum)`; adaylar kimliğe göre sıralanıp mulberry32 ile karıştırılır, böylece aynı tohum aynı sonucu verir ve ön izleme denetlenebilir. Kurallar hardcode değildir (`EventSettings`).
+- **Görünürlük**: yaratıcı girdiler takımlar yayınlanana kadar yalnızca sahibine ve organizatöre açıktır; yayından sonra takım sayfası yalnızca aktif üyeler, organizatör ve etkinlik eğitmenlerine açıktır. Ayrılan üyenin `leftAt` değeri dolduğu anda erişimi biter.
+- **Bütünlük**: `team_members_active_event_user_key` kısmi unique index'i bir katılımcının aynı etkinlikte iki aktif takımda olmasını veritabanı düzeyinde engeller; kesinleştirme ve üye değişiklikleri etkinlik kilidi altında çalışır.
+
+| İşlem | Yönetici/Organizatör | Eğitmen | Katılımcı |
+| --- | --- | --- | --- |
+| Girdi alanları, takım kuralları, oluşturma/kesinleştirme/yayın, üye değişikliği | ✓ | — | — |
+| Kendi yaratıcı girdisini girme | — | — | son tarihe kadar |
+| Takım sayfası | ✓ | salt okuma (yayından sonra) | yalnızca kendi aktif takımı (yayından sonra) |
+| Takım profili düzenleme | ✓ | — | aktif üye |

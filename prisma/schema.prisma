@@ -66,14 +66,14 @@ model User {
   createdAt     DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
 
-  sessions          Session[]
-  accounts          Account[]
-  roles             UserRole[]
-  eventMemberships  EventMembership[] @relation("MembershipUser")
-  assignedMembers   EventMembership[] @relation("MembershipAssignedBy")
-  createdEvents     Event[]           @relation("EventCreatedBy")
-  auditLogs         AuditLog[]
-  reviewedApplications Application[] @relation("StudentReviewer")
+  sessions             Session[]
+  accounts             Account[]
+  roles                UserRole[]
+  eventMemberships     EventMembership[]          @relation("MembershipUser")
+  assignedMembers      EventMembership[]          @relation("MembershipAssignedBy")
+  createdEvents        Event[]                    @relation("EventCreatedBy")
+  auditLogs            AuditLog[]
+  reviewedApplications Application[]              @relation("StudentReviewer")
   applicationReviews   ApplicationReview[]
   admissions           Admission[]
   trainingAssignments  TrainingInstructor[]
@@ -81,11 +81,15 @@ model User {
   trainingQuestions    TrainingQuestion[]
   trainingAnswers      TrainingAnswer[]
   trainingFeedback     TrainingFeedback[]
-  attendances          Attendance[]       @relation("AttendanceUser")
+  attendances          Attendance[]               @relation("AttendanceUser")
   attendanceChanges    AttendanceHistory[]
-  instructorRates      InstructorRate[]   @relation("RateInstructor")
+  instructorRates      InstructorRate[]           @relation("RateInstructor")
   durationApprovals    TrainingDurationApproval[] @relation("DurationInstructor")
   instructorPayments   InstructorPayment[]
+  creativeInputs       CreativeInput[]
+  teamGenerations      TeamGeneration[]           @relation("TeamGenerationCreatedBy")
+  teamMemberships      TeamMember[]               @relation("TeamMemberUser")
+  teamMemberChanges    TeamMember[]               @relation("TeamMemberChangedBy")
 
   @@index([isActive])
   @@index([createdAt])
@@ -167,35 +171,47 @@ model UserRole {
 // ---------------------------------------------------------------------------
 
 model Event {
-  id                  String             @id @default(uuid()) @db.Uuid
-  slug                String             @unique
-  name                String
-  year                Int
-  summary             String?
-  description         String?
-  location            String?
-  publishStatus       EventPublishStatus @default(DRAFT)
-  phase               EventPhase         @default(PRE_APPLICATION)
+  id                    String             @id @default(uuid()) @db.Uuid
+  slug                  String             @unique
+  name                  String
+  year                  Int
+  summary               String?
+  description           String?
+  location              String?
+  publishStatus         EventPublishStatus @default(DRAFT)
+  phase                 EventPhase         @default(PRE_APPLICATION)
   /// Tarihler taslakta boş olabilir; yayınlamak için zorunludur. Tutarlılık CHECK kısıtlarıyla da korunur.
-  applicationOpensAt  DateTime?          @db.Timestamptz(3)
-  applicationClosesAt DateTime?          @db.Timestamptz(3)
-  startsAt            DateTime?          @db.Timestamptz(3)
-  endsAt              DateTime?          @db.Timestamptz(3)
-  publishedAt         DateTime?          @db.Timestamptz(3)
-  archivedAt          DateTime?          @db.Timestamptz(3)
-  copiedFromId        String?            @db.Uuid
-  copiedFrom          Event?             @relation("EventCopies", fields: [copiedFromId], references: [id], onDelete: SetNull)
-  copies              Event[]            @relation("EventCopies")
-  createdById         String?            @db.Uuid
-  createdBy           User?              @relation("EventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
+  applicationOpensAt    DateTime?          @db.Timestamptz(3)
+  applicationClosesAt   DateTime?          @db.Timestamptz(3)
+  startsAt              DateTime?          @db.Timestamptz(3)
+  endsAt                DateTime?          @db.Timestamptz(3)
+  /// Etkinlik takvimi (isteğe bağlı kilometre taşları; aşama kuralları ve hatırlatmalar bunlara dayanır).
+  trainingStartsAt      DateTime?          @db.Timestamptz(3)
+  trainingEndsAt        DateTime?          @db.Timestamptz(3)
+  creativeInputDeadline DateTime?          @db.Timestamptz(3)
+  competitionStartsAt   DateTime?          @db.Timestamptz(3)
+  competitionEndsAt     DateTime?          @db.Timestamptz(3)
+  submissionDeadline    DateTime?          @db.Timestamptz(3)
+  juryStartsAt          DateTime?          @db.Timestamptz(3)
+  juryEndsAt            DateTime?          @db.Timestamptz(3)
+  resultsAt             DateTime?          @db.Timestamptz(3)
+  /// Takımlar katılımcılara bu anda açıldı (yayın sonrası yaratıcı girdiler takım içinde paylaşılır).
+  teamsPublishedAt      DateTime?          @db.Timestamptz(3)
+  publishedAt           DateTime?          @db.Timestamptz(3)
+  archivedAt            DateTime?          @db.Timestamptz(3)
+  copiedFromId          String?            @db.Uuid
+  copiedFrom            Event?             @relation("EventCopies", fields: [copiedFromId], references: [id], onDelete: SetNull)
+  copies                Event[]            @relation("EventCopies")
+  createdById           String?            @db.Uuid
+  createdBy             User?              @relation("EventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt             DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime           @updatedAt @db.Timestamptz(3)
 
-  settings    EventSettings?
-  theme       EventTheme?
-  faqs        EventFaq[]
-  memberships EventMembership[]
-  auditLogs   AuditLog[]
+  settings            EventSettings?
+  theme               EventTheme?
+  faqs                EventFaq[]
+  memberships         EventMembership[]
+  auditLogs           AuditLog[]
   applicationSettings ApplicationSettings?
   applicationFields   ApplicationFormField[]
   applications        Application[]
@@ -205,6 +221,10 @@ model Event {
   trainings           Training[]
   instructorRates     InstructorRate[]
   instructorPayments  InstructorPayment[]
+  creativeInputFields CreativeInputField[]
+  teams               Team[]
+  teamMembers         TeamMember[]
+  teamGenerations     TeamGeneration[]
 
   @@index([publishStatus, startsAt])
   @@index([year])
@@ -212,17 +232,21 @@ model Event {
 }
 
 model EventSettings {
-  eventId         String   @id @db.Uuid
-  event           Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  programmerQuota Int      @default(0)
-  designerQuota   Int      @default(0)
-  contactEmail    String?
-  contactPhone    String?
+  eventId              String   @id @db.Uuid
+  event                Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  programmerQuota      Int      @default(0)
+  designerQuota        Int      @default(0)
+  contactEmail         String?
+  contactPhone         String?
   /// Devam zorunluluğu: katılımcının en az devam oranı (%) ve geç sayılma eşiği (dakika).
-  minAttendanceRate    Int  @default(70)
-  lateThresholdMinutes Int  @default(15)
-  createdAt       DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+  minAttendanceRate    Int      @default(70)
+  lateThresholdMinutes Int      @default(15)
+  /// Takım kuralları: takım sayısı ve her takımdaki programcı/tasarımcı sayısı (0 = ayarlanmadı).
+  teamCount            Int      @default(0)
+  programmersPerTeam   Int      @default(0)
+  designersPerTeam     Int      @default(0)
+  createdAt            DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
 
   @@map("event_settings")
 }
@@ -272,17 +296,19 @@ model EventFaq {
 
 /// Kullanıcının bir etkinlikteki rolü. Aynı kullanıcı aynı etkinlikte birden fazla role sahip olabilir.
 model EventMembership {
-  id           String   @id @default(uuid()) @db.Uuid
-  eventId      String   @db.Uuid
-  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  userId       String   @db.Uuid
-  user         User     @relation("MembershipUser", fields: [userId], references: [id], onDelete: Cascade)
+  id           String               @id @default(uuid()) @db.Uuid
+  eventId      String               @db.Uuid
+  event        Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId       String               @db.Uuid
+  user         User                 @relation("MembershipUser", fields: [userId], references: [id], onDelete: Cascade)
   role         Role
   /// Kişinin adı, fotoğrafı ve rolü herkese açık sitede gösterilebilir mi? Varsayılan kapalı (açık izin gerekir).
-  isPublic     Boolean  @default(false)
-  assignedById String?  @db.Uuid
-  assignedBy   User?    @relation("MembershipAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  isPublic     Boolean              @default(false)
+  /// Katılımcının kategorisi (kabul edilen başvurudan gelir); takım oluşturmada kullanılır.
+  category     ApplicationCategory?
+  assignedById String?              @db.Uuid
+  assignedBy   User?                @relation("MembershipAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
 
   @@unique([eventId, userId, role])
   @@index([userId])
@@ -348,12 +374,13 @@ enum EmailDeliveryStatus {
 }
 
 model Faculty {
-  id          String       @id @default(uuid()) @db.Uuid
-  name        String       @unique
-  isActive    Boolean      @default(true)
-  departments Department[]
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String        @unique
+  isActive     Boolean       @default(true)
+  departments  Department[]
   applications Application[]
-  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+
   @@map("faculties")
 }
 
@@ -365,23 +392,25 @@ model Department {
   isActive     Boolean       @default(true)
   applications Application[]
   createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+
   @@unique([facultyId, name])
   @@map("departments")
 }
 
 model ApplicationSettings {
-  eventId             String   @id @db.Uuid
-  event               Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  isEnabled           Boolean  @default(false)
-  allowedEmailDomains String[] @default(["baun.edu.tr"])
+  eventId                    String   @id @db.Uuid
+  event                      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  isEnabled                  Boolean  @default(false)
+  allowedEmailDomains        String[] @default(["baun.edu.tr"])
   /// Öncelik kuralları: bu sınıflardaki adaylar ağırlıklı puana gradePriorityBonus ekler (0–100 ölçeğinde puan).
-  priorityGrades      Int[]    @default([2, 3])
-  gradePriorityBonus  Int      @default(0)
+  priorityGrades             Int[]    @default([2, 3])
+  gradePriorityBonus         Int      @default(0)
   /// Önceki etkinliklerde kabul edilmemiş (ret/yedek) adaylara eklenen puan.
-  previouslyNotAcceptedBonus Int @default(0)
+  previouslyNotAcceptedBonus Int      @default(0)
   /// Kabul davetine yanıt süresi (saat). Süresi dolan davet geçersizdir.
-  invitationResponseHours Int @default(72)
-  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+  invitationResponseHours    Int      @default(72)
+  updatedAt                  DateTime @updatedAt @db.Timestamptz(3)
+
   @@map("application_settings")
 }
 
@@ -397,6 +426,7 @@ model ApplicationFormField {
   options   String[]             @default([])
   sortOrder Int                  @default(0)
   answers   ApplicationAnswer[]
+
   @@unique([eventId, key])
   @@index([eventId, isActive, sortOrder])
   @@map("application_form_fields")
@@ -404,63 +434,65 @@ model ApplicationFormField {
 
 /// Mail verification token is single use. The browser session has an independent, hashed credential.
 model ApplicationAccess {
-  id              String    @id @default(uuid()) @db.Uuid
-  eventId         String    @db.Uuid
-  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  email           String
-  tokenHash       String?   @unique
-  tokenExpiresAt  DateTime? @db.Timestamptz(3)
-  sessionHash     String?   @unique
+  id               String    @id @default(uuid()) @db.Uuid
+  eventId          String    @db.Uuid
+  event            Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  email            String
+  tokenHash        String?   @unique
+  tokenExpiresAt   DateTime? @db.Timestamptz(3)
+  sessionHash      String?   @unique
   sessionExpiresAt DateTime? @db.Timestamptz(3)
-  emailVerifiedAt DateTime? @db.Timestamptz(3)
-  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  emailVerifiedAt  DateTime? @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
   @@unique([eventId, email])
   @@map("application_accesses")
 }
 
 model Application {
-  id                  String                    @id @default(uuid()) @db.Uuid
-  eventId             String                    @db.Uuid
-  event               Event                     @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  email               String
-  emailVerifiedAt     DateTime                  @db.Timestamptz(3)
-  fullName            String
-  studentNumber       String
-  phone               String
-  facultyId           String                    @db.Uuid
-  faculty             Faculty                   @relation(fields: [facultyId], references: [id], onDelete: Restrict)
-  departmentId        String?                   @db.Uuid
-  department          Department?               @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  departmentName      String
-  grade               Int
-  gpa                 Decimal                   @db.Decimal(3, 2)
-  category            ApplicationCategory
-  github              String?
-  portfolio           String?
-  hasGameExperience   Boolean?
-  technologies        String?
-  motivation          String?
-  studentStatus       StudentVerificationStatus @default(PENDING)
-  studentReviewNote   String?
-  studentReviewedById String?                   @db.Uuid
-  studentReviewedBy   User?                     @relation("StudentReviewer", fields: [studentReviewedById], references: [id], onDelete: SetNull)
-  studentReviewedAt   DateTime?                 @db.Timestamptz(3)
-  status              ApplicationStatus         @default(SUBMITTED)
-  publicResult        String?
-  resultPublishedAt   DateTime?                 @db.Timestamptz(3)
+  id                   String                    @id @default(uuid()) @db.Uuid
+  eventId              String                    @db.Uuid
+  event                Event                     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  email                String
+  emailVerifiedAt      DateTime                  @db.Timestamptz(3)
+  fullName             String
+  studentNumber        String
+  phone                String
+  facultyId            String                    @db.Uuid
+  faculty              Faculty                   @relation(fields: [facultyId], references: [id], onDelete: Restrict)
+  departmentId         String?                   @db.Uuid
+  department           Department?               @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  departmentName       String
+  grade                Int
+  gpa                  Decimal                   @db.Decimal(3, 2)
+  category             ApplicationCategory
+  github               String?
+  portfolio            String?
+  hasGameExperience    Boolean?
+  technologies         String?
+  motivation           String?
+  studentStatus        StudentVerificationStatus @default(PENDING)
+  studentReviewNote    String?
+  studentReviewedById  String?                   @db.Uuid
+  studentReviewedBy    User?                     @relation("StudentReviewer", fields: [studentReviewedById], references: [id], onDelete: SetNull)
+  studentReviewedAt    DateTime?                 @db.Timestamptz(3)
+  status               ApplicationStatus         @default(SUBMITTED)
+  publicResult         String?
+  resultPublishedAt    DateTime?                 @db.Timestamptz(3)
   /// Organizatörün sıralamadan bağımsız, gerekçeli manuel kararı (yayın öncesi). Boşsa sıralama önerisi uygulanır.
   manualDecision       ApplicationStatus?
   manualDecisionReason String?
   /// Sonuç yayınlandığı andaki ağırlıklı puan ve kategori içi sıra (dondurulur; yedek daveti bu sırayı izler).
-  rankScore           Decimal?                  @db.Decimal(6, 2)
-  rankPosition        Int?
-  version             Int                       @default(1)
-  files               StoredFile[]
-  answers             ApplicationAnswer[]
-  reviews             ApplicationReview[]
-  admission           Admission?
-  createdAt           DateTime                  @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime                  @updatedAt @db.Timestamptz(3)
+  rankScore            Decimal?                  @db.Decimal(6, 2)
+  rankPosition         Int?
+  version              Int                       @default(1)
+  files                StoredFile[]
+  answers              ApplicationAnswer[]
+  reviews              ApplicationReview[]
+  admission            Admission?
+  createdAt            DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime                  @updatedAt @db.Timestamptz(3)
+
   @@unique([eventId, studentNumber])
   @@unique([eventId, email])
   @@index([eventId, studentStatus, status, createdAt])
@@ -475,6 +507,7 @@ model ApplicationAnswer {
   field         ApplicationFormField @relation(fields: [fieldId], references: [id], onDelete: Restrict)
   labelSnapshot String
   value         String
+
   @@unique([applicationId, fieldId])
   @@map("application_answers")
 }
@@ -490,6 +523,7 @@ model StoredFile {
   size          Int
   checksum      String
   createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+
   @@index([applicationId, createdAt])
   @@map("stored_files")
 }
@@ -508,6 +542,7 @@ model EmailOutbox {
   sentAt      DateTime?           @db.Timestamptz(3)
   lastError   String?
   createdAt   DateTime            @default(now()) @db.Timestamptz(3)
+
   @@index([status, availableAt])
   @@map("email_outbox")
 }
@@ -605,16 +640,16 @@ enum TrainingStatus {
 }
 
 model Training {
-  id          String               @id @default(uuid()) @db.Uuid
-  eventId     String               @db.Uuid
-  event       Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  id          String                     @id @default(uuid()) @db.Uuid
+  eventId     String                     @db.Uuid
+  event       Event                      @relation(fields: [eventId], references: [id], onDelete: Restrict)
   title       String
   description String?
   location    String?
-  startsAt    DateTime             @db.Timestamptz(3)
-  endsAt      DateTime             @db.Timestamptz(3)
-  status      TrainingStatus       @default(SCHEDULED)
-  version     Int                  @default(1)
+  startsAt    DateTime                   @db.Timestamptz(3)
+  endsAt      DateTime                   @db.Timestamptz(3)
+  status      TrainingStatus             @default(SCHEDULED)
+  version     Int                        @default(1)
   instructors TrainingInstructor[]
   materials   TrainingMaterial[]
   questions   TrainingQuestion[]
@@ -623,8 +658,8 @@ model Training {
   approvals   TrainingDurationApproval[]
   rates       InstructorRate[]
   payments    InstructorPayment[]
-  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime             @updatedAt @db.Timestamptz(3)
+  createdAt   DateTime                   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime                   @updatedAt @db.Timestamptz(3)
 
   @@index([eventId, startsAt])
   @@map("trainings")
@@ -793,16 +828,16 @@ enum PaymentStatus {
 
 /// Eğitmenin saatlik ücreti. Değişiklik yeni satır olarak eklenir (geçmiş korunur). trainingId doluysa yalnızca o eğitime özeldir.
 model InstructorRate {
-  id          String   @id @default(uuid()) @db.Uuid
-  eventId     String   @db.Uuid
-  event       Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  userId      String   @db.Uuid
-  user        User     @relation("RateInstructor", fields: [userId], references: [id], onDelete: Restrict)
-  trainingId  String?  @db.Uuid
+  id          String    @id @default(uuid()) @db.Uuid
+  eventId     String    @db.Uuid
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  userId      String    @db.Uuid
+  user        User      @relation("RateInstructor", fields: [userId], references: [id], onDelete: Restrict)
+  trainingId  String?   @db.Uuid
   training    Training? @relation(fields: [trainingId], references: [id], onDelete: Restrict)
-  hourlyRate  Decimal  @db.Decimal(12, 2)
-  createdById String?  @db.Uuid
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  hourlyRate  Decimal   @db.Decimal(12, 2)
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
 
   @@index([eventId, userId, createdAt])
   @@map("instructor_rates")
@@ -810,20 +845,20 @@ model InstructorRate {
 
 /// Eğitmenin bildirdiği gerçekleşen süre ve organizatör onayı. Onayda ücret InstructorPayment'a dondurulur.
 model TrainingDurationApproval {
-  id               String                 @id @default(uuid()) @db.Uuid
-  trainingId       String                 @db.Uuid
-  training         Training               @relation(fields: [trainingId], references: [id], onDelete: Restrict)
-  instructorId     String                 @db.Uuid
-  instructor       User                   @relation("DurationInstructor", fields: [instructorId], references: [id], onDelete: Restrict)
-  reportedMinutes  Int
-  reportedAt       DateTime               @default(now()) @db.Timestamptz(3)
-  instructorNote   String?
-  status           DurationApprovalStatus @default(REPORTED)
-  approvedMinutes  Int?
-  reviewedById     String?                @db.Uuid
-  reviewedAt       DateTime?              @db.Timestamptz(3)
-  reviewNote       String?
-  payments         InstructorPayment[]
+  id              String                 @id @default(uuid()) @db.Uuid
+  trainingId      String                 @db.Uuid
+  training        Training               @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  instructorId    String                 @db.Uuid
+  instructor      User                   @relation("DurationInstructor", fields: [instructorId], references: [id], onDelete: Restrict)
+  reportedMinutes Int
+  reportedAt      DateTime               @default(now()) @db.Timestamptz(3)
+  instructorNote  String?
+  status          DurationApprovalStatus @default(REPORTED)
+  approvedMinutes Int?
+  reviewedById    String?                @db.Uuid
+  reviewedAt      DateTime?              @db.Timestamptz(3)
+  reviewNote      String?
+  payments        InstructorPayment[]
 
   @@unique([trainingId, instructorId])
   @@index([status])
@@ -831,27 +866,134 @@ model TrainingDurationApproval {
 }
 
 model InstructorPayment {
-  id               String                   @id @default(uuid()) @db.Uuid
-  eventId          String                   @db.Uuid
-  event            Event                    @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  userId           String                   @db.Uuid
-  user             User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
-  trainingId       String                   @db.Uuid
-  training         Training                 @relation(fields: [trainingId], references: [id], onDelete: Restrict)
-  approvalId       String                   @db.Uuid
-  approval         TrainingDurationApproval @relation(fields: [approvalId], references: [id], onDelete: Restrict)
-  minutes          Int
+  id         String                   @id @default(uuid()) @db.Uuid
+  eventId    String                   @db.Uuid
+  event      Event                    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  userId     String                   @db.Uuid
+  user       User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  trainingId String                   @db.Uuid
+  training   Training                 @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  approvalId String                   @db.Uuid
+  approval   TrainingDurationApproval @relation(fields: [approvalId], references: [id], onDelete: Restrict)
+  minutes    Int
   /// Onay anındaki saatlik ücret; sonraki ücret değişikliklerinden etkilenmez.
-  hourlyRate       Decimal                  @db.Decimal(12, 2)
-  amount           Decimal                  @db.Decimal(12, 2)
-  status           PaymentStatus            @default(PENDING)
-  paidAt           DateTime?                @db.Timestamptz(3)
-  note             String?
-  createdAt        DateTime                 @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime                 @updatedAt @db.Timestamptz(3)
+  hourlyRate Decimal                  @db.Decimal(12, 2)
+  amount     Decimal                  @db.Decimal(12, 2)
+  status     PaymentStatus            @default(PENDING)
+  paidAt     DateTime?                @db.Timestamptz(3)
+  note       String?
+  createdAt  DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime                 @updatedAt @db.Timestamptz(3)
 
   @@index([eventId, userId])
   @@index([approvalId])
   @@index([userId, status])
   @@map("instructor_payments")
+}
+
+enum CreativeInputType {
+  TEXT
+  COLOR
+  SENTENCE
+}
+
+/// Etkinlik bazlı yaratıcı girdi alanı (varsayılan: iki kavram, iki renk, bir cümle).
+model CreativeInputField {
+  id        String            @id @default(uuid()) @db.Uuid
+  eventId   String            @db.Uuid
+  event     Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  label     String
+  type      CreativeInputType
+  required  Boolean           @default(true)
+  isActive  Boolean           @default(true)
+  sortOrder Int               @default(0)
+  inputs    CreativeInput[]
+  createdAt DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, sortOrder])
+  @@map("creative_input_fields")
+}
+
+model CreativeInput {
+  id        String             @id @default(uuid()) @db.Uuid
+  fieldId   String             @db.Uuid
+  field     CreativeInputField @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  userId    String             @db.Uuid
+  user      User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  value     String
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@unique([fieldId, userId])
+  @@index([userId])
+  @@map("creative_inputs")
+}
+
+enum TeamGenerationStatus {
+  PREVIEW
+  FINALIZED
+  DISCARDED
+}
+
+/// Her oluşturma denemesi saklanır (ön izleme → kesinleştirme). Atamalar JSON olarak dondurulur.
+model TeamGeneration {
+  id          String               @id @default(uuid()) @db.Uuid
+  eventId     String               @db.Uuid
+  event       Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  status      TeamGenerationStatus @default(PREVIEW)
+  seed        Int
+  /// [{ number, members: [{ userId, category }] }]
+  assignment  Json
+  rules       Json
+  createdById String?              @db.Uuid
+  createdBy   User?                @relation("TeamGenerationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  finalizedAt DateTime?            @db.Timestamptz(3)
+  teams       Team[]
+
+  @@index([eventId, createdAt])
+  @@map("team_generations")
+}
+
+model Team {
+  id           String          @id @default(uuid()) @db.Uuid
+  eventId      String          @db.Uuid
+  event        Event           @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  generationId String?         @db.Uuid
+  generation   TeamGeneration? @relation(fields: [generationId], references: [id], onDelete: SetNull)
+  number       Int
+  name         String
+  logoUrl      String?
+  bio          String?
+  githubUrl    String?
+  version      Int             @default(1)
+  members      TeamMember[]
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@unique([eventId, number])
+  @@map("teams")
+}
+
+/// Üyelik kayıtları silinmez; ayrılan üyenin leftAt alanı dolar ve takım yetkileri o anda biter.
+/// Bir katılımcı bir etkinlikte en fazla bir aktif takımda olabilir (kısmi unique index, migration'da).
+model TeamMember {
+  id          String              @id @default(uuid()) @db.Uuid
+  teamId      String              @db.Uuid
+  team        Team                @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  eventId     String              @db.Uuid
+  event       Event               @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  userId      String              @db.Uuid
+  user        User                @relation("TeamMemberUser", fields: [userId], references: [id], onDelete: Restrict)
+  category    ApplicationCategory
+  joinedAt    DateTime            @default(now()) @db.Timestamptz(3)
+  leftAt      DateTime?           @db.Timestamptz(3)
+  leftReason  String?
+  changedById String?             @db.Uuid
+  changedBy   User?               @relation("TeamMemberChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([teamId])
+  @@index([eventId, userId])
+  @@map("team_members")
 }

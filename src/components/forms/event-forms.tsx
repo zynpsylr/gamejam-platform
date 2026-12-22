@@ -32,6 +32,7 @@ import {
   removeMemberAction,
   setMemberVisibilityAction,
   updateEventDatesAction,
+  updateEventScheduleAction,
   updateEventGeneralAction,
   updateEventSettingsAction,
   updateEventThemeAction,
@@ -41,6 +42,8 @@ import {
   addMemberSchema,
   createEventSchema,
   eventDatesSchema,
+  eventScheduleSchema,
+  EVENT_SCHEDULE_FIELDS,
   eventFaqSchema,
   eventGeneralSchema,
   eventSettingsSchema,
@@ -48,6 +51,7 @@ import {
   type AddMemberInput,
   type CreateEventInput,
   type EventDatesInput,
+  type EventScheduleInput,
   type EventFaqInput,
   type EventGeneralInput,
   type EventSettingsInput,
@@ -205,6 +209,23 @@ export function EventDatesForm({ eventId, defaultValues, disabled }: { eventId: 
       <p className="text-sm text-muted-foreground">Saatler Türkiye saatiyle ({APP_TIME_ZONE}) girilir. Yayınlamak için dört tarihin de dolu olması gerekir.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map(([name, label]) => (
+          <FormField key={name} id={name} label={label} error={err(f, name)}>
+            <Input id={name} type="datetime-local" aria-invalid={!!err(f, name)} {...form.register(name)} />
+          </FormField>
+        ))}
+      </div>
+    </FormCard>
+  );
+}
+
+export function EventScheduleForm({ eventId, defaultValues, disabled }: { eventId: string; defaultValues: EventScheduleInput; disabled: boolean }) {
+  const { form, onSubmit, result } = useActionForm(eventScheduleSchema, defaultValues, (v) => updateEventScheduleAction(eventId, v));
+  const f = form as unknown as UseFormReturn<never>;
+  return (
+    <FormCard onSubmit={onSubmit} result={result} disabled={disabled} submitting={form.formState.isSubmitting}>
+      <p className="text-sm text-muted-foreground">Kamp takvimi. Hepsi isteğe bağlıdır; boş bırakılan adım için tarih kuralı uygulanmaz. Yaratıcı girdi son tarihi geçince girdiler kilitlenir.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {EVENT_SCHEDULE_FIELDS.map(([name, label]) => (
           <FormField key={name} id={name} label={label} error={err(f, name)}>
             <Input id={name} type="datetime-local" aria-invalid={!!err(f, name)} {...form.register(name)} />
           </FormField>

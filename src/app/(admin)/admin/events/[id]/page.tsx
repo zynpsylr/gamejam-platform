@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   EventDatesForm,
+  EventScheduleForm,
   EventFaqManager,
   EventGeneralForm,
   EventSettingsForm,
@@ -20,6 +21,7 @@ import { isSystemAdmin, requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getManageableEvent, listRecentEventAudit } from "@/modules/events/queries";
 import { toLocalDateTimeInput } from "@/utils/datetime";
+import { EVENT_SCHEDULE_FIELDS, type EventScheduleInput } from "@/modules/events/schemas";
 
 export const metadata: Metadata = { title: "Etkinlik yönetimi" };
 
@@ -57,6 +59,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/trainings`}>Eğitim programı</Link></Button>
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/attendance`}>Yoklama raporu</Link></Button>
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/payments`}>Eğitmen hakedişleri</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/teams`}>Takımlar ve yaratıcı girdiler</Link></Button>
           {
           admin ? (
             <Button asChild variant="outline">
@@ -76,6 +79,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
           <TabsTrigger value="status">Durum</TabsTrigger>
           <TabsTrigger value="general">Genel bilgiler</TabsTrigger>
           <TabsTrigger value="dates">Tarihler</TabsTrigger>
+          <TabsTrigger value="schedule">Kamp takvimi</TabsTrigger>
           <TabsTrigger value="settings">Kontenjan ve iletişim</TabsTrigger>
           <TabsTrigger value="theme">Görsel tema</TabsTrigger>
           <TabsTrigger value="faq">SSS</TabsTrigger>
@@ -114,6 +118,13 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
               startsAt: toLocalDateTimeInput(event.startsAt),
               endsAt: toLocalDateTimeInput(event.endsAt),
             }}
+          />
+        </TabsContent>
+        <TabsContent value="schedule">
+          <EventScheduleForm
+            eventId={event.id}
+            disabled={readOnly}
+            defaultValues={Object.fromEntries(EVENT_SCHEDULE_FIELDS.map(([key]) => [key, toLocalDateTimeInput(event[key])])) as EventScheduleInput}
           />
         </TabsContent>
         <TabsContent value="settings">
