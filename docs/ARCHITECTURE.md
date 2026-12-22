@@ -91,6 +91,8 @@ Menülerin gizlenmesi yalnızca kullanıcı deneyimidir; her server action ve so
 
 ### Faz 1 yetki matrisi
 
+Tüm modülleri kapsayan güncel matris: [AUTHORIZATION.md](AUTHORIZATION.md).
+
 | İşlem | SYSTEM_ADMIN | ORGANIZER (o etkinlikte) | Diğer roller |
 |---|---|---|---|
 | Yönetim paneline giriş | ✓ | ✓ | ✗ |
@@ -202,3 +204,147 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - Süre aşımı hem işlem anında (onay/davet) hem `src/jobs/email-worker.ts` döngüsünde `expireOverdueAdmissions` ile uygulanır.
 - GitHub özeti `lib/github.ts`: herkese açık REST API, 3 sn zaman aşımı, hata/limitte `null`; sayfada `<Suspense>` içinde akışla gelir.
 - Herkese açık `listPublicEvents` / `getPublicEvent` yalnızca `PUBLISHED`/`ARCHIVED` kayıtları ve `select` ile herkese açık alanları okur.
+
+## Eğitim kampı, yoklama ve hakediş — 22 Aralık 2026
+
+- Modüller: `modules/trainings` (eğitim, materyal, soru-cevap, değerlendirme; `access.ts` eğitim erişimini tek yerde hesaplar), `modules/attendance` (`rules.ts` saf kurallar: geç kalma, QR geçerliliği, devam oranı), `modules/payments` (`calc.ts`: Decimal ile tutar ve geçerli tarife seçimi).
+- **Eğitim erişimi**: sistem yöneticisi ve etkinlik organizatörü her şeyi yönetir; etkinliğin eğitmen/yardımcı eğitmenleri eğitimleri görür, atandıkları eğitimde materyal, yanıt, yoklama ve süre bildirimi yapar (organizatör de yoklama alabilir); katılımcılar görüntüler, soru sorar, değerlendirir, yoklama verir. Taslak etkinlik yalnızca organizatöre açıktır; yetkisiz erişim 404'tür.
+- **QR yoklama**: 32 baytlık rastgele anahtar yalnızca üretildiği yanıtta döner; veritabanında SHA-256 özeti ve son geçerlilik saklanır. Yeni QR eskisini geçersiz kılar. Yoklama `/attend?t=` sayfasında giriş yapmış kullanıcının bilinçli buton basışıyla alınır (bağlantı önizlemesi yoklama oluşturmaz). Mükerrerlik unique(sessionId, userId) ile garanti edilir.
+- **Devam oranı**: (katıldı + geç) / (başlangıcı geçmiş, iptal edilmemiş eğitimlerin oturumları − mazeretli). Eşik ve geç kalma süresi `EventSettings`'tedir.
+- **Hakediş**: `InstructorRate` satırları değiştirilmez; yeni ücret yeni satırdır. Onay transaction'ı süre onayını `updateMany(status = REPORTED)` ile koşullu günceller (eş zamanlı iki onaydan biri başarısız olur), onay anına kadar eklenmiş tarifelerden eğitime özel olanı, yoksa genel olanı seçer ve tutarı `InstructorPayment`'a dondurur. Bir onaya en fazla bir iptal edilmemiş hakediş bağlanabilir (kısmi unique index). Düzeltme iptal + yeniden bildirim/onay ile yapılır; hepsi denetim kaydına yazılır.
+- **CSV**: `lib/csv.ts` (`;` ayraç, BOM, `= + - @` ile başlayan hücrelerde formül kaçışı), `lib/export-route.ts` etkinlik bazlı rota sarmalayıcısı; yetki kontrolü sorgu katmanında.
+- **Yetki matrisi eklemesi**
+
+| İşlem | Yönetici | Organizatör | Eğitmen/Yardımcı | Katılımcı |
+| --- | --- | --- | --- | --- |
+| Eğitim oluştur/düzenle/iptal | ✓ | ✓ (kendi etkinliği) | — | — |
+| Materyal ekle/gizle, soru yanıtla, tamamlandı işaretle | ✓ | ✓ | atandığı eğitim | — |
+| Yoklama oturumu, QR, elle yoklama/düzeltme | ✓ | ✓ | atandığı eğitim | — |
+| QR ile yoklama verme, soru, değerlendirme | — | — | — | kendi etkinliği |
+| Devam raporu, uyarı gönderme | ✓ | ✓ | — | kendi oranı |
+| Ücret tarifesi, süre onayı, ödeme durumu | ✓ | ✓ | — | — |
+| Süre bildirimi, hakediş görüntüleme | — | — | yalnızca kendisi | — |
+
+## Yaratıcı girdiler ve takımlar — 22 Aralık 2026
+
+- `modules/creative` (alan tanımları, katılımcı girdileri, `creativeInputsOpen`), `modules/teams` (`generate.ts` saf algoritma, `access.ts` takım erişimi, servis ve sorgular). Ortak `modules/events/lock.ts` etkinlik satırını kilitler.
+- **Takım oluşturma**: `generateTeams(adaylar, kurallar, tohum)`; adaylar kimliğe göre sıralanıp mulberry32 ile karıştırılır, böylece aynı tohum aynı sonucu verir ve ön izleme denetlenebilir. Kurallar hardcode değildir (`EventSettings`).
+- **Görünürlük**: yaratıcı girdiler takımlar yayınlanana kadar yalnızca sahibine ve organizatöre açıktır; yayından sonra takım sayfası yalnızca aktif üyeler, organizatör ve etkinlik eğitmenlerine açıktır. Ayrılan üyenin `leftAt` değeri dolduğu anda erişimi biter.
+- **Bütünlük**: `team_members_active_event_user_key` kısmi unique index'i bir katılımcının aynı etkinlikte iki aktif takımda olmasını veritabanı düzeyinde engeller; kesinleştirme ve üye değişiklikleri etkinlik kilidi altında çalışır.
+
+| İşlem | Yönetici/Organizatör | Eğitmen | Katılımcı |
+| --- | --- | --- | --- |
+| Girdi alanları, takım kuralları, oluşturma/kesinleştirme/yayın, üye değişikliği | ✓ | — | — |
+| Kendi yaratıcı girdisini girme | — | — | son tarihe kadar |
+| Takım sayfası | ✓ | salt okuma (yayından sonra) | yalnızca kendi aktif takımı (yayından sonra) |
+| Takım profili düzenleme | ✓ | — | aktif üye |
+
+## Yarışma ve takım çalışma alanı — 22 Aralık 2026
+
+- `modules/competition` (`rules.ts`: `isThemeRevealed`, `themeRevealTime`; servis: ayarlar, süre uzatma, `notifyRevealedThemes`), `modules/workspace` (görev, Devlog, destek).
+- **Tema sızıntısı önlemi**: tema metni yalnızca sunucu sorgu katmanında, açıklanma kontrolünden sonra yanıt nesnesine eklenir; istemci bileşenlerine açıklanmamış tema hiç geçmez. Genel sayfa ve panel aynı kuralı kullanır.
+- **Zamanlanmış iş**: tema açıklama bildirimi işçi döngüsünde; tekil koşullu güncelleme + `dedupeKey` ile idempotent.
+- **Destek erişimi**: takım üyeleri ve organizatör tüm takım taleplerini; eğitmenler yalnızca kendilerine atanan veya atanmamış talepleri görür/yanıtlar.
+
+| İşlem | Organizatör | Eğitmen | Takım üyesi |
+| --- | --- | --- | --- |
+| Tema, kurallar, süre uzatma | ✓ | — | — |
+| Temayı açıklanmadan görme | ✓ | — | — |
+| Görev, Devlog yazma | ✓ | salt okuma | ✓ (kendi takımı) |
+| Devlog gizleme | ✓ | — | — |
+| Destek talebi açma / kapatma | kapatma | — | ✓ |
+| Destek yanıtlama | ✓ | atanmış veya atanmamış talepler | ✓ |
+
+## Oyun teslimi ve izole HTML5 oynatma — 22 Aralık 2026
+
+- `modules/games`: `build.ts` (saf ZIP doğrulama, testli), `rules.ts` (teslim penceresi, yayın geçişleri), `play-token.ts` (HMAC imzalı süreli oynatma yolu), `access.ts`, `service.ts`, `queries.ts`, `actions.ts`.
+- **Yükleme rotası**: `POST /api/teams/[id]/game/versions` (server action gövde sınırı 11 MB'ta kalır). Origin başlığı APP_URL olmalı, oturum çerezi SameSite=Lax; `Content-Length` gövde okunmadan önce denetlenir. Dosyalar önce diske yazılır, kayıt transaction'ı başarısız olursa klasör silinir.
+- **Depolama**: `STORAGE_DIR/games/<sürüm>/` (0700/0600), `STORAGE_DIR/images/<uuid>.webp`. Sürümler değişmez, silinmez.
+- **Oyun origin'i**: `GAMES_ORIGIN` (üretimde zorunlu, APP_URL'den farklı host, https). Aynı Next.js uygulaması `/play/*` isteklerini yalnızca bu host'tan kabul eder. Ters vekilde oyun alan adına yalnızca `/play/` yolunu yönlendirin, diğer yolları 404 yapın; ana alan adındaki çerezler host'a özeldir (Domain belirtilmez), oyun alan adına gitmez. Ana CSP `frame-src 'self' https:` ile oyun çerçevesine ve YouTube/Vimeo gömmelerine izin verir.
+- **Savunma katmanları**: (1) ayrı origin, (2) iframe `sandbox`, (3) yanıt CSP `sandbox` (doğrudan açılışta da), (4) `frame-ancestors` yalnızca APP_URL, (5) `nosniff` ve izinli içerik türleri, (6) imzalı süreli yol; uygulama sunucusunda yüklenen hiçbir dosya çalıştırılmaz.
+
+| İşlem | Organizatör | Eğitmen | Takım üyesi | Ziyaretçi |
+| --- | --- | --- | --- | --- |
+| Oyun bilgisi, sürüm, görsel, nihai teslim | — | — | ✓ (pencere açıkken) | — |
+| Teslimi ve önizlemeyi görme | ✓ | ✓ (kendi etkinliği) | ✓ | — |
+| Nihai sürümü gerekçeyle değiştirme | ✓ (jüri başlamadan) | — | — | — |
+| Yayın onayı / gizleme | ✓ | — | — | — |
+| Yayınlanmış oyunu oynama | ✓ | ✓ | ✓ | ✓ |
+
+## Jüri, ödüller ve halk oylaması — 22 Aralık 2026
+
+- `modules/jury`: `rules.ts` (puan hesabı, pencereler, puan doğrulama; saf ve testli), `service.ts`, `queries.ts`, `actions.ts`.
+- Değerlendirme, oluşturulduğu andaki nihai sürüme bağlanır; nihai sürüm jüri başladıktan sonra değişemediği için tüm jüri aynı sürümü puanlar.
+- Kilitler: onaylı değerlendirme → ölçüt ölçeği; sonuç yayını → ölçüt, atama, ödül, değerlendirme. Geri alma yalnızca organizatör ve gerekçeyle (AuditLog).
+- Gizlilik: jüri yalnızca kendi atamasını görür (başka atama "bulunamadı"); puan, yorum ve sıralama yalnızca organizatör sayfasında; oy sayıları sonuçlar yayınlanana kadar genel sitede gösterilmez.
+
+| İşlem | Organizatör | Jüri | Takım üyesi | Giriş yapmış kullanıcı |
+| --- | --- | --- | --- | --- |
+| Ölçüt, atama, ödül, sonuç yayını | ✓ | — | — | — |
+| Değerlendirme yazma / onaylama | — | ✓ (kendi ataması, pencere içinde) | — | — |
+| Onaylı değerlendirmeyi yeniden açma | ✓ (gerekçeli) | — | — | — |
+| Puan ve yorumları görme | ✓ | kendi değerlendirmesi | — | — |
+| Halk oyu | ✓ | ✓ | başka takımın oyununa | ✓ (doğrulanmış e-posta) |
+
+## Duyurular, bildirimler ve zamanlanmış işler — 22 Aralık 2026
+
+- `modules/announcements` (duyuru, hatırlatma, bildirim okundu, şablon servisleri) ve `modules/notifications` (`enqueueEmail` → kuyruk + uygulama içi kopya, `enqueueTemplatedEmail`, `createNotification`).
+- Tek dağıtım yolu: tüm otomatik bildirimler `enqueueEmail`/`enqueueTemplatedEmail` üzerinden; böylece e-posta ve uygulama içi bildirim aynı dedupeKey ile tekildir. Kayıtlı olmayan alıcı (ör. başvuru sahibi) yalnızca e-posta alır.
+- Zamanlanmış işler ayrı süreçte (`mail:worker`): davet süreleri, tema açıklama, zamanlanmış duyurular, hatırlatmalar, e-posta gönderimi. Tümü idempotent; birden fazla işçi güvenle çalışabilir.
+- Hedef kitle ↔ rol eşlemesi `AUDIENCE_ROLES`; kullanıcının göreceği duyurular sunucuda etkinlik rolüne göre süzülür.
+
+## Medya ve galeri — 22 Aralık 2026
+
+- `modules/media`: `access.ts` (`getViewableItem` tek görünürlük kuralı: sayfa, dosya rotası ve etkileşimler aynı fonksiyonu kullanır), `service.ts`, `queries.ts`, `actions.ts`.
+- Dosyalar `STORAGE_DIR/images/` altında, yeniden kodlanmış WebP; yanıtta `Content-Security-Policy: default-src 'none'; sandbox` ve `nosniff`. Genel içerik 5 dakika önbelleklenir, diğerleri `no-store`.
+- İçerik silinmez: moderasyonla gizlenir. Beğeni ve etiket ilişki kayıtlarıdır, geri alınabilir.
+
+| İşlem | Organizatör | Etkinlik üyesi | Giriş yapmış kullanıcı | Ziyaretçi |
+| --- | --- | --- | --- | --- |
+| Yükleme | ✓ (onaylı) | ✓ (onaya düşer) | — | — |
+| Onaylı herkese açık içeriği görme | ✓ | ✓ | ✓ | ✓ |
+| Üyelere özel içerik | ✓ | ✓ | — | — |
+| Beğeni, yorum, bildirim | ✓ | ✓ | ✓ (görebildiği içerikte) | — |
+| Etiketleme | ✓ | kendi yüklemesinde | — | — |
+| Moderasyon, albüm, bildirim çözme | ✓ | — | — | — |
+
+## Sertifikalar — 22 Aralık 2026
+
+- `modules/certificates`: `schemas.ts` (şablon, yer tutucular, doğrulama girdisi), `pdf.ts` (sunucuda PDF; fontlar `assets/fonts`, SIL OFL), `service.ts` (hak sahipleri, verme, iptal), `queries.ts`, `actions.ts`.
+- Belge içeriği verildiği anda dondurulur (ad, başlık, metin, imzacılar) ve SHA-256 özeti saklanır; PDF her istekte bu kayıttan üretilir, şablondan değil.
+- Numara `certificate_number_seq` dizisinden gelir (çakışmasız); doğrulama kodu 100 bit rastgele. Genel doğrulama sayfası dizinlenmez (`robots: noindex`) ve e-posta gibi ek kişisel veri göstermez.
+
+| İşlem | Organizatör | Belge sahibi | Ziyaretçi |
+| --- | --- | --- | --- |
+| Şablon, verme, iptal | ✓ | — | — |
+| PDF indirme | ✓ | ✓ | — |
+| Belgelerim | — | ✓ | — |
+| Numara/kodla doğrulama | ✓ | ✓ | ✓ |
+
+## Sponsor, bütçe ve kaynaklar — 22 Aralık 2026
+
+- `modules/sponsors` (sponsor + bütçe) ve `modules/resources` (envanter, tahsis, çalışma alanı, ikram, organizasyon görevleri).
+- Para Decimal ile saklanır ve toplanır; formdan gelen tutar `normalizeMoney` ile ondalık noktalı metne çevrilip doğrulanır (kayan nokta yok).
+- Eğitmen hakedişleri bütçeye kopyalanmaz; özet `instructor_payments` tablosundan (iptaller hariç) ayrı satır olarak hesaplanır. İkram planı tahmindir; gerçekleşen harcama gider kaydıdır.
+- Ekipman tahsisi `SELECT … FOR UPDATE` ile ekipman satırını kilitler; müsait adet = toplam − iade edilmemiş tahsisler.
+- Sponsor logosu `/media/sponsors/[id]/[key]` rotasından yalnızca etkin, herkese açık sponsor ve yayındaki/arşivlenmiş etkinlik için verilir.
+
+| İşlem | Sistem yöneticisi | Global organizatör | Etkinlik organizatörü | Takım üyesi | Ziyaretçi |
+| --- | --- | --- | --- | --- | --- |
+| Envanter yönetimi | ✓ | ✓ | — | — | — |
+| Sponsor, bütçe, tahsis, ikram, görev | ✓ | kendi etkinliğinde | ✓ | — | — |
+| Takımın çalışma alanı ve ekipmanı | ✓ | — | ✓ | ✓ | — |
+| Herkese açık sponsor listesi (tutarsız) | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+## Etkinlik arşivi — 22 Aralık 2026
+
+- `modules/events/archive.ts` → `archiveReadiness(eventId, tx?)`: engelleyici ve uyarı maddeleri. `changePublishStatus(…, "ARCHIVED")` etkinlik satırını `FOR UPDATE` ile kilitleyip kontrolü aynı transaction'da yapar; açık iş üreten işlemler aynı satırı kilitlediği için kontrol ile arşivleme arasına giremez.
+- Arşiv salt okunurdur: servisler `lockEditableEvent` veya `requireNotArchived(access)` ile reddeder. İstisna: ekipman iadesi (fiziksel iade arşivden sonra olabilir).
+- `getPublicEventArchive` yalnızca toplu sayılar ve takım adlarını döndürür; kişi adı/iletişim bilgisi içermez.
+
+## Raporlar — 22 Aralık 2026
+
+- `modules/reports`: `rules.ts` (saf gruplama/yüzde), `queries.ts` (`getEventReport`, `reportRows`, `getYearlyComparison`), `pdf.ts`. Ortak PDF yardımcıları `lib/pdf.ts`.
+- Rapor yalnızca toplam döndürür; organizatör yetkisi `requireEventOrganizer` ile, yıllık karşılaştırma yönetilen etkinliklerle sınırlıdır. Para toplamları Decimal.
+- Grafik bileşeni `components/reports/bar-list.tsx`: tek seri, `--link` tokenı, değer metni metin renginde, tablo semantiği (ayrı tablo görünümü gerekmez).
+

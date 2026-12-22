@@ -2,17 +2,19 @@ import { expect, test } from "@playwright/test";
 import { ADMIN_EMAIL, login } from "./helpers";
 
 test.describe("public layout", () => {
-  test("aktif sayfa işaretlenir, geliştirilmemiş sayfalar bağlantı değildir", async ({ page }) => {
+  test("aktif sayfa işaretlenir; Etkinlikler, Oyunlar ve Galeri bağlantıdır", async ({ page }) => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Ana menü" });
     await expect(nav.getByRole("link", { name: "Ana Sayfa" })).toHaveAttribute("aria-current", "page");
     await nav.getByRole("link", { name: "Etkinlikler" }).click();
     await expect(page).toHaveURL(/\/events$/);
     await expect(nav.getByRole("link", { name: "Etkinlikler" })).toHaveAttribute("aria-current", "page");
-    for (const label of ["Oyunlar", "Galeri"]) {
-      await expect(nav.getByRole("link", { name: label })).toHaveCount(0);
-      await expect(nav.getByText(label)).toHaveAttribute("aria-disabled", "true");
-    }
+    await nav.getByRole("link", { name: "Oyunlar" }).click();
+    await expect(page).toHaveURL(/\/games$/);
+    await expect(nav.getByRole("link", { name: "Oyunlar" })).toHaveAttribute("aria-current", "page");
+    await nav.getByRole("link", { name: "Galeri" }).click();
+    await expect(page).toHaveURL(/\/gallery$/);
+    await expect(nav.getByRole("link", { name: "Galeri" })).toHaveAttribute("aria-current", "page");
   });
 
   test("varsayılan tema koyudur; seçilen tema yeniden yüklemede korunur", async ({ page }) => {

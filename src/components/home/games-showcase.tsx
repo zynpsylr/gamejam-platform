@@ -1,11 +1,21 @@
+import Link from "next/link";
 import { PixelSprite } from "@/components/pixel/pixel-sprite";
+import { GameCard, type GameCardData } from "@/components/game/game-card";
 import { GAMEPAD } from "@/components/pixel/sprites";
 
 /**
- * Oyun vitrini yer tutucusu. Oyun modülü (Aşama 4) gelene kadar sahte oyun kartı gösterilmez;
- * bunun yerine bir arcade kabini, vitrinin ne zaman ve neyle dolacağını anlatır.
+ * Oyun vitrini. Yayın onaylı oyun varsa son üçü gösterilir; yoksa sahte kart yerine
+ * bir arcade kabini, vitrinin ne zaman ve neyle dolacağını anlatır.
  */
-export function GamesShowcase() {
+export function GamesShowcase({ games }: { games: GameCardData[] }) {
+  if (games.length) {
+    return (
+      <div className="text-foreground">
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
+        <Link href="/games" className="mt-8 inline-block font-display text-lg text-stage-foreground underline">Tüm oyunlar</Link>
+      </div>
+    );
+  }
   return (
     <div className="grid items-center gap-12 md:grid-cols-[auto_1fr]">
       <ArcadeCabinet />

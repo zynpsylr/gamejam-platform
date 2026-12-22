@@ -1,4 +1,5 @@
 import "server-only";
+import { archiveReadiness } from "./archive";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { type Actor, isSystemAdmin, requireEventRole } from "@/lib/authorization";
@@ -63,6 +64,12 @@ export async function getManageableEvent(actor: Actor, eventId: string) {
   });
   if (!event) throw new NotFoundError("Etkinlik bulunamadı.");
   return event;
+}
+
+/** Arşivlemeye hazırlık listesi (organizatör). */
+export async function getArchiveReadiness(actor: Actor, eventId: string) {
+  await requireEventRole(actor, eventId, ["ORGANIZER"]);
+  return archiveReadiness(eventId);
 }
 
 export async function listRecentEventAudit(actor: Actor, eventId: string, take = 15) {
@@ -272,3 +279,39 @@ export async function getPublicEvent(slug: string) {
   return event;
 }
 export type PublicEventDetail = Awaited<ReturnType<typeof getPublicEvent>>;
+
+/** Etkinlik detayındaki program ve takım listesi: yalnızca herkese açık bilgiler (iptal edilmemiş eğitimler; takımlar yayınlandıysa adları). */
+export async function getPublicEventProgram(eventId: string) {
+  const event = await db.event.findFirst({ where: { id: eventId, ...PUBLIC_VISIBLE }, select: { teamsPublishedAt: true } });
+  if (!event) return { trainings: [], teams: [] };
+  const [trainings, teams] = await Promise.all([
+    db.training.findMany({ where: { eventId, status: { not: "CANCELLED" } }, orderBy: { startsAt: "asc" }, select: { id: true, title: true, startsAt: true, endsAt: true, location: true, instructors: { where: { user: { eventMemberships: { some: { eventId, isPublic: true } } } }, select: { user: { select: { name: true } } } } } }),
+    event.teamsPublishedAt ? db.team.findMany({ where: { eventId }, orderBy: { number: "asc" }, select: { id: true, name: true, _count: { select: { members: { where: { leftAt: null } } } } } }) : [],
+  ]);
+  return { trainings, teams };
+}
+
+/**
+ * Tamamlanmış/arşivlenmiş etkinliğin genel özeti: toplu sayılar ve yayınlanmış takımlar (yalnızca takım adı, üye sayısı ve yayındaki oyun).
+ * Kişi adı veya iletişim bilgisi döndürmez.
+ */
+export async function getPublicEventArchive(eventId: string) {
+  const event = await db.event.findFirst({ where: { id: eventId, publishStatus: { in: ["PUBLISHED", "ARCHIVED"] } }, select: { teamsPublishedAt: true } });
+  if (!event) return null;
+  const teamsPublished = !!event.teamsPublishedAt;
+  const [participants, trainings, submitted, awards, photos, teams] = await Promise.all([
+    db.eventMembership.count({ where: { eventId, role: "PARTICIPANT" } }),
+    db.training.findMany({ where: { eventId, status: { not: "CANCELLED" } }, select: { startsAt: true, endsAt: true } }),
+    db.game.count({ where: { eventId, finalVersionId: { not: null } } }),
+    db.award.count({ where: { eventId, isActive: true, gameId: { not: null }, event: { resultsPublishedAt: { not: null } } } }),
+    db.mediaItem.count({ where: { eventId, status: "APPROVED", visibility: "PUBLIC" } }),
+    teamsPublished
+      ? db.team.findMany({ where: { eventId }, orderBy: { number: "asc" }, select: { id: true, number: true, name: true, _count: { select: { members: { where: { leftAt: null } } } }, game: { select: { id: true, title: true, publishStatus: true, finalVersionId: true } } } })
+      : Promise.resolve([]),
+  ]);
+  const trainingMinutes = trainings.reduce((sum, t) => sum + Math.max(0, Math.round((t.endsAt.getTime() - t.startsAt.getTime()) / 60000)), 0);
+  return {
+    stats: { participants, teams: teamsPublished ? teams.length : 0, trainings: trainings.length, trainingHours: Math.round(trainingMinutes / 6) / 10, submitted, awards, photos },
+    teams: teams.map((t) => ({ id: t.id, number: t.number, name: t.name, members: t._count.members, game: t.game && t.game.publishStatus === "APPROVED" && t.game.finalVersionId ? { id: t.game.id, title: t.game.title } : null })),
+  };
+}

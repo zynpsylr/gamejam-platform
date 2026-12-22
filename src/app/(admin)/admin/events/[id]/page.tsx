@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   EventDatesForm,
+  EventScheduleForm,
   EventFaqManager,
   EventGeneralForm,
   EventSettingsForm,
@@ -18,8 +19,9 @@ import { DEFAULT_EVENT_THEME } from "@/config/event-theme";
 import { EVENT_STAFF_ROLES, ORGANIZER_ASSIGNABLE_ROLES } from "@/config/roles";
 import { isSystemAdmin, requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
-import { getManageableEvent, listRecentEventAudit } from "@/modules/events/queries";
+import { getManageableEvent, listRecentEventAudit, getArchiveReadiness } from "@/modules/events/queries";
 import { toLocalDateTimeInput } from "@/utils/datetime";
+import { EVENT_SCHEDULE_FIELDS, type EventScheduleInput } from "@/modules/events/schemas";
 
 export const metadata: Metadata = { title: "Etkinlik yönetimi" };
 
@@ -28,6 +30,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
   const id = uuidParamOr404((await params).id);
   const event = await or404(getManageableEvent(actor, id));
   const audit = await listRecentEventAudit(actor, id);
+  const readiness = event.publishStatus === "PUBLISHED" && event.phase === "COMPLETED" ? await getArchiveReadiness(actor, id) : null;
   const admin = isSystemAdmin(actor);
   const readOnly = event.publishStatus === "ARCHIVED";
 
@@ -52,8 +55,22 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
           </span>
         }
         actions={
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/applications`}>Başvurular ve form ayarları</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/trainings`}>Eğitim programı</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/attendance`}>Yoklama raporu</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/payments`}>Eğitmen hakedişleri</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/teams`}>Takımlar ve yaratıcı girdiler</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/competition`}>Yarışma</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/games`}>Oyunlar</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/jury`}>Jüri ve sonuçlar</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/announcements`}>Duyurular</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/media`}>Medya</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/certificates`}>Sertifikalar</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/sponsors`}>Sponsor ve bütçe</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/resources`}>Kaynaklar ve ikram</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/tasks`}>Organizasyon görevleri</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/reports`}>Raporlar</Link></Button>
           {
           admin ? (
             <Button asChild variant="outline">
@@ -73,12 +90,27 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
           <TabsTrigger value="status">Durum</TabsTrigger>
           <TabsTrigger value="general">Genel bilgiler</TabsTrigger>
           <TabsTrigger value="dates">Tarihler</TabsTrigger>
+          <TabsTrigger value="schedule">Kamp takvimi</TabsTrigger>
           <TabsTrigger value="settings">Kontenjan ve iletişim</TabsTrigger>
           <TabsTrigger value="theme">Görsel tema</TabsTrigger>
           <TabsTrigger value="faq">SSS</TabsTrigger>
           <TabsTrigger value="team">Ekip</TabsTrigger>
         </TabsList>
         <TabsContent value="status">
+          {readiness ? (
+            <section aria-labelledby="arsiv-hazirlik" className="mb-6 border bg-card p-5">
+              <h2 id="arsiv-hazirlik" className="font-semibold">Arşivlemeye hazırlık</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Arşivlenen etkinlik salt okunur olur; genel sitede teması, oyunları, sonuçları ve galerisiyle kalır. Kırmızı maddeler tamamlanmadan arşivlenemez.</p>
+              <ul className="mt-3 grid gap-1 text-sm">
+                {readiness.map((c) => (
+                  <li key={c.key} className="flex items-center gap-2">
+                    <span aria-hidden>{c.count === 0 ? "✓" : c.blocking ? "✕" : "!"}</span>
+                    {c.count === 0 ? <span className="text-muted-foreground">{c.label}: yok</span> : <Link href={c.href} className={"underline " + (c.blocking ? "text-error" : "")}>{c.label}{c.count > 1 || c.key !== "certificates" && c.key !== "budget" && c.key !== "results" ? `: ${c.count}` : ""}</Link>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <EventStatusPanel
             eventId={event.id}
             publishStatus={event.publishStatus}
@@ -113,6 +145,13 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
             }}
           />
         </TabsContent>
+        <TabsContent value="schedule">
+          <EventScheduleForm
+            eventId={event.id}
+            disabled={readOnly}
+            defaultValues={Object.fromEntries(EVENT_SCHEDULE_FIELDS.map(([key]) => [key, toLocalDateTimeInput(event[key])])) as EventScheduleInput}
+          />
+        </TabsContent>
         <TabsContent value="settings">
           <EventSettingsForm
             eventId={event.id}
@@ -122,6 +161,8 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
               designerQuota: event.settings?.designerQuota ?? 0,
               contactEmail: event.settings?.contactEmail ?? "",
               contactPhone: event.settings?.contactPhone ?? "",
+              minAttendanceRate: event.settings?.minAttendanceRate ?? 70,
+              lateThresholdMinutes: event.settings?.lateThresholdMinutes ?? 15,
             }}
           />
         </TabsContent>

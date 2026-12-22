@@ -11,6 +11,8 @@ const envSchema = z
     DATABASE_URL: z.string().min(1, "DATABASE_URL tanımlı değil"),
     APP_URL: z.url(),
     STORAGE_DIR: z.string().min(1).default("storage"),
+    /** HTML5 oyunların sunulduğu ayrı origin (ör. https://oyna.example.edu.tr). Boşsa APP_URL kullanılır ve oyun çerçevesi opak origin'le izole edilir. */
+    GAMES_ORIGIN: z.preprocess(emptyToUndefined, z.url().optional()),
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET en az 32 karakter olmalı"),
     SMTP_HOST: z.preprocess(emptyToUndefined, z.string().optional()),
     SMTP_PORT: z.coerce.number().int().positive().default(587),
@@ -26,6 +28,13 @@ const envSchema = z
     if (value.APP_ENV === "production" && !value.SMTP_HOST) {
       ctx.addIssue({ code: "custom", path: ["SMTP_HOST"], message: "Üretimde SMTP_HOST zorunludur" });
     }
+    if (value.APP_ENV === "production" && (!value.GAMES_ORIGIN || !value.GAMES_ORIGIN.startsWith("https://") || new URL(value.GAMES_ORIGIN).host === new URL(value.APP_URL).host)) {
+      ctx.addIssue({ code: "custom", path: ["GAMES_ORIGIN"], message: "Üretimde GAMES_ORIGIN, APP_URL'den farklı bir https origin olmalıdır" });
+    }
+    // Örnek dosyadaki yer tutucu veya kısa/tekrarlı gizli anahtarla üretime çıkılmaz.
+    if (value.APP_ENV === "production" && (/replace|change-?me|example|secret-at-least/i.test(value.BETTER_AUTH_SECRET) || new Set(value.BETTER_AUTH_SECRET).size < 12)) {
+      ctx.addIssue({ code: "custom", path: ["BETTER_AUTH_SECRET"], message: "Üretimde örnek değer olmayan, rastgele bir BETTER_AUTH_SECRET kullanılmalıdır" });
+    }
     if (value.APP_ENV === "production" && !value.APP_URL.startsWith("https://")) {
       ctx.addIssue({ code: "custom", path: ["APP_URL"], message: "Üretimde APP_URL https olmalıdır" });
     }
@@ -34,6 +43,11 @@ const envSchema = z
 export type Env = z.infer<typeof envSchema>;
 
 let cached: Env | undefined;
+
+/** Verilen kaynağı doğrular (test edilebilir); hatalıysa sorun listesi döner. */
+export function parseEnv(source: Record<string, string | undefined>) {
+  return envSchema.safeParse(source);
+}
 
 /** Ortam değişkenlerini ilk kullanımda doğrular. Eksik/hatalı değişkende açık bir hata fırlatır. */
 export function env(): Env {

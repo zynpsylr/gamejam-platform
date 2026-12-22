@@ -1,10 +1,45 @@
 import "server-only";
 import { db, type DbTx } from "@/lib/db";
+import { env } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
+import { EMAIL_TEMPLATES, renderTemplate, type EmailTemplateKey } from "@/config/email-templates";
 
-export async function enqueueEmail(tx: DbTx, input: { dedupeKey: string; to: string; subject: string; text: string }) {
-  return tx.emailOutbox.upsert({ where: { dedupeKey: input.dedupeKey }, update: {}, create: input });
+type EmailInput = { dedupeKey: string; to: string; subject: string; text: string; inApp?: boolean };
+
+/**
+ * E-postayı dayanıklı kuyruğa ekler (dedupeKey ile tekil). Alıcı kayıtlı ve etkin bir kullanıcıysa aynı içerik uygulama içi bildirim olarak da yazılır.
+ * Tek kullanımlık bağlantı/kod içeren e-postalarda `inApp: false` verilmelidir.
+ */
+export async function enqueueEmail(tx: DbTx, input: EmailInput) {
+  const { inApp = true, ...email } = input;
+  const job = await tx.emailOutbox.upsert({ where: { dedupeKey: email.dedupeKey }, update: {}, create: email });
+  if (inApp) {
+    const user = await tx.user.findUnique({ where: { email: email.to.toLowerCase() }, select: { id: true, isActive: true } });
+    if (user?.isActive) await createNotification(tx, { userId: user.id, dedupeKey: email.dedupeKey, title: email.subject, ...splitLink(email.text) });
+  }
+  return job;
 }
+
+export async function createNotification(tx: DbTx, input: { userId: string; dedupeKey: string; title: string; body: string; link?: string | null }) {
+  await tx.notification.upsert({ where: { dedupeKey: "n:" + input.dedupeKey }, update: {}, create: { ...input, dedupeKey: "n:" + input.dedupeKey, title: input.title.slice(0, 200), body: input.body.slice(0, 2000) } });
+}
+
+/** Metindeki ilk uygulama bağlantısını göreli yola çevirir ve gövdeden ayırır. Başka origin'e bağlantı verilmez. */
+export function splitLink(text: string) {
+  const origin = new URL(env().APP_URL).origin;
+  const match = text.match(new RegExp(origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(/[^\\s]*)?"));
+  const link = match ? match[1] || "/" : null;
+  const body = match ? text.replace(match[0], "").replace(/(Ayrıntılar|Başvuru ve takip):\s*$/m, "").replace(/\n{3,}/g, "\n\n").trim() : text.trim();
+  return { body, link };
+}
+
+/** Şablonlu e-posta: veritabanında özelleştirme varsa o, yoksa koddaki varsayılan kullanılır. */
+export async function enqueueTemplatedEmail(tx: DbTx, key: EmailTemplateKey, input: { dedupeKey: string; to: string; vars: Record<string, string> }) {
+  const override = await tx.emailTemplate.findUnique({ where: { key } });
+  const template = override ?? EMAIL_TEMPLATES[key];
+  return enqueueEmail(tx, { dedupeKey: input.dedupeKey, to: input.to, subject: renderTemplate(template.subject, input.vars).slice(0, 250), text: renderTemplate(template.body, input.vars) });
+}
+
 export async function processEmailBatch(limit = 10) {
   const now = new Date();
   // Stale leases recover after worker crashes. SKIP LOCKED prevents two workers claiming the same row.

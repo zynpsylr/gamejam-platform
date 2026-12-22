@@ -33,6 +33,16 @@ const STARS = Array.from({ length: 46 }, () => ({
   delay: Math.round(rand() * 4000),
 }));
 
+/** Hafif kar: az sayıda piksel tane, yavaş düşer. "Hareketi azalt" açıkken gizlenir (globals.css → .snowflake). */
+const snowRand = seeded(42);
+const SNOW = Array.from({ length: 16 }, () => ({
+  x: snowRand() * 100,
+  big: snowRand() > 0.7,
+  duration: 14 + Math.round(snowRand() * 12),
+  delay: -Math.round(snowRand() * 26),
+  drift: Math.round((snowRand() - 0.5) * 60),
+}));
+
 /** Uzak şehir/kampüs silüeti: 4 px birimli bina blokları ve pencereler. */
 function Skyline() {
   const r = seeded(21);
@@ -242,6 +252,13 @@ export function HeroWorld({ children, mascot, bubble }: { children: ReactNode; m
           <Hills />
         </div>
         <Ground />
+        {SNOW.map((f, i) => (
+          <span
+            key={i}
+            className={cn("snowflake absolute top-0 bg-stage-foreground", f.big ? "size-1.5 opacity-80" : "size-1 opacity-60")}
+            style={{ left: `${f.x}%`, animationDuration: `${f.duration}s`, animationDelay: `${f.delay}s`, "--drift": `${f.drift}px` } as React.CSSProperties}
+          />
+        ))}
       </div>
 
       {children}

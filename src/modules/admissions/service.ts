@@ -262,7 +262,7 @@ export async function respondToAdmission(slug: string, sessionToken: string | un
     if (user && !user.isActive) throw new ConflictError("Bu e-postaya ait hesap pasif durumda. Organizasyon ekibiyle iletişime geçin.");
     const created = !user;
     if (!user) user = await tx.user.create({ data: { name: application.fullName, email: application.email }, include: { accounts: { where: { providerId: "credential" }, select: { id: true } } } });
-    await tx.eventMembership.upsert({ where: { eventId_userId_role: { eventId: application.eventId, userId: user.id, role: "PARTICIPANT" } }, create: { eventId: application.eventId, userId: user.id, role: "PARTICIPANT" }, update: {} });
+    await tx.eventMembership.upsert({ where: { eventId_userId_role: { eventId: application.eventId, userId: user.id, role: "PARTICIPANT" } }, create: { eventId: application.eventId, userId: user.id, role: "PARTICIPANT", category: application.category }, update: { category: application.category } });
     await tx.admission.update({ where: { id: admission.id }, data: { status: "CONFIRMED", respondedAt: now, userId: user.id } });
     await writeAudit(tx, { actorId: null, eventId: application.eventId, action: "admission.confirmed", entityType: "Admission", entityId: admission.id, metadata: { userId: user.id, accountCreated: created } });
     return { status: "CONFIRMED" as const, user: { id: user.id, email: user.email, name: user.name, hasPassword: user.accounts.length > 0, admissionId: admission.id, eventName: application.event.name } };

@@ -10,12 +10,13 @@ import { FormField } from "@/components/shared/form-field";
 import { saveApplicationSettingsAction, saveApplicationFieldAction, saveAcademicCatalogAction, reviewStudentStatusAction, publishApplicationResultAction } from "@/modules/applications/actions";
 import type { FormFieldDefinition } from "@/config/application-fields";
 
-type SubmitResult = { ok: true; message?: string } | { ok: false; error: string };
+type SubmitResult = { ok: true; message?: string } | { ok: false; error: string; fieldErrors?: Record<string, string[] | undefined> };
+const errorText = (r: Extract<SubmitResult, { ok: false }>) => { const first = Object.values(r.fieldErrors ?? {}).flat().find(Boolean); return first ? r.error + " " + first : r.error; };
 export function AdminForm({ children, submit, label, disabled = false }: { children: ReactNode; submit: (data: FormData) => Promise<SubmitResult>; label: string; disabled?: boolean }) {
   const [busy, setBusy] = useState(false); const [notice, setNotice] = useState<SubmitResult | null>(null); const router = useRouter();
   return <form className="grid gap-4 border bg-card p-5" onSubmit={async e => { e.preventDefault(); const data = new FormData(e.currentTarget); setBusy(true); setNotice(null); try { const result = await submit(data); setNotice(result); if (result.ok) router.refresh(); } catch { setNotice({ ok: false, error: "İşlem tamamlanamadı." }); } finally { setBusy(false); } }}>
     <fieldset disabled={disabled || busy} className="grid gap-4">{children}<Button type="submit" disabled={disabled || busy}>{busy ? "Kaydediliyor…" : label}</Button></fieldset>
-    {notice ? <Alert tone={notice.ok ? "success" : "danger"}>{notice.ok ? notice.message ?? "Kaydedildi." : notice.error}</Alert> : null}
+    {notice ? <Alert tone={notice.ok ? "success" : "danger"}>{notice.ok ? notice.message ?? "Kaydedildi." : errorText(notice)}</Alert> : null}
   </form>;
 }
 export function ApplicationSettingsForm({ eventId, isEnabled, domains, disabled }: { eventId: string; isEnabled: boolean; domains: string[]; disabled: boolean }) {

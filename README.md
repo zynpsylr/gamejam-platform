@@ -2,11 +2,22 @@
 
 Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam etkinliklerinin başvurudan arşive kadar yönetildiği web uygulaması.
 
-- Gereksinimler: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)
-- Mimari ve kararlar: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- Aşama planı: [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
+**Durum (22 Aralık 2026):** gereksinimlerdeki 34 ekranın tamamı ve 19 aşamalı listenin tümü geliştirildi; 194 birim/entegrasyon ve 48 uçtan uca test geçiyor. Uygulama henüz canlıya alınmadı. SMTP, sunucu ve ayrı oyun alan adı kurum tarafında hazırlanmalıdır.
 
-**Mevcut durum:** Aşama 2 tamamlandı (onay bekliyor) — ana sayfa, etkinlik listesi/arşiv ve detay, başvuru formu ve takibi, aday değerlendirme, ağırlıklı sıralama, kabul daveti ve katılım onayı. Eğitim kampı (Aşama 3) ve sonraki modüller henüz yok. Ayrıntılar ve doğrulama sonuçları: `docs/DEVELOPMENT_PLAN.md`.
+| Belge | İçerik |
+| --- | --- |
+| [Gereksinimler](docs/REQUIREMENTS.md) | Tek doğruluk kaynağı |
+| [Gereksinim karşılama raporu](docs/REQUIREMENTS_TRACE.md) | Her gereksinim → sayfa, modül, test; tamamlanan/kısmi/eksik |
+| [Mimari](docs/ARCHITECTURE.md) | Katmanlar, teknoloji gerekçeleri, modül kararları |
+| [Veri modeli](docs/DATA_MODEL.md) | ER diyagramları (Mermaid) |
+| [Yetki matrisi](docs/AUTHORIZATION.md) | Rol × işlem |
+| [Sunucu arayüzü](docs/API.md) | Server action'lar ve route handler'lar |
+| [Yapılandırma](docs/CONFIGURATION.md) | Panelden yönetilen değerler, ortam değişkenleri |
+| [Tehdit modeli](docs/THREAT_MODEL.md) · [Güvenlik raporu](docs/SECURITY_REPORT.md) | Güvenlik incelemesi |
+| [Test raporu](docs/TEST_REPORT.md) | Gerçek test sonuçları, 24 kabul senaryosu |
+| [Canlıya alma](docs/DEPLOYMENT.md) · [Yedekleme](docs/BACKUP.md) | Sunucu kurulumu, yedek ve geri yükleme |
+| [Sınırlamalar](docs/LIMITATIONS.md) | Kısmi özellikler ve dış yapılandırma bekleyenler |
+| [Tasarım sistemi](docs/DESIGN_SYSTEM.md) · [Geliştirme planı](docs/DEVELOPMENT_PLAN.md) | Arayüz kuralları, aşama geçmişi |
 
 ## Teknolojiler
 
@@ -78,8 +89,18 @@ Tüm demo kullanıcıları sentetiktir ve `SEED_ADMIN_PASSWORD` ile giriş yapar
 | `organizator.mert@kamp.test` | Arşivlenmiş 2025 Kampı organizatörü |
 | `egitmen.deniz@kamp.test` | Eğitmen (2027 Kampı, Kış Game Jam) |
 | `juri.ece@kamp.test` | Jüri (Kış Game Jam) |
+| `yardimci.can@kamp.test` | Yardımcı eğitmen (Kış Game Jam) |
+| `katilimci1@kamp.test` … `katilimci4@kamp.test` | Katılımcı (Kış Game Jam; iki takımda). 3 ve 4 aynı zamanda 2025 Kampı katılımcısı (sertifikalı). |
 
-Demo etkinlikleri: başvuruları açık (2027 Kampı), eğitim aşamasında (Kış Game Jam 2026), tamamlanmış ve arşivlenmiş (2025 Kampı).
+Demo etkinlikleri:
+
+- **Oyun Geliştirme Kampı 2027:** başvurular açık. Başvuru formunu `@baun.edu.tr` biçiminde bir adresle deneyebilirsiniz; SMTP tanımlı değilse doğrulama bağlantısı e-posta işçisinin (`npm run mail:worker`) günlüğüne yazılır.
+- **Kış Game Jam 2026:** eğitim aşamasında. Eğitimler, QR ve elle yoklama, onaylı ve bekleyen hakediş, iki takım, yaratıcı girdiler, takım görevleri ve Devlog, sponsorlar, bütçe, ekipman, ikram, organizasyon görevleri, duyurular, medya ve 18 sentetik başvuruyla raporlar.
+- **Oyun Geliştirme Kampı 2025:** arşivlenmiş. Yayınlanmış demo oyun (sitede oynanabilir), jüri sonuçları, halk oyu, sertifikalar (biri iptal edilmiş) ve önceki yıl başvuruları.
+
+Belge doğrulamayı denemek için `/verify` sayfasına katılımcı 3 veya 4 ile girip **Belgelerim**'deki numarayı yazın.
+
+QR yoklama: eğitmen `/trainings/<id>/attendance` sayfasında QR üretir; katılımcı telefonla okutup açılan sayfada giriş yaparak “Yoklamaya katıl” butonuna basar. QR bağlantısı `APP_URL` ile üretilir; telefondan erişim için `APP_URL` sunucunun erişilebilir adresi olmalıdır.
 
 ## Komutlar
 
@@ -106,7 +127,7 @@ src/lib/             db, auth, authorization, env, errors, mail, action
 src/config/          roller ve etkinlik aşamaları (etiketler, sıralama)
 src/utils/           tarih/saat (Europe/Istanbul), biçimlendirme
 tests/               unit · integration · e2e
-docs/                gereksinim, mimari, plan
+docs/                gereksinim, mimari, veri modeli, yetki, test, dağıtım belgeleri
 ```
 
 

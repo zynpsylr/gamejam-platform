@@ -61,6 +61,43 @@ export const eventDatesSchema = z
   });
 export type EventDatesInput = z.input<typeof eventDatesSchema>;
 
+/** Kilometre taşları: hepsi isteğe bağlı; girilenler kendi içinde sıralı olmalı. */
+export const EVENT_SCHEDULE_FIELDS = [
+  ["trainingStartsAt", "Eğitim başlangıcı"],
+  ["trainingEndsAt", "Eğitim bitişi"],
+  ["creativeInputDeadline", "Yaratıcı girdi son tarihi"],
+  ["competitionStartsAt", "Yarışma başlangıcı"],
+  ["competitionEndsAt", "Yarışma bitişi"],
+  ["submissionDeadline", "Oyun teslim son tarihi"],
+  ["juryStartsAt", "Jüri değerlendirme başlangıcı"],
+  ["juryEndsAt", "Jüri değerlendirme bitişi"],
+  ["resultsAt", "Sonuç açıklama"],
+  ["publicVoteStartsAt", "Halk oylaması başlangıcı"],
+  ["publicVoteEndsAt", "Halk oylaması bitişi"],
+] as const;
+type ScheduleKey = (typeof EVENT_SCHEDULE_FIELDS)[number][0];
+const SCHEDULE_ORDER: [ScheduleKey, ScheduleKey, string][] = [
+  ["trainingStartsAt", "trainingEndsAt", "Eğitim bitişi başlangıçtan sonra olmalı."],
+  ["competitionStartsAt", "competitionEndsAt", "Yarışma bitişi başlangıçtan sonra olmalı."],
+  ["competitionStartsAt", "submissionDeadline", "Teslim son tarihi yarışma başladıktan sonra olmalı."],
+  ["juryStartsAt", "juryEndsAt", "Jüri bitişi başlangıçtan sonra olmalı."],
+  ["submissionDeadline", "juryStartsAt", "Jüri değerlendirmesi teslim son tarihinden sonra başlamalı."],
+  ["juryEndsAt", "resultsAt", "Sonuçlar jüri değerlendirmesi bittikten sonra açıklanmalı."],
+  ["creativeInputDeadline", "competitionStartsAt", "Yaratıcı girdiler yarışmadan önce kapanmalı."],
+  ["publicVoteStartsAt", "publicVoteEndsAt", "Halk oylaması bitişi başlangıçtan sonra olmalı."],
+  ["submissionDeadline", "publicVoteStartsAt", "Halk oylaması teslim son tarihinden sonra başlamalı."],
+];
+export const eventScheduleSchema = z
+  .object(Object.fromEntries(EVENT_SCHEDULE_FIELDS.map(([k]) => [k, localDateTime])) as Record<ScheduleKey, typeof localDateTime>)
+  .superRefine((v, ctx) => {
+    for (const [a, b, message] of SCHEDULE_ORDER) {
+      const from = v[a] as Date | null;
+      const to = v[b] as Date | null;
+      if (from && to && from >= to) ctx.addIssue({ code: "custom", path: [b], message });
+    }
+  });
+export type EventScheduleInput = z.input<typeof eventScheduleSchema>;
+
 export const eventSettingsSchema = z.object({
   programmerQuota: z.number({ error: "Sayı girin." }).int().min(0, "Negatif olamaz.").max(1000),
   designerQuota: z.number({ error: "Sayı girin." }).int().min(0, "Negatif olamaz.").max(1000),
@@ -69,6 +106,8 @@ export const eventSettingsSchema = z.object({
     .or(z.literal(""))
     .transform((value) => (value === "" ? null : value.toLowerCase())),
   contactPhone: optionalText(30),
+  minAttendanceRate: z.number({ error: "Sayı girin." }).int().min(0, "0–100 arası girin.").max(100, "0–100 arası girin.").default(70),
+  lateThresholdMinutes: z.number({ error: "Sayı girin." }).int().min(0, "0–120 dakika girin.").max(120, "0–120 dakika girin.").default(15),
 });
 export type EventSettingsInput = z.input<typeof eventSettingsSchema>;
 

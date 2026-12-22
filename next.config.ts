@@ -3,8 +3,9 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== "production";
 
 /**
- * Temel CSP. Next.js satır içi betikleri nedeniyle script-src 'unsafe-inline' içerir;
- * nonce tabanlı sıkı CSP, Aşama 7 güvenlik sertleştirmesinde ele alınacak.
+ * Temel CSP. Next.js satır içi betikleri nedeniyle script-src 'unsafe-inline' içerir. Nonce tabanlı CSP her sayfayı
+ * istek anında üretmeyi gerektirir (önbellekli/kısmi ön işlenmiş sayfalarla çelişir); kabul edilen risk ve telafi
+ * edici önlemler docs/SECURITY_REPORT.md'de.
  */
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -12,6 +13,8 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
+  // Oyun çerçevesi (ayrı oyun origin'i, https) ve YouTube/Vimeo tanıtım videoları.
+  "frame-src 'self' https:",
   `connect-src 'self'${isDev ? " ws:" : ""}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -42,7 +45,8 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // /play altındaki HTML5 oyun dosyaları kendi (çerçevelenebilir, sandbox'lı) güvenlik başlıklarını rota içinde belirler.
+    return [{ source: "/((?!play/).*)", headers: securityHeaders }];
   },
 };
 

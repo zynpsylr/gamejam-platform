@@ -120,3 +120,11 @@ export async function removeMemberAction(eventId: string, membershipId: string) 
     refresh(eventId);
   }, "Atama kaldırıldı.");
 }
+
+export async function updateEventScheduleAction(eventId: string, input: unknown) {
+  return runAction(async () => {
+    const actor = await requireActor();
+    await service.updateEventSchedule(actor, id.parse(eventId), input);
+    refresh(eventId);
+  }, "Etkinlik takvimi kaydedildi.");
+}

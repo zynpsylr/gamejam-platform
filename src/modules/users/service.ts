@@ -6,7 +6,7 @@ import { ConflictError, NotFoundError, ValidationError, isUniqueViolation } from
 import { env } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
 import { writeAudit } from "@/modules/audit/service";
-import { createUserSchema, updateUserSchema } from "@/modules/users/schemas";
+import { createUserSchema, profileSchema, updateUserSchema } from "@/modules/users/schemas";
 
 export type ActivationEmailStatus = "sent" | "not_configured" | "failed";
 
@@ -140,4 +140,14 @@ export async function resendActivation(actor: Actor, userId: string) {
   if (!user.isActive) throw new ConflictError("Pasif kullanıcıya aktivasyon bağlantısı gönderilemez.");
   if (user.accounts.length > 0) throw new ConflictError("Kullanıcı hesabını zaten etkinleştirmiş. Gerekirse şifre sıfırlama kullanılabilir.");
   return sendActivationEmail(actor, user);
+}
+
+/** Kullanıcı yalnızca kendi profilini günceller (kimlik oturumdan gelir). */
+export async function updateOwnProfile(actor: Actor, raw: unknown) {
+  const input = profileSchema.parse(raw);
+  return db.$transaction(async (tx) => {
+    const user = await tx.user.update({ where: { id: actor.id }, data: input });
+    await writeAudit(tx, { actorId: actor.id, action: "user.profile_updated", entityType: "User", entityId: actor.id });
+    return user;
+  });
 }

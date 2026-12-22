@@ -7,15 +7,15 @@ export type PublicNavItem = { label: string; href: string; enabled: boolean };
 export const PUBLIC_NAV: PublicNavItem[] = [
   { label: "Ana Sayfa", href: "/", enabled: true },
   { label: "Etkinlikler", href: "/events", enabled: true },
-  { label: "Oyunlar", href: "/games", enabled: false },
-  { label: "Galeri", href: "/gallery", enabled: false },
+  { label: "Oyunlar", href: "/games", enabled: true },
+  { label: "Galeri", href: "/gallery", enabled: true },
 ];
 
 export const FOOTER_LINKS: PublicNavItem[] = [
   { label: "Etkinlikler", href: "/events", enabled: true },
-  { label: "Oyunlar", href: "/games", enabled: false },
-  { label: "Galeri", href: "/gallery", enabled: false },
-  { label: "Belge doğrulama", href: "/verify", enabled: false },
+  { label: "Oyunlar", href: "/games", enabled: true },
+  { label: "Galeri", href: "/gallery", enabled: true },
+  { label: "Belge doğrulama", href: "/verify", enabled: true },
 ];
 
 export function isActivePath(pathname: string, href: string): boolean {

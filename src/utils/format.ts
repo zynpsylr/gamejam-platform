@@ -43,3 +43,13 @@ export function slugify(input: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
 }
+
+/** Dosya boyutu (Türkçe ondalık): 1,5 MB */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
+  return `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(value)} ${units[unit]}`;
+}

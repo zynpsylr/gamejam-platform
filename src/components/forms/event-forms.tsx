@@ -32,6 +32,7 @@ import {
   removeMemberAction,
   setMemberVisibilityAction,
   updateEventDatesAction,
+  updateEventScheduleAction,
   updateEventGeneralAction,
   updateEventSettingsAction,
   updateEventThemeAction,
@@ -41,6 +42,8 @@ import {
   addMemberSchema,
   createEventSchema,
   eventDatesSchema,
+  eventScheduleSchema,
+  EVENT_SCHEDULE_FIELDS,
   eventFaqSchema,
   eventGeneralSchema,
   eventSettingsSchema,
@@ -48,6 +51,7 @@ import {
   type AddMemberInput,
   type CreateEventInput,
   type EventDatesInput,
+  type EventScheduleInput,
   type EventFaqInput,
   type EventGeneralInput,
   type EventSettingsInput,
@@ -214,6 +218,23 @@ export function EventDatesForm({ eventId, defaultValues, disabled }: { eventId: 
   );
 }
 
+export function EventScheduleForm({ eventId, defaultValues, disabled }: { eventId: string; defaultValues: EventScheduleInput; disabled: boolean }) {
+  const { form, onSubmit, result } = useActionForm(eventScheduleSchema, defaultValues, (v) => updateEventScheduleAction(eventId, v));
+  const f = form as unknown as UseFormReturn<never>;
+  return (
+    <FormCard onSubmit={onSubmit} result={result} disabled={disabled} submitting={form.formState.isSubmitting}>
+      <p className="text-sm text-muted-foreground">Kamp takvimi. Hepsi isteğe bağlıdır; boş bırakılan adım için tarih kuralı uygulanmaz. Yaratıcı girdi son tarihi geçince girdiler kilitlenir.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {EVENT_SCHEDULE_FIELDS.map(([name, label]) => (
+          <FormField key={name} id={name} label={label} error={err(f, name)}>
+            <Input id={name} type="datetime-local" aria-invalid={!!err(f, name)} {...form.register(name)} />
+          </FormField>
+        ))}
+      </div>
+    </FormCard>
+  );
+}
+
 export function EventSettingsForm({ eventId, defaultValues, disabled }: { eventId: string; defaultValues: EventSettingsInput; disabled: boolean }) {
   const { form, onSubmit, result } = useActionForm(eventSettingsSchema, defaultValues, (v) => updateEventSettingsAction(eventId, v));
   const f = form as unknown as UseFormReturn<never>;
@@ -231,6 +252,12 @@ export function EventSettingsForm({ eventId, defaultValues, disabled }: { eventI
         </FormField>
         <FormField id="contactPhone" label="İletişim telefonu" error={err(f, "contactPhone")}>
           <Input id="contactPhone" type="tel" {...form.register("contactPhone")} />
+        </FormField>
+        <FormField id="minAttendanceRate" label="Zorunlu devam oranı (%)" hint="Altında kalan katılımcılar raporda uyarıyla işaretlenir." error={err(f, "minAttendanceRate")}>
+          <Input id="minAttendanceRate" type="number" min={0} max={100} {...form.register("minAttendanceRate", { valueAsNumber: true })} />
+        </FormField>
+        <FormField id="lateThresholdMinutes" label="Geç kalma eşiği (dakika)" hint="Oturum başlangıcından bu kadar sonra yapılan QR yoklama “geç” sayılır." error={err(f, "lateThresholdMinutes")}>
+          <Input id="lateThresholdMinutes" type="number" min={0} max={120} {...form.register("lateThresholdMinutes", { valueAsNumber: true })} />
         </FormField>
       </div>
     </FormCard>

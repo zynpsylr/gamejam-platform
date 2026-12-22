@@ -1,6 +1,10 @@
 "use server";
 
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { auth } from "@/lib/auth";
+import { ValidationError } from "@/lib/errors";
+import { passwordChangeSchema } from "@/modules/users/schemas";
 import { z } from "zod";
 import { runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
@@ -53,4 +57,24 @@ export async function resendActivationAction(userId: string) {
     const status = await service.resendActivation(actor, id.parse(userId));
     return { emailStatus: status, emailMessage: EMAIL_MESSAGES[status] };
   });
+}
+
+export async function updateOwnProfileAction(input: unknown) {
+  return runAction(async () => {
+    await service.updateOwnProfile(await requireActor(), input);
+    revalidatePath("/profile");
+  }, "Profil bilgilerin kaydedildi.");
+}
+
+/** Şifre değişikliği Better Auth üzerinden; mevcut şifre doğrulanır, diğer oturumlar kapatılır. */
+export async function changeOwnPasswordAction(input: unknown) {
+  return runAction(async () => {
+    await requireActor();
+    const { currentPassword, newPassword } = passwordChangeSchema.parse(input);
+    try {
+      await auth.api.changePassword({ body: { currentPassword, newPassword, revokeOtherSessions: true }, headers: await headers() });
+    } catch {
+      throw new ValidationError("Mevcut şifre hatalı veya yeni şifre kabul edilmedi.", { currentPassword: ["Mevcut şifrenizi kontrol edin."] });
+    }
+  }, "Şifren değiştirildi; diğer cihazlardaki oturumların kapatıldı.");
 }

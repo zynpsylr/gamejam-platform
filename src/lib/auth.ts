@@ -71,7 +71,7 @@ export const auth = betterAuth({
         before: async (session) => {
           const user = await db.user.findUnique({ where: { id: session.userId }, select: { isActive: true } });
           if (!user?.isActive) {
-            throw new APIError("FORBIDDEN", { message: "Hesabınız aktif değil. Lütfen yöneticinizle iletişime geçin." });
+            throw new APIError("FORBIDDEN", { code: "ACCOUNT_INACTIVE", message: "Hesabınız aktif değil. Lütfen yöneticinizle iletişime geçin." });
           }
         },
       },

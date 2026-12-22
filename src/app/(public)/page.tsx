@@ -12,12 +12,14 @@ import { SponsorsBand } from "@/components/home/sponsors-band";
 import { HomeMotion } from "@/components/home/home-motion";
 import { Mascot } from "@/components/brand/mascot";
 import { getHomePageData, getPublicContact, type PublicEventCard } from "@/modules/events/queries";
+import { getLatestPublicGames } from "@/modules/games/queries";
+import { getPublicSponsors } from "@/modules/sponsors/queries";
 import { EventOverview } from "@/components/event/event-overview";
 
 /*
  * Ana sayfa. İçerik tamamen veritabanından gelir (yalnızca yayındaki ve arşivlenmiş etkinlikler).
  * Öne çıkan etkinlik kuralı: modules/events/public.ts → selectFeaturedEvent.
- * Oyun ve sponsor bölümleri, ilgili modüller (Aşama 4 ve 6) gerçek veri üretene kadar çizilmez.
+ * Oyun vitrini yayın onaylı son oyunları gösterir; henüz yoksa ne zaman dolacağını anlatır.
  */
 
 export default function HomePage() {
@@ -31,7 +33,8 @@ export default function HomePage() {
 async function HomeContent() {
   await connection();
   const now = new Date();
-  const [{ featured, current, past }, contact] = await Promise.all([getHomePageData(now), getPublicContact()]);
+  const [{ featured, current, past }, contact, games] = await Promise.all([getHomePageData(now), getPublicContact(), getLatestPublicGames(3)]);
+  const sponsors = featured ? await getPublicSponsors(featured.id) : [];
 
   return (
     <HomeMotion>
@@ -51,10 +54,10 @@ async function HomeContent() {
       </div>
       <EventThemeScope theme={featured?.theme}>
         <section aria-labelledby="oyunlar" className="bg-stage py-20 text-stage-foreground" data-reveal>
-          <Container><SectionHeader pixel id="oyunlar" title="Oyunlar" /><GamesShowcase /></Container>
+          <Container><SectionHeader pixel id="oyunlar" title="Oyunlar" /><GamesShowcase games={games} /></Container>
         </section>
         <section aria-labelledby="sponsorlar" className="py-16" data-reveal>
-          <Container><SponsorsBand contactEmail={contact?.contactEmail ?? null} /></Container>
+          <Container><SponsorsBand contactEmail={contact?.contactEmail ?? null} sponsors={sponsors} /></Container>
         </section>
       </EventThemeScope>
       {featured && featured.faqs.length > 0 ? (

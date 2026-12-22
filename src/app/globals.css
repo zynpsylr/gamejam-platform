@@ -622,3 +622,16 @@
 @media (max-width: 767px) {
   .camp-custom-mascot { width: 96px; right: 8%; bottom: 10%; }
 }
+
+/* Hero kar taneleri: piksel adımlarla değil, yavaş ve yumuşak düşüş; az sayıda tane. */
+.snowflake {
+  animation: snow-fall linear infinite;
+  will-change: transform;
+}
+@keyframes snow-fall {
+  from { transform: translate3d(0, -2vh, 0); }
+  to { transform: translate3d(var(--drift, 0px), 100vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowflake { display: none; }
+}
