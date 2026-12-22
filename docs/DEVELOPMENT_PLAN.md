@@ -22,7 +22,7 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 | 11 Sertifika | Tamamlandı ve doğrulandı | `modules/certificates`, `/certificates` (Belgelerim), `/verify`, `/admin/events/[id]/certificates` |
 | 12 Sponsor, bütçe, kaynak | Tamamlandı ve doğrulandı | `modules/sponsors`, `modules/resources`, `/admin/events/[id]/{sponsors,resources,tasks}`, `/admin/inventory`, etkinlik/ana sayfa sponsorları, takım sayfası çalışma alanı |
 | 13 Arşiv | Tamamlandı ve doğrulandı | `modules/events/archive.ts`, yönetim "Arşivlemeye hazırlık", `/events?when=past`, arşiv sayfasında özet ve takımlar |
-| 14 Yönetim dashboard ve raporlar | Kısmen: başvuru, devam ve hakediş raporları/CSV var; grafikli rapor ekranı yok | — |
+| 14 Yönetim dashboard ve raporlar | Tamamlandı ve doğrulandı | `modules/reports`, `/admin` süreç özeti, `/admin/events/[id]/reports` (grafik, CSV, PDF), `/admin/reports` (yıllık karşılaştırma, CSV) |
 | 16 Güvenlik | Her modülde uygulanıyor (sunucu yetkisi, hız sınırı, denetim kaydı, CSV formül kaçışı) | `lib/authorization.ts`, `lib/auth.ts` |
 | Harici servis bekleyen | SMTP, üretim veritabanı/disk, HTML5 oyunları için ayrı alan adı, HTTPS sunucu | — |
 
@@ -272,7 +272,17 @@ Gereksinim listesindeki Aşama 13.
 - **Genel arşiv sayfası**: etkinlik kendi temasıyla; özet sayılar (katılımcı, eğitim, eğitim saati, takım, teslim edilen oyun, fotoğraf/video), yayınlanmış takımlar (ad, üye sayısı, yayındaki oyun; kişi adı yok), sonuçlar, oyunlar, galeri, sponsorlar. Liste sayfası zaten arama, yıl ve güncel/geçmiş filtresi sunuyordu.
 - **Doğrulama**: Vitest 31 dosya, 181 test; Playwright 46 test geçti.
 
-## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: yönetim paneli ve raporlar)
+## Aşama 6f — Yönetim paneli ve raporlar ✅ (22 Aralık 2026)
+
+Gereksinim listesindeki Aşama 14.
+
+- **Etkinlik raporu** (`/admin/events/[id]/reports`): başvuru (durum, kategori, fakülte, sınıf, kabul oranı, tekrar başvuru), kabul daveti sonuçları, eğitim sayısı/saati, ortalama devam ve şart altında kalanlar, hakediş, takım, teslim, jüri tamamlanma, halk oyu, bütçe ve kategoriye göre gider. Grafikler sunucuda üretilen tek renkli yatay çubuklar; her grafik aynı zamanda erişilebilir bir tablodur. Yalnızca toplamlar; kişisel veri yok.
+- **Dışa aktarma**: CSV (Excel'de Türkçe karakterli açılır, formül enjeksiyonu kaçışlı) ve PDF özet (pdf-lib, gömülü font).
+- **Yıllık karşılaştırma** (`/admin/reports`): yönetilen yayınlanmış/arşivlenmiş etkinlikler; her ölçü ayrı grafik (tek eksen), tablo ve CSV.
+- **Genel bakış**: yayındaki ilk üç etkinlik için süreç özeti kartı.
+- **Doğrulama**: Vitest 33 dosya, 184 test; Playwright 48 test geçti.
+
+## Aşama 7 — Kontrol, güvenlik, kabul testleri ve belgeler ⏳ (sıradaki: gereksinim listesindeki 15–19)
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 

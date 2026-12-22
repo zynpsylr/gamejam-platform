@@ -340,3 +340,9 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - Arşiv salt okunurdur: servisler `lockEditableEvent` veya `requireNotArchived(access)` ile reddeder. İstisna: ekipman iadesi (fiziksel iade arşivden sonra olabilir).
 - `getPublicEventArchive` yalnızca toplu sayılar ve takım adlarını döndürür; kişi adı/iletişim bilgisi içermez.
 
+## Raporlar — 22 Aralık 2026
+
+- `modules/reports`: `rules.ts` (saf gruplama/yüzde), `queries.ts` (`getEventReport`, `reportRows`, `getYearlyComparison`), `pdf.ts`. Ortak PDF yardımcıları `lib/pdf.ts`.
+- Rapor yalnızca toplam döndürür; organizatör yetkisi `requireEventOrganizer` ile, yıllık karşılaştırma yönetilen etkinliklerle sınırlıdır. Para toplamları Decimal.
+- Grafik bileşeni `components/reports/bar-list.tsx`: tek seri, `--link` tokenı, değer metni metin renginde, tablo semantiği (ayrı tablo görünümü gerekmez).
+

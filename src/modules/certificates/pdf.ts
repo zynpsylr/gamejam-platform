@@ -1,9 +1,8 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { PDFDocument, degrees, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
+import { hexToRgb, loadPdfFonts as loadFonts, wrapText as wrap } from "@/lib/pdf";
 import { env } from "@/lib/env";
 import { formatDate } from "@/utils/format";
 
@@ -11,28 +10,6 @@ type CertificatePdfInput = {
   number: string; verifyCode: string; recipientName: string; title: string; body: string; eventName: string; issuedAt: Date;
   signatories: { name: string; title: string | null }[]; status: "VALID" | "REVOKED"; accent: string | null;
 };
-
-let fonts: Promise<[Buffer, Buffer]> | null = null;
-function loadFonts() {
-  fonts ??= Promise.all([readFile(path.join(process.cwd(), "assets/fonts/LiberationSans-Regular.ttf")), readFile(path.join(process.cwd(), "assets/fonts/LiberationSans-Bold.ttf"))]);
-  return fonts;
-}
-function hexToRgb(hex: string | null) {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? "");
-  return m ? rgb(parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255) : rgb(0.04, 0.34, 0.72);
-}
-function wrap(text: string, width: number, size: number, measure: (t: string, s: number) => number) {
-  const lines: string[] = [];
-  for (const paragraph of text.split("\n")) {
-    let line = "";
-    for (const word of paragraph.split(/\s+/)) {
-      const next = line ? line + " " + word : word;
-      if (measure(next, size) > width && line) { lines.push(line); line = word; } else line = next;
-    }
-    lines.push(line);
-  }
-  return lines;
-}
 
 /** A4 yatay sertifika. Doğrulama QR'ı ve adresi her belgede bulunur; iptal edilmiş belgede "İPTAL EDİLDİ" damgası basılır. */
 export async function renderCertificatePdf(c: CertificatePdfInput) {
