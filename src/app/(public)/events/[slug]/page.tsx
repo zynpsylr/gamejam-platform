@@ -13,6 +13,7 @@ import { Mascot } from "@/components/brand/mascot";
 import { getPublicEvent, getPublicEventProgram } from "@/modules/events/queries";
 import { getPublicCompetition } from "@/modules/competition/queries";
 import { getPublicEventGames } from "@/modules/games/queries";
+import { getPublicResults } from "@/modules/jury/queries";
 import { GameCard } from "@/components/game/game-card";
 import { EventProgram } from "@/components/event/event-program";
 import { or404 } from "@/lib/route";
@@ -32,7 +33,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
   const { slug } = await params;
   const event = await or404(getPublicEvent(slug));
   const archived = event.publishStatus === "ARCHIVED";
-  const [program, competition, games] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id), getPublicEventGames(event.id)]);
+  const [program, competition, games, results] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id), getPublicEventGames(event.id), getPublicResults(event.id)]);
   const contact = event.settings?.contactEmail || event.settings?.contactPhone ? event.settings : null;
   return (
     <HomeMotion>
@@ -43,6 +44,30 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
       <EventOverview event={event} now={new Date()} />
       <EventThemeScope theme={event.theme} as="div">
         <EventProgram program={program} competition={competition} />
+        {results && (results.awards.length || results.favorite) ? (
+          <section id="sonuclar" aria-labelledby="sonuclar-baslik" className="py-12">
+            <Container>
+              <h2 id="sonuclar-baslik" className="mb-6 font-display text-3xl font-semibold">Sonuçlar ve ödüller</h2>
+              <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {results.awards.map((a) => (
+                  <li key={a.id} className="border-2 border-foreground bg-card p-5 shadow-pixel-sm">
+                    <p className="font-display text-sm text-accent">{a.name}</p>
+                    {a.game ? (a.game.isPublic ? <Link href={"/games/" + a.game.id} className="mt-1 block font-display text-2xl underline">{a.game.title}</Link> : <p className="mt-1 font-display text-2xl">{a.game.title}</p>) : null}
+                    <p className="text-sm text-muted-foreground">{a.game?.team.name}</p>
+                    {a.description ? <p className="mt-2 text-sm">{a.description}</p> : null}
+                  </li>
+                ))}
+                {results.favorite ? (
+                  <li className="border-2 border-dashed border-foreground bg-card p-5">
+                    <p className="font-display text-sm text-accent">Halkın favorisi</p>
+                    <Link href={"/games/" + results.favorite.id} className="mt-1 block font-display text-2xl underline">{results.favorite.title}</Link>
+                    <p className="text-sm text-muted-foreground">{results.favorite.team.name} · {results.favorite.votes} oy</p>
+                  </li>
+                ) : null}
+              </ol>
+            </Container>
+          </section>
+        ) : null}
         {games.length ? (
           <section aria-labelledby="etkinlik-oyunlari" className="py-12">
             <Container>

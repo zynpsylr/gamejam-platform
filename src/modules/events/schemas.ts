@@ -72,6 +72,8 @@ export const EVENT_SCHEDULE_FIELDS = [
   ["juryStartsAt", "Jüri değerlendirme başlangıcı"],
   ["juryEndsAt", "Jüri değerlendirme bitişi"],
   ["resultsAt", "Sonuç açıklama"],
+  ["publicVoteStartsAt", "Halk oylaması başlangıcı"],
+  ["publicVoteEndsAt", "Halk oylaması bitişi"],
 ] as const;
 type ScheduleKey = (typeof EVENT_SCHEDULE_FIELDS)[number][0];
 const SCHEDULE_ORDER: [ScheduleKey, ScheduleKey, string][] = [
@@ -82,6 +84,8 @@ const SCHEDULE_ORDER: [ScheduleKey, ScheduleKey, string][] = [
   ["submissionDeadline", "juryStartsAt", "Jüri değerlendirmesi teslim son tarihinden sonra başlamalı."],
   ["juryEndsAt", "resultsAt", "Sonuçlar jüri değerlendirmesi bittikten sonra açıklanmalı."],
   ["creativeInputDeadline", "competitionStartsAt", "Yaratıcı girdiler yarışmadan önce kapanmalı."],
+  ["publicVoteStartsAt", "publicVoteEndsAt", "Halk oylaması bitişi başlangıçtan sonra olmalı."],
+  ["submissionDeadline", "publicVoteStartsAt", "Halk oylaması teslim son tarihinden sonra başlamalı."],
 ];
 export const eventScheduleSchema = z
   .object(Object.fromEntries(EVENT_SCHEDULE_FIELDS.map(([k]) => [k, localDateTime])) as Record<ScheduleKey, typeof localDateTime>)

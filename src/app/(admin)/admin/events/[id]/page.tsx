@@ -62,6 +62,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/teams`}>Takımlar ve yaratıcı girdiler</Link></Button>
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/competition`}>Yarışma</Link></Button>
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/games`}>Oyunlar</Link></Button>
+          <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/jury`}>Jüri ve sonuçlar</Link></Button>
           {
           admin ? (
             <Button asChild variant="outline">

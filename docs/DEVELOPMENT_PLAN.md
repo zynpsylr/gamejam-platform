@@ -16,7 +16,7 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 | 5 Yaratıcı girdiler ve takım oluşturma | Tamamlandı ve doğrulandı | `modules/creative`, `modules/teams`, `/team`, `/admin/events/[id]/teams` |
 | 6 Yarışma, görev, Devlog, destek | Tamamlandı ve doğrulandı | `modules/competition`, `modules/workspace`, `/team/[id]`, `/support`, `/admin/events/[id]/competition` |
 | 7 Oyun teslimi, galeri, HTML5 oynatma | Tamamlandı ve doğrulandı. Üretimde ayrı oyun alan adı (`GAMES_ORIGIN`) ve ters vekil yapılandırması gerekir (ARCHITECTURE.md) | `modules/games`, `/team/[id]/game`, `/admin/events/[id]/games`, `/games`, `/play/...` |
-| 8 Jüri ve sonuçlar, halkın favorisi | Henüz geliştirilmedi | — |
+| 8 Jüri ve sonuçlar, halkın favorisi | Tamamlandı ve doğrulandı | `modules/jury`, `/jury`, `/admin/events/[id]/jury`, etkinlik "Sonuçlar ve ödüller", oyun sayfası oylama |
 | 9 Duyuru ve bildirim | Kısmen: kalıcı e-posta kuyruğu ve otomatik e-postalar var; uygulama içi bildirim ve duyuru yönetimi yok | `modules/notifications`, `jobs/email-worker.ts` |
 | 10 Medya | Henüz geliştirilmedi | — |
 | 11 Sertifika | Henüz geliştirilmedi | — |
@@ -200,7 +200,21 @@ Gereksinim listesindeki Aşama 7.
 - **Doğrulama**: Vitest 21 dosya, 155 test (yeni: derleme doğrulama, pencere/yayın kuralları, teslim servisi ve görsel erişimi); Playwright 34 test (yeni: yalıtılmış çerçeve + başlıklar + imza kurcalama; yükleme → nihai teslim → süre kilidi → yayın).
 - **Bilinen sınır**: imzalı oynatma adresi süresi dolana kadar (en çok 6 saat) gizlenen oyun için de çalışır. Oyun dosyaları uygulama sunucusunun diskinde tutulur; çok sunuculu kurulumda ortak disk gerekir.
 
-## Aşama 4 — Game Jam ⏳ (sıradaki: jüri ve sonuçlar)
+## Aşama 5 — Değerlendirme ve sonuç ✅ (22 Aralık 2026)
+
+Gereksinim listesindeki Aşama 8.
+
+- **Migration `jury_results`**: `EvaluationCriterion` (en yüksek puan, ağırlık, sıra, etkin), `JuryAssignment`, `Evaluation` (DRAFT/SUBMITTED, değerlendirildiği oyun sürümüne bağlı), `EvaluationScore`, `Award`, `PublicVote` (etkinlik × kullanıcı tekil); etkinliğe `publicVoteStartsAt/EndsAt` ve `resultsPublishedAt`. CHECK: puan aralıkları, onay ↔ onay zamanı; etkin ödül adı etkinlikte tekil.
+- **Ölçütler**: organizatör ekler/düzenler, önerilen 5 ölçüt tek tıkla. İlk onaylı değerlendirmeden sonra ölçek, ağırlık, etkinlik durumu değişmez ve yeni ölçüt eklenmez.
+- **Atamalar**: tek tek veya "tüm jüriyi tüm oyunlara ata". Takımda bulunmuş jüri üyesi o oyuna atanamaz (çıkar çatışması). Onaylı değerlendirmesi olan atama kaldırılamaz. Jüriye e-posta.
+- **Değerlendirme** (`/jury`, `/jury/[id]`): jüri yalnızca kendi atamalarını görür; oyun nihai sürümle sandbox'lı çerçevede oynanır. Taslak kaydı (eksik puan olabilir), onay (tüm ölçütler zorunlu, aralık kontrolü) sonrası kilit; yalnızca jüri penceresinde. Diğer jürilerin puanları görünmez. Organizatör onaylı değerlendirmeyi gerekçeyle taslağa açabilir (denetim kaydı, jüriye e-posta).
+- **Sıralama**: Σ(puan ÷ en yüksek × ağırlık) ÷ Σ ağırlık × 100, oyun puanı onaylı değerlendirmelerin ortalaması; eşit puana aynı sıra. Yalnızca organizatör görür.
+- **Ödüller ve yayın**: ödüller teslim edilmiş oyunlara verilir. Sonuç yayını tüm etkin atamalar onaylanınca yapılır; takımlara e-posta. Yayından sonra ölçüt/atama/ödül değişmez; gerekçeyle geri alınabilir.
+- **Halk oylaması**: oylama penceresinde, giriş yapmış ve e-postası doğrulanmış kullanıcı etkinlik başına tek oy verir (değiştirebilir); takım üyesi kendi oyununa oy veremez. Oy sayıları sonuç yayınına kadar gizli. Halkın favorisi sonuçlarda gösterilir.
+- **Genel site**: etkinlik sayfasında "Sonuçlar ve ödüller", oyun sayfasında ödül rozetleri ve oylama paneli. Seed: arşivlenmiş kampta yayınlanmış sonuç, ödül ve 2 halk oyu.
+- **Doğrulama**: Vitest 23 dosya, 163 test; Playwright 36 test.
+
+## Aşama 6 — Tamamlayıcı modüller ⏳ (sıradaki: duyurular ve bildirimler)
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 

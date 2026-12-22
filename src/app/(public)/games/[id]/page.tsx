@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Container } from "@/components/layout/container";
 import { LoadingState } from "@/components/shared/states";
 import { GameFrame } from "@/components/game/game-frame";
+import { GameVotePanel } from "@/components/game/vote-panel";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getPublicGame } from "@/modules/games/queries";
 import { embedVideoUrl } from "@/modules/games/schemas";
@@ -65,6 +66,7 @@ async function GameContent({ params }: Pick<PageProps<"/games/[id]">, "params">)
             ) : null}
           </div>
           <aside className="grid content-start gap-6 text-sm">
+            <Suspense fallback={null}><GameVotePanel gameId={game.id} /></Suspense>
             <section aria-labelledby="ekip"><h2 id="ekip" className="mb-2 font-semibold">Ekip</h2><ul>{game.team.members.map((m, i) => <li key={i}>{m.user.name}</li>)}</ul></section>
             {game.technologies.length ? <section aria-labelledby="tek"><h2 id="tek" className="mb-2 font-semibold">Teknolojiler</h2><p>{game.technologies.join(", ")}</p></section> : null}
             <section aria-labelledby="baglantilar" className="grid gap-1">

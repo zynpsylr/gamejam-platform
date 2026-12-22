@@ -218,6 +218,20 @@ async function seedArchivedGame(eventId: string, organizerId: string, participan
   await db.game.update({ where: { id: game.id }, data: { finalVersionId: version.id, submittedAt: at(-343), submittedById: participantIds[0], publishStatus: "APPROVED", publishedAt: at(-341), reviewedById: organizerId } });
 }
 
+/** Arşivlenmiş kampın jüri sonucu: önerilen ölçütler, onaylı değerlendirme, ödül, halk oyu ve yayınlanmış sonuçlar. Tekrar çalıştırılabilir. */
+async function seedArchivedResults(eventId: string, juryId: string, voterIds: string[]) {
+  const game = await db.game.findFirst({ where: { eventId }, select: { id: true, finalVersionId: true } });
+  if (!game?.finalVersionId || (await db.evaluationCriterion.count({ where: { eventId } }))) return;
+  const defaults = [["Eğlence ve oynanış", 25], ["Tema uyumu", 20], ["Özgünlük", 20], ["Görsel ve ses", 20], ["Teknik uygulama", 15]] as const;
+  const criteria = [];
+  for (const [i, [name, weight]] of defaults.entries()) criteria.push(await db.evaluationCriterion.create({ data: { eventId, name, maxScore: 10, weight, sortOrder: (i + 1) * 10 } }));
+  const assignment = await db.juryAssignment.create({ data: { eventId, juryId, gameId: game.id } });
+  await db.evaluation.create({ data: { assignmentId: assignment.id, gameVersionId: game.finalVersionId, status: "SUBMITTED", submittedAt: at(-341), comment: "Basit ama bağımlılık yapan bir döngü; tema güzel yorumlanmış.", scores: { create: criteria.map((c, i) => ({ criterionId: c.id, score: [9, 8, 7, 8, 8][i] })) } } });
+  await db.award.create({ data: { eventId, name: "Birincilik", description: "Jüri puanı en yüksek oyun", sortOrder: 10, gameId: game.id } });
+  for (const userId of voterIds) await db.publicVote.upsert({ where: { eventId_userId: { eventId, userId } }, update: {}, create: { eventId, gameId: game.id, userId } });
+  await db.event.update({ where: { id: eventId }, data: { publicVoteStartsAt: at(-343), publicVoteEndsAt: at(-341), resultsPublishedAt: at(-340) } });
+}
+
 async function main() {
   const password = SEED_ADMIN_PASSWORD!;
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
@@ -300,6 +314,8 @@ async function main() {
   await seedCompetition(running.id, participants.map((p) => p.id), instructor.id);
   for (const p of participants.slice(2)) await member(archived.id, p.id, "PARTICIPANT");
   await seedArchivedGame(archived.id, organizerB.id, participants.slice(2).map((p) => p.id));
+  await member(archived.id, jury.id, "JURY");
+  await seedArchivedResults(archived.id, jury.id, participants.slice(0, 2).map((p) => p.id));
 
   console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar ve yayınlanmış demo oyunu.");
 }

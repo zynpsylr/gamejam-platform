@@ -268,3 +268,18 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 | Nihai sürümü gerekçeyle değiştirme | ✓ (jüri başlamadan) | — | — | — |
 | Yayın onayı / gizleme | ✓ | — | — | — |
 | Yayınlanmış oyunu oynama | ✓ | ✓ | ✓ | ✓ |
+
+## Jüri, ödüller ve halk oylaması — 22 Aralık 2026
+
+- `modules/jury`: `rules.ts` (puan hesabı, pencereler, puan doğrulama; saf ve testli), `service.ts`, `queries.ts`, `actions.ts`.
+- Değerlendirme, oluşturulduğu andaki nihai sürüme bağlanır; nihai sürüm jüri başladıktan sonra değişemediği için tüm jüri aynı sürümü puanlar.
+- Kilitler: onaylı değerlendirme → ölçüt ölçeği; sonuç yayını → ölçüt, atama, ödül, değerlendirme. Geri alma yalnızca organizatör ve gerekçeyle (AuditLog).
+- Gizlilik: jüri yalnızca kendi atamasını görür (başka atama "bulunamadı"); puan, yorum ve sıralama yalnızca organizatör sayfasında; oy sayıları sonuçlar yayınlanana kadar genel sitede gösterilmez.
+
+| İşlem | Organizatör | Jüri | Takım üyesi | Giriş yapmış kullanıcı |
+| --- | --- | --- | --- | --- |
+| Ölçüt, atama, ödül, sonuç yayını | ✓ | — | — | — |
+| Değerlendirme yazma / onaylama | — | ✓ (kendi ataması, pencere içinde) | — | — |
+| Onaylı değerlendirmeyi yeniden açma | ✓ (gerekçeli) | — | — | — |
+| Puan ve yorumları görme | ✓ | kendi değerlendirmesi | — | — |
+| Halk oyu | ✓ | ✓ | başka takımın oyununa | ✓ (doğrulanmış e-posta) |

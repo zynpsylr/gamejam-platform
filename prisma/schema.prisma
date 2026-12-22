@@ -99,6 +99,8 @@ model User {
   gameVersions         GameVersion[]              @relation("GameVersionAuthor")
   submittedGames       Game[]                     @relation("GameSubmitter")
   reviewedGames        Game[]                     @relation("GameReviewer")
+  juryAssignments      JuryAssignment[]           @relation("JuryMember")
+  publicVotes          PublicVote[]
 
   @@index([isActive])
   @@index([createdAt])
@@ -204,6 +206,11 @@ model Event {
   juryStartsAt          DateTime?          @db.Timestamptz(3)
   juryEndsAt            DateTime?          @db.Timestamptz(3)
   resultsAt             DateTime?          @db.Timestamptz(3)
+  /// Halk oylaması penceresi (yalnızca yayınlanmış oyunlar, giriş yapmış kullanıcı başına etkinlikte tek oy).
+  publicVoteStartsAt    DateTime?          @db.Timestamptz(3)
+  publicVoteEndsAt      DateTime?          @db.Timestamptz(3)
+  /// Sonuçlar (ödüller, sıralama, halkın favorisi) bu anda genel siteye açıldı.
+  resultsPublishedAt    DateTime?          @db.Timestamptz(3)
   /// Takımlar katılımcılara bu anda açıldı (yayın sonrası yaratıcı girdiler takım içinde paylaşılır).
   teamsPublishedAt      DateTime?          @db.Timestamptz(3)
   publishedAt           DateTime?          @db.Timestamptz(3)
@@ -235,6 +242,10 @@ model Event {
   teamMembers         TeamMember[]
   teamGenerations     TeamGeneration[]
   games               Game[]
+  evaluationCriteria  EvaluationCriterion[]
+  juryAssignments     JuryAssignment[]
+  awards              Award[]
+  publicVotes         PublicVote[]
   competition         Competition?
 
   @@index([publishStatus, startsAt])
@@ -1151,6 +1162,9 @@ model Game {
   version        Int               @default(1)
   versions       GameVersion[]     @relation("GameVersions")
   screenshots    GameScreenshot[]
+  juryAssignments JuryAssignment[]
+  awards         Award[]
+  publicVotes    PublicVote[]
   createdAt      DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
 
@@ -1173,6 +1187,7 @@ model GameVersion {
   createdById  String?  @db.Uuid
   createdBy    User?    @relation("GameVersionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
   finalFor     Game?    @relation("GameFinalVersion")
+  evaluations  Evaluation[]
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
 
   @@unique([gameId, number])
@@ -1192,4 +1207,112 @@ model GameScreenshot {
 
   @@index([gameId, position])
   @@map("game_screenshots")
+}
+
+/// Değerlendirme ölçütleri etkinliğe özgüdür. İlk onaylı değerlendirmeden sonra puan ölçeği ve ağırlık değiştirilemez; ölçüt silinmez, pasifleştirilir.
+model EvaluationCriterion {
+  id          String            @id @default(uuid()) @db.Uuid
+  eventId     String            @db.Uuid
+  event       Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  name        String
+  description String?
+  maxScore    Int
+  weight      Int
+  sortOrder   Int               @default(0)
+  isActive    Boolean           @default(true)
+  scores      EvaluationScore[]
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, sortOrder])
+  @@map("evaluation_criteria")
+}
+
+/// Jüri üyesi yalnızca kendisine atanan oyunları görür ve değerlendirir. Atama, değerlendirme başladıysa kaldırılamaz (pasifleştirilir).
+model JuryAssignment {
+  id         String      @id @default(uuid()) @db.Uuid
+  eventId    String      @db.Uuid
+  event      Event       @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  juryId     String      @db.Uuid
+  jury       User        @relation("JuryMember", fields: [juryId], references: [id], onDelete: Restrict)
+  gameId     String      @db.Uuid
+  game       Game        @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  isActive   Boolean     @default(true)
+  evaluation Evaluation?
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@unique([juryId, gameId])
+  @@index([eventId, gameId])
+  @@map("jury_assignments")
+}
+
+enum EvaluationStatus {
+  DRAFT
+  SUBMITTED
+}
+
+/// Değerlendirme, oluşturulduğu andaki nihai oyun sürümüne bağlanır. Onaylanan (SUBMITTED) değerlendirme jüri tarafından değiştirilemez;
+/// organizatör gerekçeyle taslağa geri açabilir (denetim kaydı).
+model Evaluation {
+  id            String            @id @default(uuid()) @db.Uuid
+  assignmentId  String            @unique @db.Uuid
+  assignment    JuryAssignment    @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  gameVersionId String            @db.Uuid
+  gameVersion   GameVersion       @relation(fields: [gameVersionId], references: [id], onDelete: Restrict)
+  status        EvaluationStatus  @default(DRAFT)
+  comment       String?
+  submittedAt   DateTime?         @db.Timestamptz(3)
+  version       Int               @default(1)
+  scores        EvaluationScore[]
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@map("evaluations")
+}
+
+model EvaluationScore {
+  id           String              @id @default(uuid()) @db.Uuid
+  evaluationId String              @db.Uuid
+  evaluation   Evaluation          @relation(fields: [evaluationId], references: [id], onDelete: Restrict)
+  criterionId  String              @db.Uuid
+  criterion    EvaluationCriterion @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+  score        Int
+
+  @@unique([evaluationId, criterionId])
+  @@map("evaluation_scores")
+}
+
+/// Ödüller organizatörce tanımlanır ve oyunlara verilir; sonuçlar yayınlanınca genel sitede görünür.
+model Award {
+  id          String   @id @default(uuid()) @db.Uuid
+  eventId     String   @db.Uuid
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  gameId      String?  @db.Uuid
+  game        Game?    @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([eventId, sortOrder])
+  @@map("awards")
+}
+
+/// Halk oylaması: giriş yapmış kullanıcı etkinlik başına bir oy verir (pencere içinde değiştirebilir). Takım üyesi kendi oyununa oy veremez.
+model PublicVote {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @db.Uuid
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  gameId    String   @db.Uuid
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([eventId, userId])
+  @@index([eventId, gameId])
+  @@map("public_votes")
 }
