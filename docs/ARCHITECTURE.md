@@ -236,3 +236,19 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 | Kendi yaratıcı girdisini girme | — | — | son tarihe kadar |
 | Takım sayfası | ✓ | salt okuma (yayından sonra) | yalnızca kendi aktif takımı (yayından sonra) |
 | Takım profili düzenleme | ✓ | — | aktif üye |
+
+## Yarışma ve takım çalışma alanı — 22 Aralık 2026
+
+- `modules/competition` (`rules.ts`: `isThemeRevealed`, `themeRevealTime`; servis: ayarlar, süre uzatma, `notifyRevealedThemes`), `modules/workspace` (görev, Devlog, destek).
+- **Tema sızıntısı önlemi**: tema metni yalnızca sunucu sorgu katmanında, açıklanma kontrolünden sonra yanıt nesnesine eklenir; istemci bileşenlerine açıklanmamış tema hiç geçmez. Genel sayfa ve panel aynı kuralı kullanır.
+- **Zamanlanmış iş**: tema açıklama bildirimi işçi döngüsünde; tekil koşullu güncelleme + `dedupeKey` ile idempotent.
+- **Destek erişimi**: takım üyeleri ve organizatör tüm takım taleplerini; eğitmenler yalnızca kendilerine atanan veya atanmamış talepleri görür/yanıtlar.
+
+| İşlem | Organizatör | Eğitmen | Takım üyesi |
+| --- | --- | --- | --- |
+| Tema, kurallar, süre uzatma | ✓ | — | — |
+| Temayı açıklanmadan görme | ✓ | — | — |
+| Görev, Devlog yazma | ✓ | salt okuma | ✓ (kendi takımı) |
+| Devlog gizleme | ✓ | — | — |
+| Destek talebi açma / kapatma | kapatma | — | ✓ |
+| Destek yanıtlama | ✓ | atanmış veya atanmamış talepler | ✓ |

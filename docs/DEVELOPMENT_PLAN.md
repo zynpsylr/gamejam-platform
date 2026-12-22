@@ -14,7 +14,7 @@ Durum işaretleri: ✅ tamamlandı · 🔄 devam ediyor · ⏳ bekliyor (onay be
 | 3 Rol bazlı panel, eğitim, materyal, yoklama, devam | Tamamlandı ve doğrulandı; jüri/takım kartları ilgili modüllerle gelecek | `modules/trainings`, `modules/attendance`, `/trainings`, `/admin/events/[id]/trainings`, `/attendance` |
 | 4 Eğitmen hakedişleri | Tamamlandı ve doğrulandı | `modules/payments`, `/payments`, `/admin/events/[id]/payments` |
 | 5 Yaratıcı girdiler ve takım oluşturma | Tamamlandı ve doğrulandı | `modules/creative`, `modules/teams`, `/team`, `/admin/events/[id]/teams` |
-| 6 Yarışma, görev, Devlog, destek | Henüz geliştirilmedi | — |
+| 6 Yarışma, görev, Devlog, destek | Tamamlandı ve doğrulandı | `modules/competition`, `modules/workspace`, `/team/[id]`, `/support`, `/admin/events/[id]/competition` |
 | 7 Oyun teslimi, galeri, HTML5 oynatma | Henüz geliştirilmedi (HTML5 için ayrı origin harici yapılandırma ister) | — |
 | 8 Jüri ve sonuçlar, halkın favorisi | Henüz geliştirilmedi | — |
 | 9 Duyuru ve bildirim | Kısmen: kalıcı e-posta kuyruğu ve otomatik e-postalar var; uygulama içi bildirim ve duyuru yönetimi yok | `modules/notifications`, `jobs/email-worker.ts` |
@@ -172,7 +172,20 @@ Gereksinim listesindeki Aşama 5.
 - Etkinlik kopyalanınca takım kuralları ve girdi alanları gelir; takımlar ve girdiler gelmez. Seed iki yayınlanmış takım ve örnek girdiler ekler.
 - **Doğrulama**: Vitest 18 dosya, 140 test; Playwright 30 test (yeni: takım görünürlüğü, gerekçeli çıkarma, ayrılan üyeye 404).
 
-## Aşama 4 — Game Jam ⏳ (sıradaki)
+## Aşama 4b — Game Jam yarışma süreci ✅ (22 Aralık 2026)
+
+Gereksinim listesindeki Aşama 6.
+
+- **Migration `competition_workspace`**: `Competition` (tema, açıklama, açıklanma zamanı, kurallar, bildirim damgası, sürüm), `TeamTask` (TODO/IN_PROGRESS/DONE, sorumlu, son tarih, sürüm), `Devlog` (https görsel, gizlenebilir), `SupportRequest` (OPEN/ANSWERED/CLOSED, isteğe bağlı eğitmen), `SupportReply`.
+- **Tema gizliliği**: tema yalnızca açıklanma anı (yoksa yarışma başlangıcı) geldiğinde sorgu sonucuna eklenir; öncesinde katılımcı çalışma alanı, dashboard ve genel etkinlik sayfası yanıtlarında/sayfa kaynağında yer almaz (entegrasyon ve E2E testli). Organizatör her zaman görür.
+- **Otomatik açıklama**: `mail:worker` dakikada bir `notifyRevealedThemes` çalıştırır; `revealNotifiedAt` koşullu güncellendiği için tekrar/eş zamanlı çalışmada tek bildirim gider. Tema değişirse yeniden bildirilir.
+- **Yarışma yönetimi** (`/admin/events/[id]/competition`): tema, açıklama, açıklanma zamanı, kurallar (sürüm kontrollü); gerekçeli süre uzatma (yalnızca ileri, jüri başlangıcını aşamaz, katılımcılara e-posta); değişiklik geçmişi; takım bazlı ilerleme (görev, Devlog, açık destek, GitHub).
+- **Takım çalışma alanı** (`/team/[id]`): yarışma kutusu (tema, teslim tarihi, geri sayım, kurallar), görevler (sorumlu yalnızca aktif üye; eş zamanlı düzenleme koruması), Devlog (organizatör gizleyebilir), destek talepleri (eğitmene e-posta; atanmış eğitmen veya atanmamışsa tüm etkinlik eğitmenleri görür; eğitmen yanıtı "yanıtlandı", takımın yeni mesajı "açık"; takım/organizatör kapatır). GitHub deposu bağlantı olarak tutulur; GitHub erişilemezse çalışma alanı etkilenmez.
+- **Eğitmen**: `/support` kuyruğu; dashboard'da açık talep, onaylı eğitim saati ve bekleyen hakediş özeti. **Katılımcı dashboard**: takım, tema (açıklandıysa) ve teslim tarihi.
+- **Etkinlik detayı**: "Program" bölümü (eğitimler, Game Jam tarihleri, açıklandıysa tema, kurallar, yayınlanmış takımlar). Veri yoksa bölüm çizilmez.
+- **Doğrulama**: Vitest 19 dosya, 144 test; Playwright 32 test (yeni: tema gizliliği + görev/Devlog/destek + eğitmen yanıtı; süre uzatma geçmişi).
+
+## Aşama 4 — Game Jam ⏳ (sıradaki: oyun teslimi)
 
 CreativeInputField/CreativeInput, Team/TeamMember (etkinlik başına tek aktif takım kısıtı), TeamGenerationHistory, takım çalışma alanı (görev, Devlog, destek), GameJam (tema yayın zamanı), Game/GameSubmission/GameAsset (sürüm, son teslim kilidi, izole HTML5 origin).
 

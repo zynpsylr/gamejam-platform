@@ -90,6 +90,12 @@ model User {
   teamGenerations      TeamGeneration[]           @relation("TeamGenerationCreatedBy")
   teamMemberships      TeamMember[]               @relation("TeamMemberUser")
   teamMemberChanges    TeamMember[]               @relation("TeamMemberChangedBy")
+  assignedTasks        TeamTask[]                 @relation("TaskAssignee")
+  createdTasks         TeamTask[]                 @relation("TaskCreatedBy")
+  devlogs              Devlog[]                   @relation("DevlogAuthor")
+  supportAssigned      SupportRequest[]           @relation("SupportInstructor")
+  supportCreated       SupportRequest[]           @relation("SupportCreatedBy")
+  supportReplies       SupportReply[]             @relation("SupportReplyAuthor")
 
   @@index([isActive])
   @@index([createdAt])
@@ -225,6 +231,7 @@ model Event {
   teams               Team[]
   teamMembers         TeamMember[]
   teamGenerations     TeamGeneration[]
+  competition         Competition?
 
   @@index([publishStatus, startsAt])
   @@index([year])
@@ -957,20 +964,23 @@ model TeamGeneration {
 }
 
 model Team {
-  id           String          @id @default(uuid()) @db.Uuid
-  eventId      String          @db.Uuid
-  event        Event           @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  generationId String?         @db.Uuid
-  generation   TeamGeneration? @relation(fields: [generationId], references: [id], onDelete: SetNull)
-  number       Int
-  name         String
-  logoUrl      String?
-  bio          String?
-  githubUrl    String?
-  version      Int             @default(1)
-  members      TeamMember[]
-  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime        @updatedAt @db.Timestamptz(3)
+  id              String           @id @default(uuid()) @db.Uuid
+  eventId         String           @db.Uuid
+  event           Event            @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  generationId    String?          @db.Uuid
+  generation      TeamGeneration?  @relation(fields: [generationId], references: [id], onDelete: SetNull)
+  number          Int
+  name            String
+  logoUrl         String?
+  bio             String?
+  githubUrl       String?
+  version         Int              @default(1)
+  members         TeamMember[]
+  tasks           TeamTask[]
+  devlogs         Devlog[]
+  supportRequests SupportRequest[]
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
 
   @@unique([eventId, number])
   @@map("teams")
@@ -996,4 +1006,103 @@ model TeamMember {
   @@index([teamId])
   @@index([eventId, userId])
   @@map("team_members")
+}
+
+/// Yarışma ayarları. Tema `themeRevealAt` anına kadar yetkisiz kullanıcılara hiçbir yanıtta gönderilmez.
+model Competition {
+  eventId          String    @id @db.Uuid
+  event            Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  theme            String?
+  themeDescription String?
+  themeRevealAt    DateTime? @db.Timestamptz(3)
+  rules            String?
+  /// Tema açıklandı bildirimi gönderildi mi (işçi tekrar çalışsa da tek bildirim).
+  revealNotifiedAt DateTime? @db.Timestamptz(3)
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("competitions")
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model TeamTask {
+  id          String     @id @default(uuid()) @db.Uuid
+  teamId      String     @db.Uuid
+  team        Team       @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  title       String
+  description String?
+  assigneeId  String?    @db.Uuid
+  assignee    User?      @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  status      TaskStatus @default(TODO)
+  dueAt       DateTime?  @db.Timestamptz(3)
+  createdById String?    @db.Uuid
+  createdBy   User?      @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  version     Int        @default(1)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@index([teamId, status])
+  @@map("team_tasks")
+}
+
+model Devlog {
+  id        String   @id @default(uuid()) @db.Uuid
+  teamId    String   @db.Uuid
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  authorId  String?  @db.Uuid
+  author    User?    @relation("DevlogAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  title     String
+  body      String
+  imageUrl  String?
+  isHidden  Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([teamId, createdAt])
+  @@map("devlogs")
+}
+
+enum SupportStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+model SupportRequest {
+  id           String         @id @default(uuid()) @db.Uuid
+  teamId       String         @db.Uuid
+  team         Team           @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  title        String
+  description  String
+  /// Boşsa etkinliğin tüm eğitmenleri görebilir.
+  instructorId String?        @db.Uuid
+  instructor   User?          @relation("SupportInstructor", fields: [instructorId], references: [id], onDelete: SetNull)
+  status       SupportStatus  @default(OPEN)
+  createdById  String?        @db.Uuid
+  createdBy    User?          @relation("SupportCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  replies      SupportReply[]
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@index([teamId, status])
+  @@index([instructorId, status])
+  @@map("support_requests")
+}
+
+model SupportReply {
+  id        String         @id @default(uuid()) @db.Uuid
+  requestId String         @db.Uuid
+  request   SupportRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  authorId  String?        @db.Uuid
+  author    User?          @relation("SupportReplyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  body      String
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([requestId, createdAt])
+  @@map("support_replies")
 }

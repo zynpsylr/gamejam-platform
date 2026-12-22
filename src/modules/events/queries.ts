@@ -259,7 +259,7 @@ export async function getPublicEvent(slug: string) {
       ...PUBLIC_EVENT_CARD_SELECT,
       description: true,
       location: true,
-      settings: { select: { programmerQuota: true, designerQuota: true, contactEmail: true, contactPhone: true, minAttendanceRate: true, lateThresholdMinutes: true } },
+      settings: { select: { programmerQuota: true, designerQuota: true, contactEmail: true, contactPhone: true } },
       faqs: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, question: true, answer: true } },
       memberships: {
         where: { isPublic: true, role: { in: [...PUBLIC_TEAM_ROLES] }, user: { isActive: true } },
@@ -272,3 +272,14 @@ export async function getPublicEvent(slug: string) {
   return event;
 }
 export type PublicEventDetail = Awaited<ReturnType<typeof getPublicEvent>>;
+
+/** Etkinlik detayındaki program ve takım listesi: yalnızca herkese açık bilgiler (iptal edilmemiş eğitimler; takımlar yayınlandıysa adları). */
+export async function getPublicEventProgram(eventId: string) {
+  const event = await db.event.findFirst({ where: { id: eventId, ...PUBLIC_VISIBLE }, select: { teamsPublishedAt: true } });
+  if (!event) return { trainings: [], teams: [] };
+  const [trainings, teams] = await Promise.all([
+    db.training.findMany({ where: { eventId, status: { not: "CANCELLED" } }, orderBy: { startsAt: "asc" }, select: { id: true, title: true, startsAt: true, endsAt: true, location: true, instructors: { where: { user: { eventMemberships: { some: { eventId, isPublic: true } } } }, select: { user: { select: { name: true } } } } } }),
+    event.teamsPublishedAt ? db.team.findMany({ where: { eventId }, orderBy: { number: "asc" }, select: { id: true, name: true, _count: { select: { members: { where: { leftAt: null } } } } } }) : [],
+  ]);
+  return { trainings, teams };
+}

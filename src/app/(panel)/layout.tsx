@@ -15,7 +15,7 @@ async function PanelGate({ children }: { children: React.ReactNode }) {
   const items: NavSection["items"] = [{ href: "/dashboard", label: "Panelim", icon: "dashboard", exact: true }];
   if (memberships.length) items.push({ href: "/trainings", label: "Eğitimlerim", icon: "trainings" });
   if (roles.has("PARTICIPANT")) items.push({ href: "/team", label: "Takımım ve Game Jam", icon: "team" });
-  if (instructor) items.push({ href: "/payments", label: "Hakedişlerim", icon: "payments" });
+  if (instructor) items.push({ href: "/support", label: "Destek talepleri", icon: "support" }, { href: "/payments", label: "Hakedişlerim", icon: "payments" });
   items.push({ href: "/profile", label: "Profilim", icon: "profile" });
   const sections: NavSection[] = [{ items }];
   if (admin) sections.push({ title: "Yönetim", items: [{ href: "/admin", label: "Yönetim paneli", icon: "gauge" }] });

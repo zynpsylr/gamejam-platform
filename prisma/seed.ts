@@ -169,6 +169,23 @@ async function seedTeams(eventId: string, organizerId: string, participantIds: s
   await db.event.update({ where: { id: eventId }, data: { teamsPublishedAt: new Date() } });
 }
 
+/** Kamp takvimi ve yarışma: tema yarın açıklanır (şimdilik gizli); örnek görev, Devlog ve destek talebi. Tekrar çalıştırılabilir. */
+async function seedCompetition(eventId: string, participantIds: string[], instructorId: string) {
+  const event = await db.event.findUniqueOrThrow({ where: { id: eventId }, select: { competitionStartsAt: true } });
+  if (!event.competitionStartsAt) {
+    await db.event.update({ where: { id: eventId }, data: { trainingStartsAt: at(-10), trainingEndsAt: at(0), creativeInputDeadline: at(-2), competitionStartsAt: at(1), competitionEndsAt: at(3), submissionDeadline: new Date(at(3).getTime() + 3_600_000), juryStartsAt: at(4), juryEndsAt: at(6), resultsAt: at(7) } });
+  }
+  await db.competition.upsert({ where: { eventId }, update: {}, create: { eventId, theme: "Kayıp Işık", themeDescription: "Karanlık bir dünyada ışığı geri getir.", rules: "Oyun 48 saat içinde takım tarafından geliştirilir.\nHazır varlıklar lisansına uygun kullanılmalı ve belirtilmelidir." } });
+  const team = await db.team.findFirst({ where: { eventId, number: 1 }, select: { id: true } });
+  if (!team || (await db.teamTask.count({ where: { teamId: team.id } }))) return;
+  await db.teamTask.createMany({ data: [
+    { teamId: team.id, title: "Oyuncu hareketi", assigneeId: participantIds[0], status: "IN_PROGRESS", createdById: participantIds[0] },
+    { teamId: team.id, title: "Fener sprite'ı", assigneeId: participantIds[1], status: "TODO", createdById: participantIds[0] },
+  ] });
+  await db.devlog.create({ data: { teamId: team.id, authorId: participantIds[1], title: "Hazırlık", body: "Renk paletini yaratıcı girdilerimizden seçtik: buz mavisi ve turuncu." } });
+  await db.supportRequest.create({ data: { teamId: team.id, title: "Işık efekti", description: "Godot'ta 2D ışık maskesini nasıl kullanırız?", instructorId, createdById: participantIds[0] } });
+}
+
 async function main() {
   const password = SEED_ADMIN_PASSWORD!;
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
@@ -248,6 +265,7 @@ async function main() {
   }
   await seedTrainingCamp(running.id, organizerA.id, instructor.id, assistant.id, participants.map((p) => p.id));
   await seedTeams(running.id, organizerA.id, participants.map((p) => p.id));
+  await seedCompetition(running.id, participants.map((p) => p.id), instructor.id);
 
   console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı ve yoklama örnekleri.");
 }

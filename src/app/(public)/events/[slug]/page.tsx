@@ -10,7 +10,9 @@ import { EventOverview } from "@/components/event/event-overview";
 import { HomeMotion } from "@/components/home/home-motion";
 import { FaqList } from "@/components/home/faq-list";
 import { Mascot } from "@/components/brand/mascot";
-import { getPublicEvent } from "@/modules/events/queries";
+import { getPublicEvent, getPublicEventProgram } from "@/modules/events/queries";
+import { getPublicCompetition } from "@/modules/competition/queries";
+import { EventProgram } from "@/components/event/event-program";
 import { or404 } from "@/lib/route";
 
 export const metadata = { title: "Etkinlik" };
@@ -28,6 +30,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
   const { slug } = await params;
   const event = await or404(getPublicEvent(slug));
   const archived = event.publishStatus === "ARCHIVED";
+  const [program, competition] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id)]);
   const contact = event.settings?.contactEmail || event.settings?.contactPhone ? event.settings : null;
   return (
     <HomeMotion>
@@ -36,6 +39,9 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
         {archived ? <p className="mt-2 text-sm text-muted-foreground">Bu etkinlik tamamlandı ve arşivlendi. Bilgiler etkinlik dönemindeki haliyle korunur.</p> : null}
       </Container>
       <EventOverview event={event} now={new Date()} />
+      <EventThemeScope theme={event.theme} as="div">
+        <EventProgram program={program} competition={competition} />
+      </EventThemeScope>
       {event.faqs.length > 0 || contact ? (
         <EventThemeScope theme={event.theme} as="section" aria-labelledby="sss" className="camp-faq-section">
           <Container className="camp-faq-layout">
