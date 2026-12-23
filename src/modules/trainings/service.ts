@@ -3,11 +3,12 @@ import { db, type DbTx } from "@/lib/db";
 import type { Actor } from "@/lib/authorization";
 import { env } from "@/lib/env";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { discardMaterial, storeMaterial } from "@/lib/storage";
 import { formatDateTime } from "@/utils/format";
 import { writeAudit } from "@/modules/audit/service";
 import { enqueueEmail } from "@/modules/notifications/service";
 import { getTrainingAccess, requireEventOrganizer, requireOrganizer, requireTrainingStaff } from "./access";
-import { answerSchema, feedbackSchema, materialSchema, questionSchema, trainingSchema } from "./schemas";
+import { answerSchema, feedbackSchema, materialFileSchema, materialSchema, questionSchema, trainingSchema } from "./schemas";
 
 async function lockEvent(tx: DbTx, eventId: string) {
   await tx.$queryRaw`SELECT id FROM events WHERE id = ${eventId}::uuid FOR UPDATE`;
@@ -110,15 +111,23 @@ export async function completeTraining(actor: Actor, trainingId: string, now = n
 // Materyal, soru-cevap, geri bildirim
 // ---------------------------------------------------------------------------
 
-export async function addMaterial(actor: Actor, trainingId: string, raw: unknown) {
+/** Materyal ya https bağlantısı ya da dosyadır. Dosya verilirse bağlantı alanı boş olmalıdır. */
+export async function addMaterial(actor: Actor, trainingId: string, raw: unknown, file: File | null = null) {
   const access = await getTrainingAccess(actor, trainingId);
   requireTrainingStaff(access);
-  const input = materialSchema.parse(raw);
-  return db.$transaction(async (tx) => {
-    const material = await tx.trainingMaterial.create({ data: { trainingId, ...input, createdById: actor.id } });
-    await writeAudit(tx, { actorId: actor.id, eventId: access.training.eventId, action: "training.material_added", entityType: "TrainingMaterial", entityId: material.id });
-    return material;
-  });
+  if (file && (raw as { url?: unknown } | null)?.url) throw new ValidationError("Bir dosya seçin veya bir bağlantı girin (ikisi birden değil).");
+  const input = file ? materialFileSchema.parse(raw) : materialSchema.parse(raw);
+  const stored = file ? await storeMaterial(file) : null;
+  try {
+    return await db.$transaction(async (tx) => {
+      const material = await tx.trainingMaterial.create({ data: { trainingId, ...input, ...stored, createdById: actor.id } });
+      await writeAudit(tx, { actorId: actor.id, eventId: access.training.eventId, action: "training.material_added", entityType: "TrainingMaterial", entityId: material.id, metadata: { kind: stored ? "file" : "link" } });
+      return material;
+    });
+  } catch (error) {
+    if (stored) await discardMaterial(stored.storageKey);
+    throw error;
+  }
 }
 
 export async function setMaterialActive(actor: Actor, materialId: string, active: boolean) {

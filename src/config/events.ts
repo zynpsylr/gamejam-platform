@@ -20,6 +20,22 @@ export const PHASE_ORDER = [
   "COMPLETED",
 ] as const satisfies readonly EventPhase[];
 
+/** Seviye rengi (docs/DESIGN_SYSTEM.md §16): aşama haritasında ve aşama rozetlerinde aynı renk aynı aşamayı anlatır. */
+export type LevelTone = "pink" | "orange" | "lime" | "cyan" | "violet";
+export const JOURNEY_STEP_TONES = { application: "cyan", training: "orange", team: "pink", jam: "violet", results: "lime" } as const satisfies Record<string, LevelTone>;
+export const PHASE_TONES: Record<EventPhase, LevelTone | "neutral"> = {
+  PRE_APPLICATION: "neutral",
+  APPLICATION: "cyan",
+  CANDIDATE_REVIEW: "cyan",
+  PARTICIPATION_CONFIRMATION: "cyan",
+  TRAINING: "orange",
+  TEAM_FORMATION: "pink",
+  COMPETITION: "violet",
+  JURY_EVALUATION: "lime",
+  RESULTS: "lime",
+  COMPLETED: "neutral",
+};
+
 export const PHASE_LABELS: Record<EventPhase, string> = {
   PRE_APPLICATION: "Başvuru öncesi",
   APPLICATION: "Başvuru",

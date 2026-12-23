@@ -3,6 +3,7 @@ import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getRankingPage } from "@/modules/admissions/queries";
 import { PageHeader } from "@/components/shared/page-header";
+import { ExportLinks } from "@/components/shared/export-links";
 import { Badge } from "@/components/ui/badge";
 import { AdmissionRulesForm, CriterionForm, InviteWaitlistButton, PublishResultsButton } from "@/components/forms/admission-forms";
 import { ADMISSION_STATUS_LABELS, APPLICATION_STATUS_LABELS, CATEGORY_LABELS, DECISION_LABELS, STUDENT_STATUS_LABELS } from "@/config/application-fields";
@@ -22,7 +23,7 @@ export default async function RankingPage({ params }: PageProps<"/admin/events/[
   const rankedPublished = published.some((p) => p.rankPosition !== null);
   return (
     <>
-      <PageHeader title="Değerlendirme ve sıralama" description={event.name + " · " + PHASE_LABELS[event.phase]} actions={<><Link href={"/admin/events/" + id + "/applications"} className="text-sm underline">Başvurulara dön</Link><a href={"/admin/events/" + id + "/applications/ranking/export"} className="text-sm underline">CSV indir</a></>} />
+      <PageHeader title="Değerlendirme ve sıralama" description={event.name + " · " + PHASE_LABELS[event.phase]} actions={<><Link href={"/admin/events/" + id + "/applications"} className="text-sm underline">Başvurulara dön</Link><ExportLinks href={"/admin/events/" + id + "/applications/ranking/export"} /></>} />
 
       <section aria-labelledby="sirala" className="mb-10">
         <h2 id="sirala" className="mb-2 text-xl font-semibold">Sonucu açıklanmamış başvurular ({pendingCount})</h2>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
+import { ExportLinks } from "@/components/shared/export-links";
 import { BarList } from "@/components/reports/bar-list";
 import { requireActor } from "@/lib/authorization";
 import { getYearlyComparison } from "@/modules/reports/queries";
@@ -20,7 +21,7 @@ export default async function YearlyReportsPage() {
   ] as const;
   return (
     <>
-      <PageHeader title="Yıllık karşılaştırma" description="Yönettiğiniz, yayınlanmış ve arşivlenmiş etkinlikler" actions={<a href="/admin/reports/export" className="text-sm underline">CSV (Excel)</a>} />
+      <PageHeader title="Yıllık karşılaştırma" description="Yönettiğiniz, yayınlanmış ve arşivlenmiş etkinlikler" actions={<ExportLinks href="/admin/reports/export" />} />
       {!rows.length ? <p className="text-sm text-muted-foreground">Karşılaştırılacak etkinlik yok.</p> : (
         <>
           <div className="mb-8 grid gap-4 lg:grid-cols-2">

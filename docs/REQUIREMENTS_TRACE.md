@@ -18,7 +18,7 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 | 8 | Belge doğrulama | ✅ | `/verify`, `/verify/[code]` | `modules/certificates`; e2e `certificates.spec` |
 | 9 | Giriş ve hesap | ✅ | `/login`, `/forgot-password`, `/reset-password` (aktivasyon dahil) | `lib/auth.ts`, `modules/users`; `users.test` |
 | 10 | Dashboard | ✅ | `/dashboard` (role göre kartlar) | ilgili modüllerin sorguları |
-| 11 | Profilim | 🟡 | `/profile` (fotoğraf yalnızca bağlantı) | `modules/users` |
+| 11 | Profilim | ✅ | `/profile` (fotoğraf yükleme dahil) | `modules/users`, `modules/uploads`; `uploads.test`, e2e `uploads.spec` |
 | 12 | Eğitimler | ✅ | `/trainings`, `/trainings/[id]` | `modules/trainings`; `training-camp.test`, e2e `training.spec` |
 | 13 | Yoklama ve devam | ✅ | `/attend`, `/trainings/[id]/attendance` | `modules/attendance` |
 | 14 | Takımım ve Game Jam | ✅ | `/team`, `/team/[id]`, `/support` | `modules/creative`, `modules/teams`, `modules/workspace`; e2e `teams.spec`, `competition.spec` |
@@ -32,16 +32,16 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 | 22 | Etkinlik yönetimi ve ayarları | ✅ | `/admin/events`, `/admin/events/new`, `/admin/events/[id]` (sekmeler) | `modules/events`; `events.test`, `lifecycle` unit |
 | 23 | Başvuru ve aday yönetimi | ✅ | `/admin/events/[id]/applications`, `/[applicationId]`, `/ranking` | `modules/applications`, `modules/admissions`, `lib/github.ts`; `admissions.test`, e2e `admission.spec` |
 | 24 | Eğitim yönetimi | ✅ | `/admin/events/[id]/trainings` | `modules/trainings` |
-| 25 | Yoklama yönetimi | ✅ | `/admin/events/[id]/attendance` (+CSV) | `modules/attendance` |
+| 25 | Yoklama yönetimi | ✅ | `/admin/events/[id]/attendance` (+Excel, CSV) | `modules/attendance` |
 | 26 | Takım ve Game Jam yönetimi | ✅ | `/admin/events/[id]/teams`, `/competition` | `modules/teams`, `modules/competition`; `teams.test`, `team-generation` unit |
 | 27 | Oyun teslim yönetimi | ✅ | `/admin/events/[id]/games` | `modules/games` |
 | 28 | Jüri ve sonuç yönetimi | ✅ | `/admin/events/[id]/jury` | `modules/jury`; `jury-rules` unit |
-| 29 | Hakediş ve ödeme yönetimi | ✅ | `/admin/events/[id]/payments` (+CSV) | `modules/payments` |
+| 29 | Hakediş ve ödeme yönetimi | ✅ | `/admin/events/[id]/payments` (+Excel, CSV) | `modules/payments` |
 | 30 | Duyuru ve bildirim yönetimi | ✅ | `/admin/events/[id]/announcements`, `/admin/email-templates` (gönderim kuyruğu, yeniden deneme) | `modules/announcements`; `acceptance.test` #4 |
 | 31 | Medya yönetimi | ✅ | `/admin/events/[id]/media` | `modules/media` |
 | 32 | Sertifika yönetimi | ✅ | `/admin/events/[id]/certificates` | `modules/certificates`; `certificates.test` |
 | 33 | Sponsor, bütçe ve kaynak | ✅ | `/admin/events/[id]/sponsors`, `/resources`, `/tasks`, `/admin/inventory` | `modules/sponsors`, `modules/resources`; `sponsors-budget.test`, `resources.test`, e2e `operations.spec` |
-| 34 | Raporlar ve istatistikler | 🟡 | `/admin/events/[id]/reports` (+CSV, PDF), `/admin/reports` | `modules/reports`; `reports.test`, e2e `reports.spec`. Excel yerine Excel uyumlu CSV. |
+| 34 | Raporlar ve istatistikler | ✅ | `/admin/events/[id]/reports` (+Excel, CSV, PDF), `/admin/reports` | `modules/reports`, `lib/xlsx.ts`; `reports.test`, `xlsx.test`, e2e `reports.spec` |
 
 ## Diğer bölümler
 
@@ -53,9 +53,9 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 | §7 Dinamik etkinlik yönetimi | ✅ | CONFIGURATION.md; kopyalama `events.test` |
 | §9 UI/UX | ✅ | DESIGN_SYSTEM.md; açık/koyu tema, mobil menü, onay pencereleri, boş/yükleniyor/hata durumları, klavye odağı. 6 rolle 367 sayfa tarandı: kırık bağlantı, 500 hatası, konsol hatası ve mobilde yatay taşma yok. |
 | §10 İş kuralları (22 madde) | ✅ | Her biri servis katmanında; 24 kabul senaryosu TEST_REPORT.md |
-| §11 Dosya ve medya | 🟡 | `lib/storage.ts` (yerel disk; S3 adaptörü yok), `modules/games/build.ts`, izole oyun origin'i |
+| §11 Dosya ve medya | 🟡 | `lib/storage.ts`, `lib/storage-backend.ts` (yerel disk veya S3; gerçek sağlayıcıyla denenmedi), `modules/uploads`, `modules/games/build.ts`, izole oyun origin'i; antivirüs yok |
 | §12 E-posta ve arka plan işleri | ✅ | Kalıcı kuyruk `email_outbox`, `npm run mail:worker`, yeniden deneme, tekilleştirme |
-| §13 Güvenlik | ✅ | THREAT_MODEL.md, SECURITY_REPORT.md; veri saklama politikası 🟡 |
+| §13 Güvenlik | ✅ | THREAT_MODEL.md, SECURITY_REPORT.md; veri saklama: `modules/retention` (süreyi kurum belirler) |
 | §14 Performans ve test | ✅ | Sayfalama, sunucu filtreleme; 194 Vitest + 48 Playwright testi geçti |
 
 ## Proje sahibinin 19 aşamalı listesi
@@ -71,4 +71,4 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 
 ## Çalışmayan veya dış yapılandırma bekleyenler
 
-Ayrıntı: LIMITATIONS.md. Özet: canlı sunucu ve HTTPS, gerçek SMTP teslimatı, ayrı oyun alan adı, otomatik yedek, S3 depolama, profil/kapak/materyal için dosya yükleme, `.xlsx` çıktısı, otomatik kişisel veri silme politikası, üretim için ilk yönetici komutu.
+Ayrıntı: LIMITATIONS.md. Özet: canlı sunucu ve HTTPS, gerçek SMTP teslimatı, ayrı oyun alan adı, otomatik yedek, gerçek bir S3 sağlayıcısıyla deneme, kişisel veri saklama süresinin kurumca belirlenmesi, antivirüs taraması.

@@ -84,18 +84,18 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
           <section id="sonuclar" aria-labelledby="sonuclar-baslik" className="py-12">
             <Container>
               <h2 id="sonuclar-baslik" className="mb-6 font-display text-3xl font-semibold">Sonuçlar ve ödüller</h2>
-              <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ol className="tone-cycle grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {results.awards.map((a) => (
-                  <li key={a.id} className="border-2 border-foreground bg-card p-5 shadow-pixel-sm">
-                    <p className="font-display text-sm text-accent">{a.name}</p>
+                  <li key={a.id} className="border-2 border-tone bg-card p-5 shadow-pixel-sm">
+                    <p className="font-display text-sm text-tone-text">{a.name}</p>
                     {a.game ? (a.game.isPublic ? <Link href={"/games/" + a.game.id} className="mt-1 block font-display text-2xl underline">{a.game.title}</Link> : <p className="mt-1 font-display text-2xl">{a.game.title}</p>) : null}
                     <p className="text-sm text-muted-foreground">{a.game?.team.name}</p>
                     {a.description ? <p className="mt-2 text-sm">{a.description}</p> : null}
                   </li>
                 ))}
                 {results.favorite ? (
-                  <li className="border-2 border-dashed border-foreground bg-card p-5">
-                    <p className="font-display text-sm text-accent">Halkın favorisi</p>
+                  <li className="border-2 border-dashed border-tone bg-card p-5">
+                    <p className="font-display text-sm text-tone-text">Halkın favorisi</p>
                     <Link href={"/games/" + results.favorite.id} className="mt-1 block font-display text-2xl underline">{results.favorite.title}</Link>
                     <p className="text-sm text-muted-foreground">{results.favorite.team.name} · {results.favorite.votes} oy</p>
                   </li>
@@ -108,7 +108,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
           <section aria-labelledby="etkinlik-oyunlari" className="py-12">
             <Container>
               <h2 id="etkinlik-oyunlari" className="mb-6 font-display text-3xl font-semibold">Oyunlar</h2>
-              <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
+              <ul className="tone-cycle grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
             </Container>
           </section>
         ) : null}

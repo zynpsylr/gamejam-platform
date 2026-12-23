@@ -14,8 +14,8 @@ Server action'lar Next.js tarafından CSRF'e karşı Origin kontrolüyle korunur
 
 | Modül | Action'lar |
 | --- | --- |
-| users | createUserAction, updateUserAction, setUserActiveAction, setSystemAdminAction, resendActivationAction, updateOwnProfileAction, changeOwnPasswordAction |
-| events | createEventAction, updateEventGeneralAction, updateEventDatesAction, updateEventSettingsAction, updateEventThemeAction, updateEventScheduleAction, changePublishStatusAction, changePhaseAction, addFaqAction, updateFaqAction, deleteFaqAction, addMemberAction, setMemberVisibilityAction, removeMemberAction |
+| users | createUserAction, updateUserAction, setUserActiveAction, setSystemAdminAction, resendActivationAction, updateOwnProfileAction, updateOwnPhotoAction, changeOwnPasswordAction |
+| events | createEventAction, updateEventGeneralAction, updateEventDatesAction, updateEventSettingsAction, updateEventThemeAction, updateEventThemeImageAction, updateEventScheduleAction, changePublishStatusAction, changePhaseAction, addFaqAction, updateFaqAction, deleteFaqAction, addMemberAction, setMemberVisibilityAction, removeMemberAction |
 | applications | requestApplicationAccessAction, verifyApplicationAccessAction, submitApplicationAction, leaveApplicationAction, saveApplicationSettingsAction, saveApplicationFieldAction, saveAcademicCatalogAction, reviewStudentStatusAction, publishApplicationResultAction |
 | admissions | saveCriterionAction, saveAdmissionRulesAction, saveReviewAction, setManualDecisionAction, publishRankedResultsAction, inviteFromWaitlistAction, respondToAdmissionAction |
 | trainings | createTrainingAction, updateTrainingAction, cancelTrainingAction, completeTrainingAction, addMaterialAction, setMaterialActiveAction, askQuestionAction, answerQuestionAction, hideQuestionAction, saveFeedbackAction |
@@ -43,13 +43,15 @@ Server action'lar Next.js tarafından CSRF'e karşı Origin kontrolüyle korunur
 | `/media/games/[gameId]/[key]` | GET | yayınlanmış oyun için herkes; değilse takım ve yetkili | Oyun kapak ve ekran görüntüleri |
 | `/media/items/[id]` | GET | görünürlüğe göre | Galeri fotoğrafı (yeniden kodlanmış, EXIF temizlenmiş) |
 | `/media/sponsors/[id]/[key]` | GET | yayınlanmış etkinlikte herkes | Sponsor logosu |
+| `/media/uploads/[key]` | GET | etkinlik görseli: yayındaki etkinlikte herkes, taslakta organizatör; profil fotoğrafı: herkese açık ekipteyse herkes, değilse kişinin kendisi ve sistem yöneticisi | Yüklenen logo, kapak, maskot veya profil fotoğrafı (WebP) |
+| `/media/materials/[id]` | GET | eğitimi görebilenler; gizlenen materyal yalnızca eğitim ekibi | Eğitim materyali dosyası (her zaman indirme, `no-store`) |
 | `/certificates/[id]/pdf` | GET | belge sahibi, etkinlik organizatörü | Sertifika PDF'i (QR'lı; iptal edildiyse "İPTAL" damgalı) |
 | `/admin/events/[id]/applications/[applicationId]/files/[fileId]` | GET | etkinlik organizatörü | Transkript PDF (indirme, `no-store`) |
-| `/admin/events/[id]/applications/ranking/export` | GET | etkinlik organizatörü | Sıralama CSV |
-| `/admin/events/[id]/attendance/export` | GET | etkinlik organizatörü | Yoklama CSV |
-| `/admin/events/[id]/payments/export` | GET | etkinlik organizatörü | Hakediş CSV |
-| `/admin/events/[id]/reports/export` | GET | etkinlik organizatörü | Etkinlik raporu CSV |
+| `/admin/events/[id]/applications/ranking/export` | GET | etkinlik organizatörü | Sıralama (CSV; `?format=xlsx` ile Excel) |
+| `/admin/events/[id]/attendance/export` | GET | etkinlik organizatörü | Yoklama (CSV veya Excel) |
+| `/admin/events/[id]/payments/export` | GET | etkinlik organizatörü | Hakediş (CSV veya Excel) |
+| `/admin/events/[id]/reports/export` | GET | etkinlik organizatörü | Etkinlik raporu (CSV veya Excel) |
 | `/admin/events/[id]/reports/pdf` | GET | etkinlik organizatörü | Etkinlik raporu PDF |
-| `/admin/reports/export` | GET | sistem yöneticisi / organizatör (kendi etkinlikleri) | Yıllık karşılaştırma CSV |
+| `/admin/reports/export` | GET | sistem yöneticisi / organizatör (kendi etkinlikleri) | Yıllık karşılaştırma (CSV veya Excel) |
 
-CSV dosyaları UTF-8 BOM ve `;` ayırıcı ile Excel'de doğrudan açılır; `= + - @` ile başlayan hücreler formül olarak çalışmasın diye kaçışlanır.
+CSV dosyaları UTF-8 BOM ve `;` ayırıcı ile Excel'de doğrudan açılır; `= + - @` ile başlayan hücreler formül olarak çalışmasın diye kaçışlanır. Excel dosyasında (`lib/xlsx.ts`) bu hücreler metin olarak yazılır, tutarlar sayıdır.

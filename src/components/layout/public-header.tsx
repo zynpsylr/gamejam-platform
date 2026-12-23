@@ -69,7 +69,7 @@ async function HeaderAccount() {
 
 export function PublicHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-40 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <Container className="flex h-16 items-center justify-between gap-4">
         <BrandLogo />
         <Suspense fallback={<div className="hidden md:block" aria-hidden />}><PublicNav /></Suspense>
@@ -80,6 +80,7 @@ export function PublicHeader() {
           </Suspense>
         </div>
       </Container>
+      <div aria-hidden className="level-strip" />
     </header>
   );
 }

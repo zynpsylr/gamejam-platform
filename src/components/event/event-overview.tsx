@@ -49,7 +49,7 @@ export function EventOverview({ event, now }: { event: FeaturedEvent; now: Date 
             <p className="max-w-2xl text-lg leading-relaxed whitespace-pre-line text-foreground/90">
               {event.description ?? event.summary ?? "Etkinlik açıklaması yakında eklenecek."}
             </p>
-            <div className="camp-disciplines"><div><Code2 aria-hidden /><h3>Kodla</h3><p>Mekanikleri kur, fikrini oynanabilir hâle getir.</p></div><div><PenTool aria-hidden /><h3>Tasarla</h3><p>Karakterlere, dünyalara ve hikâyelere hayat ver.</p></div></div>
+            <div className="camp-disciplines"><div className="tone-cyan"><Code2 aria-hidden /><h3>Kodla</h3><p>Mekanikleri kur, fikrini oynanabilir hâle getir.</p></div><div className="tone-pink"><PenTool aria-hidden /><h3>Tasarla</h3><p>Karakterlere, dünyalara ve hikâyelere hayat ver.</p></div></div>
           </div>
           <div data-reveal><EventFacts event={event} /></div>
         </Container>
@@ -57,13 +57,13 @@ export function EventOverview({ event, now }: { event: FeaturedEvent; now: Date 
 
       <section id="yol-haritasi" aria-labelledby="asamalar" className="camp-journey-section">
         <Container>
-          <div data-reveal className="camp-section-heading"><span className="camp-section-index">Macera nasıl ilerliyor?</span><SectionHeader pixel id="asamalar" title="Etkinlik aşamaları" /><p className="text-muted-foreground">İlk başvurudan son oynanışa, her adımda birlikte.</p></div>
+          <div data-reveal className="camp-section-heading tone-violet"><span className="camp-section-index">Macera nasıl ilerliyor?</span><SectionHeader pixel id="asamalar" title="Etkinlik aşamaları" /><p className="text-muted-foreground">İlk başvurudan son oynanışa, her adımda birlikte.</p></div>
           <JourneyMap phase={event.phase} />
         </Container>
       </section>
 
       {event.memberships.length > 0 ? (
-        <section aria-labelledby="ekip" className="camp-team-section" data-reveal>
+        <section aria-labelledby="ekip" className="camp-team-section tone-orange" data-reveal>
           <Container>
             <span className="camp-section-index">Birlikte üreten insanlar</span>
             <SectionHeader pixel id="ekip" title="Eğitmenler ve organizasyon ekibi" />
@@ -75,10 +75,10 @@ export function EventOverview({ event, now }: { event: FeaturedEvent; now: Date 
   );
 }
 
-function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+function Fact({ icon, label, tone, children }: { icon: ReactNode; label: string; tone: string; children: ReactNode }) {
   return (
-    <div className="flex gap-4 py-4">
-      <span aria-hidden className="grid size-10 shrink-0 place-items-center bg-secondary text-secondary-foreground [&_svg]:size-5">
+    <div className={`flex gap-4 py-4 ${tone}`}>
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center bg-tone text-level-ink [&_svg]:size-5">
         {icon}
       </span>
       <div>
@@ -92,37 +92,37 @@ function Fact({ icon, label, children }: { icon: ReactNode; label: string; child
 function EventFacts({ event }: { event: FeaturedEvent }) {
   return (
     <dl className="camp-event-facts h-fit divide-y border-2 border-secondary bg-surface px-6 shadow-pixel">
-      <Fact icon={<CalendarDays />} label="Etkinlik tarihleri">
+      <Fact tone="tone-orange" icon={<CalendarDays />} label="Etkinlik tarihleri">
         {formatDate(event.startsAt)} – {formatDate(event.endsAt)}
       </Fact>
-      <Fact icon={<Send />} label="Başvuru dönemi">
+      <Fact tone="tone-lime" icon={<Send />} label="Başvuru dönemi">
         {formatDate(event.applicationOpensAt)} – {formatDate(event.applicationClosesAt)}
       </Fact>
       {event.location ? (
-        <Fact icon={<MapPin />} label="Konum">
+        <Fact tone="tone-violet" icon={<MapPin />} label="Konum">
           {event.location}
         </Fact>
       ) : null}
       {event.settings ? (
         <div className="grid grid-cols-2 gap-4 py-4">
-          <Quota icon={<Code2 />} label="Programcı kontenjanı" value={event.settings.programmerQuota} />
-          <Quota icon={<PenTool />} label="Tasarımcı kontenjanı" value={event.settings.designerQuota} />
+          <Quota tone="tone-cyan" icon={<Code2 />} label="Programcı kontenjanı" value={event.settings.programmerQuota} />
+          <Quota tone="tone-pink" icon={<PenTool />} label="Tasarımcı kontenjanı" value={event.settings.designerQuota} />
         </div>
       ) : null}
     </dl>
   );
 }
 
-function Quota({ icon, label, value }: { icon: ReactNode; label: string; value: number }) {
+function Quota({ icon, label, value, tone }: { icon: ReactNode; label: string; value: number; tone: string }) {
   return (
-    <div>
+    <div className={tone}>
       <dt className="flex items-center gap-1.5 text-sm text-muted-foreground [&_svg]:size-4">
-        <span aria-hidden className="text-link">
+        <span aria-hidden className="text-tone-text">
           {icon}
         </span>
         {label}
       </dt>
-      <dd className="mt-1 font-display text-4xl font-semibold">{formatNumber(value)}</dd>
+      <dd className="mt-1 font-display text-4xl font-semibold text-tone-text">{formatNumber(value)}</dd>
     </div>
   );
 }

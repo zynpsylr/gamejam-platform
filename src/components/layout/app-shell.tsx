@@ -14,6 +14,9 @@ import { cn } from "@/utils/cn";
 /** Sunucudan istemciye ikon bileşeni geçirilemediği için ikonlar adla seçilir. */
 const ICONS = { dashboard: LayoutDashboard, gauge: Gauge, events: CalendarRange, users: Users, trainings: GraduationCap, payments: Wallet, profile: UserRound, team: UsersRound, support: LifeBuoy, jury: Scale, bell: Bell, mail: Mail, media: Images, certificate: Award, inventory: Package, reports: ChartBar } satisfies Record<string, LucideIcon>;
 
+/** Menü ikonlarının seviye rengi; ilgili aşamanın rengiyle uyumludur (docs/DESIGN_SYSTEM.md §16). */
+const ICON_TONES: Record<keyof typeof ICONS, string> = { dashboard: "tone-cyan", gauge: "tone-cyan", events: "tone-orange", users: "tone-violet", trainings: "tone-orange", payments: "tone-lime", profile: "tone-violet", team: "tone-pink", support: "tone-pink", jury: "tone-lime", bell: "tone-orange", mail: "tone-cyan", media: "tone-pink", certificate: "tone-lime", inventory: "tone-violet", reports: "tone-cyan" };
+
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean };
 export type NavSection = { title?: string; items: NavItem[] };
 
@@ -38,7 +41,7 @@ function Nav({ sections, onNavigate }: { sections: NavSection[]; onNavigate?: ()
                   active ? "bg-primary/12 font-medium text-link" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
-                <Icon className="size-4" aria-hidden />
+                <Icon className={cn("size-4 text-tone-text", ICON_TONES[item.icon])} aria-hidden />
                 {item.label}
               </Link>
             );

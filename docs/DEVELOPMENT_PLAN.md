@@ -294,8 +294,19 @@ Gereksinim listesindeki Aşama 14.
 - ✅ 18 Arayüz kontrolü: 6 rolle 367 sayfa tarandı (kırık bağlantı, 500, konsol hatası yok); mobil 390 px'te yatay taşma yok; açık/koyu tema ve klavye odağı kontrol edildi. Geri alınamaz 6 işleme onay penceresi eklendi (sonuç yayını, takım kesinleştirme ve yayını, toplu jüri ataması, duyuru yayını, devam uyarısı). "Geçersiz origin" gibi 403 hataları artık "hesabınız aktif değil" diye gösterilmiyor.
 - ✅ 19 Demo verisi ve belgeler: seed'e 36 sentetik başvuru ve davet geçmişi eklendi (raporlar ve tekrar başvuru için). Yeni belgeler: REQUIREMENTS_TRACE, DATA_MODEL, AUTHORIZATION, API, DEPLOYMENT, BACKUP, LIMITATIONS, TEST_REPORT; README güncellendi.
 
+## Aşama 8 — Renkli tema ve kalan özellikler ✅ (23 Aralık 2026)
+
+Proje sahibinin isteği: temayı biraz daha renkli yapmak ve eksik kalan özellikleri tamamlamak.
+
+- **Tema**: beş seviye rengi; aşama haritası, sayaç, bölüm zeminleri, menü ikonları ve aşama rozetleri (DESIGN_SYSTEM.md §16). Kontrast testle korunuyor.
+- **Yükleme**: profil fotoğrafı, etkinlik logosu/kapağı/maskotu, eğitim materyali dosyası.
+- **Raporlar**: beş dışa aktarmada `.xlsx`, etkinlik raporunda günlük başvuru grafiği.
+- **İşletim**: isteğe bağlı S3 sürücüsü, kişisel veri saklama süresi (varsayılan kapalı), sahipsiz dosya temizliği, ilk yönetici komutu.
+- **Migration `material_files_retention`**: `TrainingMaterial` dosya alanları, `Application.anonymizedAt`.
+- **Doğrulama**: Vitest 41 dosya, 226 test; Playwright 50 test geçti.
+
 ## Sonraki adımlar (proje sahibinin kararına bağlı)
 
 1. Kurum sunucusu, alan adları ve SMTP hazırlanınca DEPLOYMENT.md'ye göre canlıya alma. **Bu yapılmadı.**
-2. LIMITATIONS.md'deki kısmi maddeler: S3 depolama adaptörü, profil/kapak/materyal dosya yükleme, `.xlsx`, kişisel veri saklama süresi ve otomatik anonimleştirme, üretim için ilk yönetici komutu.
+2. Kurumun kişisel veri saklama süresini belirleyip `DATA_RETENTION_MONTHS` olarak yazması; birden çok sunucu kullanılacaksa S3 deposu seçilmesi.
 3. Prisma 8 kararlı sürümü çıkınca yükseltme (npm audit bulguları).

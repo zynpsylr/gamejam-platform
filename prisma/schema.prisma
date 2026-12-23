@@ -536,6 +536,8 @@ model Application {
   /// Sonuç yayınlandığı andaki ağırlıklı puan ve kategori içi sıra (dondurulur; yedek daveti bu sırayı izler).
   rankScore            Decimal?                  @db.Decimal(6, 2)
   rankPosition         Int?
+  /// Saklama süresi dolunca kişisel verilerin silindiği an (modules/retention). Satır yalnızca istatistik için kalır.
+  anonymizedAt         DateTime?                 @db.Timestamptz(3)
   version              Int                       @default(1)
   files                StoredFile[]
   answers              ApplicationAnswer[]
@@ -733,15 +735,20 @@ model TrainingInstructor {
 
 /// Materyal bağlantısı (https). Dosya yükleme altyapısı geldiğinde dosya kaydına bağlanacak. Silinmez, gizlenir.
 model TrainingMaterial {
-  id          String   @id @default(uuid()) @db.Uuid
-  trainingId  String   @db.Uuid
-  training    Training @relation(fields: [trainingId], references: [id], onDelete: Restrict)
-  title       String
-  url         String
-  isActive    Boolean  @default(true)
-  createdById String   @db.Uuid
-  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  id           String   @id @default(uuid()) @db.Uuid
+  trainingId   String   @db.Uuid
+  training     Training @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  title        String
+  /// Materyal ya https bağlantısıdır (url) ya da yüklenen dosyadır (storageKey ve dosya bilgileri); CHECK ile korunur.
+  url          String?
+  storageKey   String?  @unique
+  originalName String?
+  mimeType     String?
+  size         Int?
+  isActive     Boolean  @default(true)
+  createdById  String   @db.Uuid
+  createdBy    User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([trainingId, isActive])
   @@map("training_materials")

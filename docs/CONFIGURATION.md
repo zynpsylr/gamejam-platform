@@ -18,7 +18,7 @@ Gereksinim (REQUIREMENTS §7): etkinliğe göre değişen değerler kaynak koda 
 | Jüri ölçütleri ve ağırlıkları | Jüri ve sonuçlar → Ölçütler | `evaluation_criteria` |
 | Ödül kategorileri | Jüri ve sonuçlar → Ödüller | `awards` |
 | Sertifika türleri, metinleri, imzacılar; devam koşulu | Sertifikalar → Şablonlar (eşik: devam zorunluluğu) | `certificate_templates`, `event_settings` |
-| Görsel tema (renkler, yazı tipi, maskot) | Etkinlik → Görsel tema | `event_themes` |
+| Görsel tema (renkler, yazı tipi, logo, kapak ve maskot yükleme) | Etkinlik → Görsel tema | `event_themes` |
 | Görünürlük: ana sayfada gösterilen ekip, sponsorlar, medya, duyuru hedefi | Ekip / Sponsor ve bütçe / Medya / Duyurular | ilgili tablolar |
 | E-posta metinleri | E-posta şablonları (sistem yöneticisi) | `email_templates` |
 | Bütçe kategorileri ve planlanan tutarlar | Sponsor ve bütçe | `budget_categories` |
@@ -29,7 +29,7 @@ Gereksinim (REQUIREMENTS §7): etkinliğe göre değişen değerler kaynak koda 
 
 | Sabit | Yer | Neden |
 | --- | --- | --- |
-| Dosya boyutu sınırları (transkript, görsel 5 MB / 40 MP, oyun ZIP) | `lib/storage.ts`, `modules/games/build.ts` | Güvenlik ve disk koruması |
+| Dosya boyutu sınırları (transkript ve materyal 10 MB, görsel 5 MB / 40 MP, oyun ZIP) | `lib/storage.ts`, `modules/games/build.ts` | Güvenlik ve disk koruması |
 | İzinli oyun dosya türleri, oynatma bağlantısı süresi | `modules/games/build.ts`, `play-token.ts` | Güvenlik |
 | Hız sınırları | `lib/auth.ts`, `modules/applications/access.ts` | Kötüye kullanım koruması |
 | Onay bekleyen medya sınırı (kişi başı 50) | `modules/media/service.ts` | Kötüye kullanım koruması |
@@ -37,4 +37,4 @@ Gereksinim (REQUIREMENTS §7): etkinliğe göre değişen değerler kaynak koda 
 
 ## Ortam değişkenleri
 
-Yalnızca `src/lib/env.ts` üzerinden okunur ve ilk kullanımda doğrulanır. Üretimde (`APP_ENV=production`) şunlar zorunludur ve test edilir (`tests/integration/env.test.ts`): https `APP_URL`, ondan farklı https `GAMES_ORIGIN`, `SMTP_HOST`, örnek değer olmayan rastgele `BETTER_AUTH_SECRET`. Demo verisi (`npm run db:seed`) üretimde çalışmayı reddeder; demo şifresi yalnızca geliştirme `.env` dosyasındadır.
+Yalnızca `src/lib/env.ts` üzerinden okunur ve ilk kullanımda doğrulanır. Üretimde (`APP_ENV=production`) şunlar zorunludur ve test edilir (`tests/integration/env.test.ts`): https `APP_URL`, ondan farklı https `GAMES_ORIGIN`, `SMTP_HOST`, örnek değer olmayan rastgele `BETTER_AUTH_SECRET`. `STORAGE_DRIVER=s3` seçilirse kova adı ve anahtarlar zorunludur. `DATA_RETENTION_MONTHS` isteğe bağlıdır; boşken otomatik silme kapalıdır, 6 aydan kısa süre kabul edilmez. Demo verisi (`npm run db:seed`) üretimde çalışmayı reddeder; demo şifresi yalnızca geliştirme `.env` dosyasındadır.

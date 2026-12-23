@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UPLOAD_URL } from "@/config/uploads";
 import { EVENT_STAFF_ROLES } from "@/config/roles";
 import { parseLocalDateTime } from "@/utils/datetime";
 import { validateEventDates, type EventDates } from "@/modules/events/lifecycle";
@@ -112,11 +113,12 @@ export const eventSettingsSchema = z.object({
 export type EventSettingsInput = z.input<typeof eventSettingsSchema>;
 
 const hexColor = z.string().regex(HEX_COLOR, "#RRGGBB biçiminde bir renk girin.");
-const optionalHttpsUrl = z
+/** https bağlantısı veya bu temaya daha önce yüklenmiş görselin adresi (servis, adresin temaya ait olduğunu kontrol eder). */
+const optionalImageUrl = z
   .string()
   .trim()
   .max(500)
-  .refine((value) => value === "" || /^https:\/\/[^\s]+$/.test(value), "https:// ile başlayan geçerli bir adres girin.")
+  .refine((value) => value === "" || UPLOAD_URL.test(value) || /^https:\/\/[^\s]+$/.test(value), "https:// ile başlayan geçerli bir adres girin.")
   .transform((value) => (value === "" ? null : value));
 
 export const eventThemeSchema = z
@@ -128,9 +130,9 @@ export const eventThemeSchema = z
     surfaceColor: hexColor,
     textColor: hexColor,
     displayFont: z.enum(EventDisplayFont, { error: "Font seçin." }),
-    mascotImageUrl: optionalHttpsUrl,
-    logoUrl: optionalHttpsUrl,
-    coverImageUrl: optionalHttpsUrl,
+    mascotImageUrl: optionalImageUrl,
+    logoUrl: optionalImageUrl,
+    coverImageUrl: optionalImageUrl,
   })
   .superRefine((value, ctx) => {
     // Okunabilirlik: sahne metni hem zemin hem yüzey üzerinde en az 4.5:1 kontrast sağlamalı.
@@ -146,6 +148,8 @@ export const eventThemeSchema = z
       }
     }
   });
+export const themeImageFieldSchema = z.enum(["mascotImageUrl", "logoUrl", "coverImageUrl"]);
+export type ThemeImageField = z.infer<typeof themeImageFieldSchema>;
 export type EventThemeInput = z.input<typeof eventThemeSchema>;
 
 export const eventFaqSchema = z.object({

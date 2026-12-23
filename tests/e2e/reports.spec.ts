@@ -14,6 +14,10 @@ test("organizatör etkinlik raporunu grafiklerle görür, CSV ve PDF indirir; ba
   const text = await csv.text();
   expect(text.charCodeAt(0)).toBe(0xfeff);
   expect(text).toContain("Bölüm;Gösterge;Değer");
+  await expect(page.getByRole("link", { name: /Excel indir/ }).first()).toHaveAttribute("href", /format=xlsx/);
+  const xlsx = await page.request.get(`/admin/events/${eventId}/reports/export?format=xlsx`);
+  expect(xlsx.headers()["content-type"]).toContain("spreadsheetml.sheet");
+  expect((await xlsx.body()).subarray(0, 2).toString()).toBe("PK");
   const pdf = await page.request.get(`/admin/events/${eventId}/reports/pdf`);
   expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
   const archivedId = await eventIdBySlug("oyun-gelistirme-kampi-2025");

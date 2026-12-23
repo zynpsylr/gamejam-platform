@@ -19,13 +19,13 @@ Yetkisiz kayıt isteğinde kaydın varlığı sızdırılmaz; "bulunamadı" (404
 | Yönetim paneli | ✓ | ✓ (yalnızca kendi etkinlikleri) | – | – | – | – | – |
 | Kullanıcı oluşturma, düzenleme, pasifleştirme, sistem yöneticisi rolü | ✓ | – | – | – | – | – | – |
 | Etkinlik oluşturma ve kopyalama | ✓ | – | – | – | – | – | – |
-| Etkinlik bilgisi, tarih, tema, ayar, SSS | ✓ | ✓ | – | – | – | – | – |
+| Etkinlik bilgisi, tarih, tema ve görselleri, ayar, SSS | ✓ | ✓ | – | – | – | – | – |
 | Yayınlama ve arşivleme (arşivden çıkarma yalnızca sistem yön.) | ✓ | ✓ | – | – | – | – | – |
 | Aşama ilerletme / geri alma | ✓ / ✓ | ✓ / – | – | – | – | – | – |
 | Ekip ataması (eğitmen, jüri, katılımcı) / organizatör ataması | ✓ / ✓ | ✓ / – | – | – | – | – | – |
 | E-posta şablonları, gönderim kuyruğu, başarısızları yeniden deneme | ✓ | – | – | – | – | – | – |
 | Ekipman envanteri (etkinlikler arası) | ✓ | – | – | – | – | – | – |
-| Raporlar, CSV/PDF dışa aktarma | ✓ | ✓ | – | – | – | – | – |
+| Raporlar, Excel/CSV/PDF dışa aktarma | ✓ | ✓ | – | – | – | – | – |
 | Yıllık karşılaştırma | ✓ (tüm etkinlikler) | ✓ (yalnızca kendi etkinlikleri) | – | – | – | – | – |
 
 ## Başvuru ve kabul
@@ -43,7 +43,7 @@ Yetkisiz kayıt isteğinde kaydın varlığı sızdırılmaz; "bulunamadı" (404
 | --- | --- | --- | --- | --- | --- |
 | Eğitim oluşturma, değiştirme, iptal | ✓ | ✓ | – | – | – |
 | Eğitimi görme, materyal | ✓ | ✓ | ○ atandığı | ○ atandığı | ✓ (katılımcısı olduğu etkinlik) |
-| Materyal ekleme, soru yanıtlama, QR açma/kapama, manuel yoklama | ✓ | ✓ | ○ atandığı | ○ atandığı | – |
+| Materyal (dosya/bağlantı) ekleme, soru yanıtlama, QR açma/kapama, manuel yoklama | ✓ | ✓ | ○ atandığı | ○ atandığı | – |
 | QR ile yoklamaya katılma | – | – | – | – | ○ |
 | Gerçekleşen süreyi bildirme | – | – | ○ | ○ | – |
 | Ücret tarifesi, süre onayı, ödeme durumu, dışa aktarma | ✓ | ✓ | – | – | – |

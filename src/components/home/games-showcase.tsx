@@ -11,7 +11,7 @@ export function GamesShowcase({ games }: { games: GameCardData[] }) {
   if (games.length) {
     return (
       <div className="text-foreground">
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
+        <ul className="tone-cycle grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
         <Link href="/games" className="mt-8 inline-block font-display text-lg text-stage-foreground underline">Tüm oyunlar</Link>
       </div>
     );

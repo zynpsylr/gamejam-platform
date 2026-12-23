@@ -54,7 +54,7 @@ Ayrı bir "repository" sınıfı katmanı oluşturulmadı: Prisma zaten tipli bi
 | Vitest | 5 | Birim + entegrasyon (gerçek PostgreSQL test veritabanı). |
 | Playwright | 1.65 | E2E. |
 
-Henüz eklenmeyenler (ilgili aşamada eklenecek): Recharts (raporlar), S3 SDK (dosya yükleme modülü).
+Grafikler sunucuda üretilen HTML/SVG'dir (Recharts eklenmedi). `@aws-sdk/client-s3` yalnızca `STORAGE_DRIVER=s3` iken yüklenir.
 
 ## 3. Kimlik doğrulama
 
@@ -348,3 +348,11 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - Rapor yalnızca toplam döndürür; organizatör yetkisi `requireEventOrganizer` ile, yıllık karşılaştırma yönetilen etkinliklerle sınırlıdır. Para toplamları Decimal.
 - Grafik bileşeni `components/reports/bar-list.tsx`: tek seri, `--link` tokenı, değer metni metin renginde, tablo semantiği (ayrı tablo görünümü gerekmez).
 
+## Dosya yükleme, depolama ve veri saklama — 23 Aralık 2026
+
+- **Depo sürücüsü**: `lib/storage-backend.ts` iki sürücü sunar (yerel disk, S3 uyumlu); `lib/storage.ts` anahtar biçimlerini ve içerik doğrulamasını bilir. Modüller yalnızca `lib/storage.ts` kullanır. Anahtarlar değişmedi, bu yüzden mevcut dosyalar taşınmadan çalışır.
+- **Görsel yükleme** (`modules/uploads`): profil fotoğrafı ve etkinlik logosu/kapağı/maskotu WebP olarak yeniden kodlanır; mevcut URL alanına `/media/uploads/<uuid>.webp` yazılır (yeni tablo yok, eski https bağlantıları çalışmaya devam eder). Bu adres formla elle başka bir alana yazılamaz. Etkinlik kopyalanınca görsel paylaşılır; dosya, onu gösteren son kayıt da bırakınca silinir.
+- **Eğitim materyali**: `TrainingMaterial` ya `url` ya da dosya alanlarını taşır (CHECK kısıtı). İçerik türü uzantıdan belirlenir ve sihirli baytla doğrulanır; dosya her zaman indirme olarak sunulur.
+- **Excel**: `lib/xlsx.ts` `fflate` ile küçük bir .xlsx yazar; ek paket yok. `lib/export-route.ts` aynı tabloyu `?format=xlsx` veya CSV olarak verir.
+- **Saklama süresi** (`modules/retention`): `DATA_RETENTION_MONTHS` tanımlıysa e-posta işçisi günde bir kez, süresi dolan etkinliklerin başvurularını anonimleştirir. "Kalıcı kayıt silinmez" kuralının tek istisnası budur; satır istatistik için kalır, transkript kaydı ve dosyası silinir, denetim kaydı yazılır. Tanımlı değilse hiçbir şey yapmaz.
+- **Bakım komutları**: `admin:create` (yalnızca aktif yönetici yokken), `retention` ve `storage:cleanup` (ikisi de `--apply` olmadan yalnızca listeler).

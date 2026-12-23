@@ -10,7 +10,17 @@ const envSchema = z
     APP_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.string().min(1, "DATABASE_URL tanımlı değil"),
     APP_URL: z.url(),
+    /** Dosya deposu: `local` (STORAGE_DIR) veya `s3` (S3 uyumlu kova; S3_* zorunlu olur). */
+    STORAGE_DRIVER: z.preprocess(emptyToUndefined, z.enum(["local", "s3"]).default("local")),
     STORAGE_DIR: z.string().min(1).default("storage"),
+    S3_BUCKET: z.preprocess(emptyToUndefined, z.string().optional()),
+    S3_REGION: z.preprocess(emptyToUndefined, z.string().default("us-east-1")),
+    S3_ENDPOINT: z.preprocess(emptyToUndefined, z.url().optional()),
+    S3_ACCESS_KEY_ID: z.preprocess(emptyToUndefined, z.string().optional()),
+    S3_SECRET_ACCESS_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+    S3_FORCE_PATH_STYLE: z.preprocess(emptyToUndefined, z.enum(["true", "false"]).default("false")).transform((value) => value === "true"),
+    /** Etkinlik bittikten kaç ay sonra başvurulardaki kişisel veriler silinsin? Boşsa otomatik silme KAPALIDIR. */
+    DATA_RETENTION_MONTHS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(6, "En az 6 ay olmalı").max(240).optional()),
     /** HTML5 oyunların sunulduğu ayrı origin (ör. https://oyna.example.edu.tr). Boşsa APP_URL kullanılır ve oyun çerçevesi opak origin'le izole edilir. */
     GAMES_ORIGIN: z.preprocess(emptyToUndefined, z.url().optional()),
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET en az 32 karakter olmalı"),
@@ -25,6 +35,11 @@ const envSchema = z
     MAIL_FROM: z.string().min(1).default("Oyun Gelistirme Kampi <no-reply@localhost>"),
   })
   .superRefine((value, ctx) => {
+    if (value.STORAGE_DRIVER === "s3") {
+      for (const key of ["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"] as const) {
+        if (!value[key]) ctx.addIssue({ code: "custom", path: [key], message: "STORAGE_DRIVER=s3 iken zorunludur" });
+      }
+    }
     if (value.APP_ENV === "production" && !value.SMTP_HOST) {
       ctx.addIssue({ code: "custom", path: ["SMTP_HOST"], message: "Üretimde SMTP_HOST zorunludur" });
     }

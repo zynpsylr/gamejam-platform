@@ -20,7 +20,7 @@ export function FaqList({ faqs, showMascot = true }: { faqs: { id: string; quest
           <PixelSprite rows={DINO_IDLE} palette={{ w: "fill-current", k: "fill-background", a: "fill-accent" }} className="dino-idle mascot-on-page w-32" />
         </span>
       </div> : null}
-      <AccordionPrimitive.Root type="single" collapsible className="grid gap-4">
+      <AccordionPrimitive.Root type="single" collapsible className="tone-cycle grid gap-4">
         {faqs.map((faq) => (
           <AccordionPrimitive.Item
             key={faq.id}
@@ -29,11 +29,11 @@ export function FaqList({ faqs, showMascot = true }: { faqs: { id: string; quest
           >
             <AccordionPrimitive.Header className="flex">
               <AccordionPrimitive.Trigger className="group flex flex-1 cursor-pointer items-center gap-4 px-5 py-4 text-left text-lg font-semibold transition-colors hover:text-link">
-                <span aria-hidden className="w-4 shrink-0 font-display text-primary opacity-0 transition-opacity group-hover:opacity-100 group-data-[state=open]:blink group-data-[state=open]:opacity-100">
+                <span aria-hidden className="w-4 shrink-0 font-display text-tone-text opacity-0 transition-opacity group-hover:opacity-100 group-data-[state=open]:blink group-data-[state=open]:opacity-100">
                   ▶
                 </span>
                 <span className="flex-1">{faq.question}</span>
-                <span aria-hidden className="relative grid size-7 shrink-0 place-items-center bg-secondary text-secondary-foreground">
+                <span aria-hidden className="relative grid size-7 shrink-0 place-items-center bg-tone text-level-ink">
                   <span className="absolute h-0.5 w-3.5 bg-current" />
                   <span className="absolute h-3.5 w-0.5 bg-current group-data-[state=open]:hidden" />
                 </span>

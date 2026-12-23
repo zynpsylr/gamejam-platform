@@ -139,6 +139,8 @@ Mevcut geliştirme verisini değiştirmeden başlangıç akademik listesini ve e
 
 Aday değerlendirme: etkinliğin **Başvurular → Değerlendirme ve sıralama** ekranında kriterler, öncelik kuralları ve davet süresi ayarlanır; organizatörler başvuru detayında puan verir, sonuçlar sıralamaya göre toplu yayınlanır. `npm run mail:worker` süresi dolan katılım davetlerini de kapatır; üretimde sürekli çalışmalıdır.
 
-Özel dosyalar için `STORAGE_DIR` kalıcı ve public dışında bir dizin olmalı; uygulama kullanıcısına yazma yetkisi verin. Testte ayrı `storage/test` kullanın. DB ile birlikte yedekleyin.
+Özel dosyalar için `STORAGE_DIR` kalıcı ve public dışında bir dizin olmalı; uygulama kullanıcısına yazma yetkisi verin. Testte ayrı `storage/test` kullanın. DB ile birlikte yedekleyin. S3 uyumlu depo için `STORAGE_DRIVER=s3` (docs/DEPLOYMENT.md).
+
+Bakım komutları: `npm run admin:create` (ilk yönetici), `npm run retention` (saklama süresi dolan kişisel veriler), `npm run storage:cleanup` (sahipsiz dosyalar). Son ikisi `-- --apply` verilmeden yalnızca listeler.
 
 Web sunucusunun yanında ayrı terminalde `npm run mail:worker` çalıştırın. Kuyruğu bir kez işlemek için `node --conditions=react-server --import tsx src/jobs/email-worker.ts --once`. SMTP yoksa bağlantılar bu işçinin günlüğündedir ve e-posta gönderilmiş sayılmaz. Üretimde SMTP, HTTPS ve kalıcı worker süreç yönetimi gerekir. Gerçek teslimat ve saklama politikası canlıya geçmeden doğrulanmalıdır.

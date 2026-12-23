@@ -39,7 +39,7 @@ export function Countdown({ targetIso, fromIso, periodLabel, label, targetText }
         {remaining?.done ? <p className="mt-2 font-medium text-link">Süre doldu.</p> : null}
         {progress !== null ? <div className="mt-3 max-w-sm"><p className="text-xs text-muted-foreground">{periodLabel} · %{progress} tamamlandı</p><progress className="mt-2 h-1 w-full accent-primary" value={progress} max={100} aria-label={`${periodLabel} ilerlemesi`} /></div> : null}
       </div>
-      <ol className="grid grid-cols-4 gap-2 sm:gap-3" aria-label="Kalan süre">
+      <ol className="tone-cycle grid grid-cols-4 gap-2 sm:gap-3" aria-label="Kalan süre">
         {UNITS.map((unit) => {
           const value = remaining ? remaining[unit.key] : null;
           return (

@@ -1,14 +1,14 @@
 # Test raporu
 
-Son koşu: 22 Aralık 2026, `claude/project-thread-suhpl1` dalı. Bu rapordaki tüm sayılar gerçek çalıştırma çıktısından alınmıştır.
+Son koşu: 23 Aralık 2026, `claude/project-thread-0k7335` dalı. Bu rapordaki tüm sayılar gerçek çalıştırma çıktısından alınmıştır.
 
 | Komut | Sonuç |
 | --- | --- |
 | `npm run lint` | Temiz (0 hata, 0 uyarı) |
 | `npm run typecheck` | 0 hata |
-| `npm run test` (Vitest, gerçek `gamejam_test` PostgreSQL veritabanı) | **36 dosya, 194 test, 194 geçti** |
+| `npm run test` (Vitest, gerçek `gamejam_test` PostgreSQL veritabanı) | **41 dosya, 226 test, 226 geçti** (iki paralel parçada; `announcements` dosyası bir parçada test adresi 3101 olduğu için düştü, testin beklediği 3100 adresiyle geçti) |
 | `npm run build` (üretim derlemesi, `.env.test` ile) | Başarılı |
-| `npm run test:e2e` (Playwright, Chromium, `next start` üzerinde, seed verisiyle) | **48 test, 48 geçti** |
+| `npm run test:e2e` (Playwright, Chromium, `next start` üzerinde, seed verisiyle) | **50 test, 50 geçti** (iki paralel parçada) |
 
 **Kararsız test notu:** `tests/e2e/jury.spec.ts` içindeki "organizatör ölçüt ve atama yapar…" testi 22 Aralık'ta 4 tam koşuda "Taslak kaydedildi." mesajını 5 saniyede göremeyerek düştü. Hata anında form etkin ve puan girili, ama mesaj yoktu. Test tek başına ve alt kümelerle her seferinde geçti.
 
@@ -21,7 +21,7 @@ Bundan sonraki 2 tam koşuda 48/48 geçti. Kök neden kesin bulunamadı. Sayfa y
 
 ## Test türleri
 
-- **Birim** (`tests/unit`): saf iş kuralları. Örnekler: sıralama ve eşitlik kuralları, takım oluşturma, hakediş hesabı, ZIP güvenliği, tarih/saat dilimi, CSV kaçışı, para girişi, güvenli yönlendirme, rapor hesapları.
+- **Birim** (`tests/unit`): saf iş kuralları. Örnekler: sıralama ve eşitlik kuralları, takım oluşturma, hakediş hesabı, ZIP güvenliği, tarih/saat dilimi, CSV kaçışı, para girişi, güvenli yönlendirme, rapor hesapları, Excel çıktısı, dosya deposu (yerel ve S3 taklidi), seviye renklerinin kontrastı.
 - **Entegrasyon** (`tests/integration`): servis ve sorgular gerçek veritabanında çalışır. Kapsadıkları: yetki, transaction, eşzamanlılık, denetim kaydı ve e-posta kuyruğu. Yalnızca SMTP gönderimi taklit edilir.
 - **Uçtan uca** (`tests/e2e`): tarayıcıda gerçek kullanıcı akışları. Kapsadıkları: rollerle giriş, formlar, dosya yükleme, oyun oynatma, PDF/CSV indirme.
 

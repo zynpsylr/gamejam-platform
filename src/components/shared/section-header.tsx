@@ -26,7 +26,7 @@ export function SectionHeader({
     <div className={cn("mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="max-w-2xl">
         <Heading id={id} className={cn(pixel ? "font-display text-3xl font-semibold sm:text-4xl" : "text-2xl font-semibold sm:text-3xl")}>
-          <span aria-hidden className="mr-3 inline-block size-3 translate-y-[-0.15em] bg-accent align-middle" />
+          <span aria-hidden className="level-mark mr-3 translate-y-[-0.15em] align-middle" />
           {title}
         </Heading>
         {description ? <p className="mt-3 text-muted-foreground">{description}</p> : null}

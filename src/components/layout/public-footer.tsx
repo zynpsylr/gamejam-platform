@@ -43,13 +43,14 @@ export function PublicFooter() {
   return (
     <footer className="bg-surface">
       {/* Dekoratif zemin şeridi: maskot sayfanın sonunda koşar (azaltılmış harekette durur). */}
-      <div aria-hidden className="relative h-16 overflow-hidden border-b-4 border-secondary bg-stage">
+      <div aria-hidden className="relative h-16 overflow-hidden bg-stage">
         <div className="absolute inset-x-0 bottom-0 h-2 bg-[repeating-linear-gradient(90deg,var(--stage-surface)_0_12px,transparent_12px_24px)]" />
         <div className="footer-walk absolute bottom-2 left-0 w-14">
           <PixelSprite rows={DINO_RUN_A} className="run-a w-full" />
           <PixelSprite rows={DINO_RUN_B} className="run-b absolute inset-0 w-full" />
         </div>
       </div>
+      <div aria-hidden className="level-strip" />
       <Container className="grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <BrandLogo variant="compact" />

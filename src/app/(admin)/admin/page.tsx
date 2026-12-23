@@ -35,9 +35,9 @@ export default async function AdminHomePage() {
           ) : null
         }
       />
-      <dl className="mb-8 grid grid-cols-2 divide-x divide-y overflow-hidden rounded-lg border bg-card sm:grid-cols-4 sm:divide-y-0">
+      <dl className="tone-cycle mb-8 grid grid-cols-2 divide-x divide-y overflow-hidden rounded-lg border bg-card sm:grid-cols-4 sm:divide-y-0">
         {stats.map((stat) => (
-          <Link key={stat.label} href={stat.href} className="p-4 transition-colors hover:bg-muted">
+          <Link key={stat.label} href={stat.href} className="border-t-4 border-t-tone p-4 transition-colors hover:bg-muted">
             <dt className="text-sm text-muted-foreground">{stat.label}</dt>
             <dd className="mt-1 font-display text-3xl font-semibold">{formatNumber(stat.value)}</dd>
           </Link>
