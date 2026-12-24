@@ -94,7 +94,7 @@ Proje sahibinin talebi: Codédex Holiday Hackathon öncelikli referans, güçlü
 
 Son kapsam yönlendirmesi: masaüstü web sürümü yeterli; ek mobil geliştirme ve görsel çalışma iptal edildi. Halihazırda çalışan responsive davranış korunur.
 
-- Tam genişlikte özgün gece kampüsü görseli; başlık, tarih, konum ve başvuru durumu canlı HTML olarak sahne üzerine yerleştirildi. Görsel `public/images/gamejam-campus.webp`; mevcut etkinlik kapağı ve özel maskot desteği korundu.
+- Tam genişlikte özgün gece kampüsü görseli; başlık, tarih, konum ve başvuru durumu canlı HTML olarak sahne üzerine yerleştirildi. Görsel `public/images/gamejam-campus-v2.webp`; mevcut etkinlik kapağı ve özel maskot desteği korundu.
 - Yeni illüstrasyon dahili imagegen ile üretildi, 1536 × 1024 WebP (270986 bayt). Kaynaklar ve tam prompt: `HOMEPAGE_ARTWORK.md`.
 - Hero kademeli giriş, ateş böcekleri, masaüstünde sınırlı parallax, tek seferlik scroll reveal, kart hover ve sayaç geçişleri. Reduced-motion desteği, mobilde parallax kapalı.
 - Gerçek bölümlere bağlantı veren etkinlik navigasyonu; hakkında, kontenjanlar, beş duraklı süreç, izinli ekip, etkinlik kartları ve SSS kompozisyonları.
@@ -112,7 +112,7 @@ Proje sahibi bu aşamayı açıkça başlattı. Başvuru altyapısının aşağ�
 
 - Masaüstü hero üst menüyle birlikte ilk ekrana sığar (1366×768 tarayıcı kontrolü). Yeni özgün dört kareli beyaz dinozor sprite'ı göz kırpar; reduced-motion ile durur. Kalın piksel imleç ve yan yana etkinlik kutuları eklendi. Özel etkinlik kapağı ve maskotu önceliklidir.
 - `/events/[slug]/apply`: zorunlu kişisel/öğrencilik alanları, kategori, PDF transkript (10 MiB sınırı); isteğe bağlı GitHub, portfolyo, önceki deneyim, araçlar ve motivasyon. Ek alanlar ve zorunlulukları etkinlik bazında yönetilir.
-- Üniversite e-postasına tek kullanımlık 30 dakikalık bağlantı; GET bağlantıyı tüketmez, açık doğrulama işlemi gerekir. Ayrı hashlenmiş 24 saatlik HttpOnly oturum; etkinlik bazlı erişim ve çıkışta iptal. E-posta bağlantısı istekleri DB üzerinden sınırlandırılır.
+- (Aşama 8b'de kaldırıldı) Üniversite e-postasına tek kullanımlık 30 dakikalık bağlantı; GET bağlantıyı tüketmez, açık doğrulama işlemi gerekir. Ayrı hashlenmiş 24 saatlik HttpOnly oturum; etkinlik bazlı erişim ve çıkışta iptal. E-posta bağlantısı istekleri DB üzerinden sınırlandırılır.
 - Gerçek PostgreSQL kaydı: etkinlik/e-posta ve etkinlik/öğrenci numarası benzersizliği, sürüm kontrolü, transaction ve etkinlik satır kilidi. Süre içinde güncelleme; kapanıştan sonra salt okunur takip. Pasifleştirilen alanların yanıtları ve eski transkript sürümleri korunur.
 - Transkriptler public dışında özel diskte. MIME/uzantı, PDF başlığı, boyut ve bilinen etkin eylem kontrolleri; yalnızca yetkili organizatöre indirme ve denetim kaydı. Bu kontroller antivirüs taraması değildir.
 - `/admin/events/[id]/applications`: başvuru listesi/detayı, form ayarları, öğrencilik kontrolü. Ortak akademik listeyi yalnızca sistem yöneticisi yönetir. Öğrencilik doğrulaması manuel; OBS bağlantısı yoktur.
@@ -304,6 +304,17 @@ Proje sahibinin isteği: temayı biraz daha renkli yapmak ve eksik kalan özelli
 - **İşletim**: isteğe bağlı S3 sürücüsü, kişisel veri saklama süresi (varsayılan kapalı), sahipsiz dosya temizliği, ilk yönetici komutu.
 - **Migration `material_files_retention`**: `TrainingMaterial` dosya alanları, `Application.anonymizedAt`.
 - **Doğrulama**: Vitest 41 dosya, 226 test; Playwright 50 test geçti.
+
+## Aşama 8b — Gece kampüsü teması ve tek adımda başvuru ✅ (24 Aralık 2026)
+
+Proje sahibinin geri bildirimi: seviye renkleri beğenilmedi, dinozorlar her yerde aynı olmalı, başvurudaki doğrulama bağlantısı kalkmalı.
+
+- **Tema**: beş seviye rengi kaldırıldı. Renk artık sahneden geliyor: aynı kampüs görselinden kesilen bölümler, gece ve alacakaranlık zemini, lamba ışığı (DESIGN_SYSTEM.md §16).
+- **Dinozor**: üç farklı çizim vardı; hepsi `AnimatedDino` + `dino-sheet.webp` oldu, eski iki çizim ve kullanılmayan bileşenler silindi. `tests/unit/mascot.test.ts` yeni bir çizim eklenirse uyarır.
+- **Başvuru**: form doğrudan açılır, kontroller gönderimde yapılır, takip bağlantısı e-postayla gelir. Migration `application_without_email_step`: `Application.emailVerifiedAt` boş olabilir.
+- **Başvuru listesi**: ad, öğrenci numarası ve e-posta araması; kategori, öğrencilik, durum ve fakülte filtresi.
+- **Taslak ön izleme**: `/events/[slug]/preview`, yalnızca etkinliğin organizatörü ve sistem yöneticisi.
+- **Doğrulama**: Vitest 42 dosya, 226 test; Playwright 51 test geçti.
 
 ## Sonraki adımlar (proje sahibinin kararına bağlı)
 

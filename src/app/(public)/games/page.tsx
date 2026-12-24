@@ -63,7 +63,7 @@ async function GamesContent({ searchParams }: Pick<PageProps<"/games">, "searchP
           <Button type="submit" variant="secondary">Filtrele</Button>
         </form>
         {games.length ? (
-          <ul className="tone-cycle grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
         ) : (
           <div className="border-2 border-dashed border-secondary p-10 text-center">
             <p className="font-display text-2xl">{filtered ? "Aramana uyan oyun yok." : "Henüz yayınlanmış oyun yok."}</p>

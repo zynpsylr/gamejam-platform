@@ -11,7 +11,7 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 | 1 | Ana sayfa | ✅ | `/` | `modules/events`, `components/home`; e2e `application.spec` |
 | 2 | Etkinlikler ve arşiv | ✅ | `/events` (arama, yıl, durum, `?when=past`) | `modules/events`; e2e `events.spec` |
 | 3 | Etkinlik detay | ✅ | `/events/[slug]` (kendi teması, program, ekip, takımlar, oyunlar, sonuçlar, galeri, sponsorlar, arşiv özeti) | `modules/events`; e2e `events.spec`, `archive.spec` |
-| 4 | Başvuru formu | ✅ | `/events/[slug]/apply`, `/apply/verify` | `modules/applications`; `applications.test`, e2e `application.spec` |
+| 4 | Başvuru formu | ✅ | `/events/[slug]/apply`, `/apply/track` | `modules/applications`; `applications.test`, e2e `application.spec` |
 | 5 | Başvuru takibi | ✅ | `/events/[slug]/apply` (doğrulanmış oturumla) | `modules/applications`, `modules/admissions` |
 | 6 | Oyunlar ve oyun detay | ✅ | `/games`, `/games/[id]`, `/play/...` | `modules/games`, `modules/jury` (halk oyu); e2e `games.spec` |
 | 7 | Medya ve galeri | ✅ | `/gallery`, `/gallery/[id]`, `/events/[slug]/wall` | `modules/media`; `media.test`, e2e `media.spec` |

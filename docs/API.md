@@ -16,7 +16,7 @@ Server action'lar Next.js tarafından CSRF'e karşı Origin kontrolüyle korunur
 | --- | --- |
 | users | createUserAction, updateUserAction, setUserActiveAction, setSystemAdminAction, resendActivationAction, updateOwnProfileAction, updateOwnPhotoAction, changeOwnPasswordAction |
 | events | createEventAction, updateEventGeneralAction, updateEventDatesAction, updateEventSettingsAction, updateEventThemeAction, updateEventThemeImageAction, updateEventScheduleAction, changePublishStatusAction, changePhaseAction, addFaqAction, updateFaqAction, deleteFaqAction, addMemberAction, setMemberVisibilityAction, removeMemberAction |
-| applications | requestApplicationAccessAction, verifyApplicationAccessAction, submitApplicationAction, leaveApplicationAction, saveApplicationSettingsAction, saveApplicationFieldAction, saveAcademicCatalogAction, reviewStudentStatusAction, publishApplicationResultAction |
+| applications | requestTrackingLinkAction, openTrackingLinkAction, submitApplicationAction, leaveApplicationAction, saveApplicationSettingsAction, saveApplicationFieldAction, saveAcademicCatalogAction, reviewStudentStatusAction, publishApplicationResultAction |
 | admissions | saveCriterionAction, saveAdmissionRulesAction, saveReviewAction, setManualDecisionAction, publishRankedResultsAction, inviteFromWaitlistAction, respondToAdmissionAction |
 | trainings | createTrainingAction, updateTrainingAction, cancelTrainingAction, completeTrainingAction, addMaterialAction, setMaterialActiveAction, askQuestionAction, answerQuestionAction, hideQuestionAction, saveFeedbackAction |
 | attendance | createSessionAction, openQrAction, closeQrAction, setManualAttendanceAction, checkInAction, sendAttendanceWarningsAction |

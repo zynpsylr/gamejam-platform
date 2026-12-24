@@ -24,7 +24,8 @@ STRIDE yaklaşımıyla, varlıklar ve güven sınırları üzerinden hazırlanm�
 | STRIDE | Tehdit | Önlem | Doğrulama |
 | --- | --- | --- | --- |
 | Kimlik sahteciliği | Şifre deneme | Better Auth hız sınırı (giriş 10/dk, sıfırlama 5/5 dk), açık kayıt kapalı, hesaplar yönetici tarafından açılır | `tests/e2e/auth-and-access.spec.ts` |
-| Kimlik sahteciliği | Başvuruda başka öğrencinin e-postası | Kurumsal alan adı kısıtı + e-posta doğrulama kodu, etkinlik/e-posta başına hız sınırı | `tests/integration/applications.test.ts` |
+| Kimlik sahteciliği | Başvuruda başka öğrencinin e-postası | Başvurudan önce doğrulama adımı yoktur (proje sahibinin kararı, 24 Aralık 2026). Kurumsal alan adı, e-posta/öğrenci numarası uyumu, tekillik ve hız sınırı gönderimde kontrol edilir. Adresin gerçek sahibine kişisel bağlantı gider; açınca önceki oturum kapanır ve başvuru ona geçer. Açılıp açılmadığını organizatör görür. Kalan risk: biri başkasının adresiyle başvuru yapabilir; öğrencilik transkriptten ayrıca kontrol edilir | `tests/integration/applications.test.ts` |
+| Bilgi ifşası | E-posta adresini yazarak başkasının başvurusunu açma | Var olan başvuru yalnızca oturumla açılır ve değişir; bağlantı isteği başvurunun varlığını söylemez. Tam form gönderiminde "zaten başvuru yapılmış" yanıtı bilinçli olarak verilir ve hız sınırlıdır | `tests/integration/applications.test.ts` |
 | Kimlik sahteciliği | Yoklamada başkası adına QR | QR kodu süreli, yalnızca özeti saklanır, giriş yapmış katılımcıya bağlı, oturum başına tek kayıt | `tests/integration/training-camp.test.ts` |
 | Kurcalama | Jüri başka jürinin puanını değiştirir | Atama sahipliği sunucuda; onaylı değerlendirme kilitli; iyimser sürüm | `tests/integration/jury.test.ts` |
 | Kurcalama | Son teslimden sonra oyun değiştirme | Sürümler değişmez; teslim penceresi sunucuda; jüri kesinleşmiş sürümü görür | `tests/integration/games.test.ts` |

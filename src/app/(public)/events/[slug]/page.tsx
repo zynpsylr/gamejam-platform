@@ -1,15 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowLeft, Mail, Phone } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Container } from "@/components/layout/container";
-import { SectionHeader } from "@/components/shared/section-header";
 import { LoadingState } from "@/components/shared/states";
 import { EventThemeScope } from "@/components/event/event-theme-scope";
+import { EventFaqSection } from "@/components/event/event-faq-section";
 import { EventOverview } from "@/components/event/event-overview";
 import { HomeMotion } from "@/components/home/home-motion";
-import { FaqList } from "@/components/home/faq-list";
-import { Mascot } from "@/components/brand/mascot";
 import { getPublicEvent, getPublicEventArchive, getPublicEventProgram } from "@/modules/events/queries";
 import { getPublicCompetition } from "@/modules/competition/queries";
 import { getPublicEventGames } from "@/modules/games/queries";
@@ -84,18 +82,18 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
           <section id="sonuclar" aria-labelledby="sonuclar-baslik" className="py-12">
             <Container>
               <h2 id="sonuclar-baslik" className="mb-6 font-display text-3xl font-semibold">Sonuçlar ve ödüller</h2>
-              <ol className="tone-cycle grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {results.awards.map((a) => (
-                  <li key={a.id} className="border-2 border-tone bg-card p-5 shadow-pixel-sm">
-                    <p className="font-display text-sm text-tone-text">{a.name}</p>
+                  <li key={a.id} className="border-2 border-secondary bg-card p-5 shadow-pixel-sm">
+                    <p className="font-display text-sm text-lamp-text">{a.name}</p>
                     {a.game ? (a.game.isPublic ? <Link href={"/games/" + a.game.id} className="mt-1 block font-display text-2xl underline">{a.game.title}</Link> : <p className="mt-1 font-display text-2xl">{a.game.title}</p>) : null}
                     <p className="text-sm text-muted-foreground">{a.game?.team.name}</p>
                     {a.description ? <p className="mt-2 text-sm">{a.description}</p> : null}
                   </li>
                 ))}
                 {results.favorite ? (
-                  <li className="border-2 border-dashed border-tone bg-card p-5">
-                    <p className="font-display text-sm text-tone-text">Halkın favorisi</p>
+                  <li className="border-2 border-dashed border-secondary bg-card p-5">
+                    <p className="font-display text-sm text-lamp-text">Halkın favorisi</p>
                     <Link href={"/games/" + results.favorite.id} className="mt-1 block font-display text-2xl underline">{results.favorite.title}</Link>
                     <p className="text-sm text-muted-foreground">{results.favorite.team.name} · {results.favorite.votes} oy</p>
                   </li>
@@ -108,7 +106,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
           <section aria-labelledby="etkinlik-oyunlari" className="py-12">
             <Container>
               <h2 id="etkinlik-oyunlari" className="mb-6 font-display text-3xl font-semibold">Oyunlar</h2>
-              <ul className="tone-cycle grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
+              <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
             </Container>
           </section>
         ) : null}
@@ -142,24 +140,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
           </section>
         ) : null}
       </EventThemeScope>
-      {event.faqs.length > 0 || contact ? (
-        <EventThemeScope theme={event.theme} as="section" aria-labelledby="sss" className="camp-faq-section">
-          <Container className="camp-faq-layout">
-            <div data-reveal>
-              <span className="camp-section-index">Merak ettiklerin</span>
-              <SectionHeader pixel id="sss" title={event.faqs.length ? "Sıkça sorulan sorular" : "İletişim"} />
-              {contact ? (
-                <ul className="mt-4 grid gap-2 text-sm">
-                  {contact.contactEmail ? <li className="flex items-center gap-2"><Mail size={16} aria-hidden className="text-link" /><a className="underline" href={"mailto:" + contact.contactEmail}>{contact.contactEmail}</a></li> : null}
-                  {contact.contactPhone ? <li className="flex items-center gap-2"><Phone size={16} aria-hidden className="text-link" />{contact.contactPhone}</li> : null}
-                </ul>
-              ) : null}
-              <Mascot scale={6} className="camp-faq-mascot mascot-on-page" />
-            </div>
-            {event.faqs.length ? <div data-reveal><FaqList faqs={event.faqs} showMascot={false} /></div> : null}
-          </Container>
-        </EventThemeScope>
-      ) : null}
+      <EventFaqSection theme={event.theme} faqs={event.faqs} contact={contact} />
     </HomeMotion>
   );
 }

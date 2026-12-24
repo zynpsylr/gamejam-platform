@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
-import { getPublicEvent, listPublicEvents } from "@/modules/events/queries";
+import { getDraftEventPreview, getPublicEvent, listPublicEvents } from "@/modules/events/queries";
 import { publicEventFilterSchema } from "@/modules/events/schemas";
-import { addMembership, createTestEvent, createTestUser, resetDatabase } from "../helpers/factories";
+import { addMembership, createActor, createTestEvent, createTestUser, resetDatabase } from "../helpers/factories";
 
 const now = new Date("2027-03-01T10:00:00Z");
 const day = 86_400_000;
@@ -53,5 +53,16 @@ describe("herkese açık etkinlik listesi ve detayı", () => {
     await expect(getPublicEvent(draft.slug)).rejects.toBeInstanceOf(NotFoundError);
     await expect(getPublicEvent("olmayan-etkinlik")).rejects.toBeInstanceOf(NotFoundError);
     expect((await getPublicEvent(archived.slug)).publishStatus).toBe("ARCHIVED");
+  });
+
+  it("taslak ön izlemesini yalnızca etkinliğin organizatörü ve sistem yöneticisi açar", async () => {
+    const { current, draft } = await seed();
+    const organizer = await createActor(); await addMembership(draft.id, organizer.id, "ORGANIZER");
+    const instructor = await createActor(); await addMembership(draft.id, instructor.id, "INSTRUCTOR");
+    const otherOrganizer = await createActor(); await addMembership(current.id, otherOrganizer.id, "ORGANIZER");
+    for (const actor of [organizer, await createActor({ globalRoles: ["SYSTEM_ADMIN"] })]) expect((await getDraftEventPreview(actor, draft.slug)).event.name).toBe("Gizli Taslak");
+    for (const actor of [instructor, otherOrganizer]) await expect(getDraftEventPreview(actor, draft.slug)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(getDraftEventPreview(otherOrganizer, current.slug)).rejects.toBeInstanceOf(NotFoundError);
+    expect(JSON.stringify(await getDraftEventPreview(organizer, draft.slug))).not.toContain("@kamp.test");
   });
 });

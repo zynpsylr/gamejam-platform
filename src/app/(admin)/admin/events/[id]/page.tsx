@@ -56,6 +56,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
         }
         actions={
           <div className="flex flex-wrap gap-3">
+          {event.publishStatus === "DRAFT" ? <Button asChild><Link href={`/events/${event.slug}/preview`}>Sayfayı ön izle</Link></Button> : <Button asChild variant="outline"><Link href={`/events/${event.slug}`}>Herkese açık sayfa</Link></Button>}
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/applications`}>Başvurular ve form ayarları</Link></Button>
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/trainings`}>Eğitim programı</Link></Button>
           <Button asChild variant="outline"><Link href={`/admin/events/${event.id}/attendance`}>Yoklama raporu</Link></Button>

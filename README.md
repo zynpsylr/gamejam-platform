@@ -94,7 +94,7 @@ Tüm demo kullanıcıları sentetiktir ve `SEED_ADMIN_PASSWORD` ile giriş yapar
 
 Demo etkinlikleri:
 
-- **Oyun Geliştirme Kampı 2027:** başvurular açık. Başvuru formunu `@baun.edu.tr` biçiminde bir adresle deneyebilirsiniz; SMTP tanımlı değilse doğrulama bağlantısı e-posta işçisinin (`npm run mail:worker`) günlüğüne yazılır.
+- **Oyun Geliştirme Kampı 2027:** başvurular açık. Başvuru formunu `@baun.edu.tr` biçiminde bir adresle deneyebilirsiniz; SMTP tanımlı değilse takip bağlantısı e-posta işçisinin (`npm run mail:worker`) günlüğüne yazılır.
 - **Kış Game Jam 2026:** eğitim aşamasında. Eğitimler, QR ve elle yoklama, onaylı ve bekleyen hakediş, iki takım, yaratıcı girdiler, takım görevleri ve Devlog, sponsorlar, bütçe, ekipman, ikram, organizasyon görevleri, duyurular, medya ve 18 sentetik başvuruyla raporlar.
 - **Oyun Geliştirme Kampı 2025:** arşivlenmiş. Yayınlanmış demo oyun (sitede oynanabilir), jüri sonuçları, halk oyu, sertifikalar (biri iptal edilmiş) ve önceki yıl başvuruları.
 

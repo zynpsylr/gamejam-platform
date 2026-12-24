@@ -483,7 +483,8 @@ model ApplicationFormField {
   @@map("application_form_fields")
 }
 
-/// Mail verification token is single use. The browser session has an independent, hashed credential.
+/// Personal tracking link from application emails (reusable until it expires or a newer email replaces it).
+/// The browser session has an independent, hashed credential. emailVerifiedAt is set when a link is opened.
 model ApplicationAccess {
   id               String    @id @default(uuid()) @db.Uuid
   eventId          String    @db.Uuid
@@ -505,7 +506,8 @@ model Application {
   eventId              String                    @db.Uuid
   event                Event                     @relation(fields: [eventId], references: [id], onDelete: Restrict)
   email                String
-  emailVerifiedAt      DateTime                  @db.Timestamptz(3)
+  /// Başvuru sahibi e-postasındaki takip bağlantısını ilk açtığında dolar; başvuru için ön koşul değildir.
+  emailVerifiedAt      DateTime?                 @db.Timestamptz(3)
   fullName             String
   studentNumber        String
   phone                String

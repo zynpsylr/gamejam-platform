@@ -1,6 +1,6 @@
 import type { EventPhase, EventPublishStatus } from "@/generated/prisma/enums";
 import { Badge } from "@/components/ui/badge";
-import { PHASE_LABELS, PHASE_TONES, PUBLISH_STATUS_LABELS } from "@/config/events";
+import { PHASE_LABELS, PUBLISH_STATUS_LABELS } from "@/config/events";
 
 const PUBLISH_TONES = { DRAFT: "neutral", PUBLISHED: "success", ARCHIVED: "warning" } as const;
 
@@ -9,8 +9,7 @@ export function PublishStatusBadge({ status }: { status: EventPublishStatus }) {
 }
 
 export function PhaseBadge({ phase }: { phase: EventPhase }) {
-  const tone = PHASE_TONES[phase];
-  return tone === "neutral" ? <Badge>{PHASE_LABELS[phase]}</Badge> : <Badge tone="level" className={`tone-${tone}`}>{PHASE_LABELS[phase]}</Badge>;
+  return <Badge tone={phase === "COMPLETED" ? "neutral" : "primary"}>{PHASE_LABELS[phase]}</Badge>;
 }
 
 export function ActiveBadge({ active }: { active: boolean }) {

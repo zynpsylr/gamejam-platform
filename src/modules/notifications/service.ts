@@ -4,18 +4,18 @@ import { env } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
 import { EMAIL_TEMPLATES, renderTemplate, type EmailTemplateKey } from "@/config/email-templates";
 
-type EmailInput = { dedupeKey: string; to: string; subject: string; text: string; inApp?: boolean };
+type EmailInput = { dedupeKey: string; to: string; subject: string; text: string; inApp?: boolean; inAppText?: string };
 
 /**
  * E-postayı dayanıklı kuyruğa ekler (dedupeKey ile tekil). Alıcı kayıtlı ve etkin bir kullanıcıysa aynı içerik uygulama içi bildirim olarak da yazılır.
- * Tek kullanımlık bağlantı/kod içeren e-postalarda `inApp: false` verilmelidir.
+ * Kişisel bağlantı/kod içeren e-postalarda `inApp: false` ya da bağlantısız bir `inAppText` verilmelidir.
  */
 export async function enqueueEmail(tx: DbTx, input: EmailInput) {
-  const { inApp = true, ...email } = input;
+  const { inApp = true, inAppText, ...email } = input;
   const job = await tx.emailOutbox.upsert({ where: { dedupeKey: email.dedupeKey }, update: {}, create: email });
   if (inApp) {
     const user = await tx.user.findUnique({ where: { email: email.to.toLowerCase() }, select: { id: true, isActive: true } });
-    if (user?.isActive) await createNotification(tx, { userId: user.id, dedupeKey: email.dedupeKey, title: email.subject, ...splitLink(email.text) });
+    if (user?.isActive) await createNotification(tx, { userId: user.id, dedupeKey: email.dedupeKey, title: email.subject, ...splitLink(inAppText ?? email.text) });
   }
   return job;
 }

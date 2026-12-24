@@ -258,23 +258,40 @@ export async function listPublicEvents(filter: PublicEventFilter, now: Date) {
   return { rows, total, page: filter.page, pageCount: Math.max(1, Math.ceil(total / PUBLIC_EVENT_PAGE_SIZE)), years: years.map((y) => y.year) };
 }
 
+const PUBLIC_EVENT_DETAIL_SELECT = {
+  ...PUBLIC_EVENT_CARD_SELECT,
+  description: true,
+  location: true,
+  settings: { select: { programmerQuota: true, designerQuota: true, contactEmail: true, contactPhone: true } },
+  faqs: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, question: true, answer: true } },
+  memberships: {
+    where: { isPublic: true, role: { in: [...PUBLIC_TEAM_ROLES] }, user: { isActive: true } },
+    orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+    select: { id: true, role: true, user: { select: { id: true, name: true, image: true } } },
+  },
+} satisfies Prisma.EventSelect;
+
+/**
+ * Taslak etkinliğin ön izlemesi: ziyaretçinin yayından sonra göreceği alanlarla aynı seçim, yalnızca etkinliğin
+ * organizatörüne ve sistem yöneticisine. Taslak değilse ya da yetki yoksa bulunamadı döner.
+ */
+export async function getDraftEventPreview(actor: Actor, slug: string) {
+  const event = await db.event.findFirst({ where: { slug, publishStatus: "DRAFT" }, select: PUBLIC_EVENT_DETAIL_SELECT });
+  if (!event) throw new NotFoundError("Etkinlik bulunamadı.");
+  await requireEventRole(actor, event.id, ["ORGANIZER"]);
+  const [trainings, sponsors] = await Promise.all([
+    db.training.findMany({ where: { eventId: event.id, status: { not: "CANCELLED" } }, orderBy: { startsAt: "asc" }, select: publicTrainingSelect(event.id) }),
+    db.sponsor.findMany({ where: { eventId: event.id, isActive: true, isPublic: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, tier: true, websiteUrl: true } }),
+  ]);
+  return { event, program: { trainings, teams: [] }, sponsors: sponsors.map((s) => ({ ...s, logoKey: null })) };
+}
+
+const publicTrainingSelect = (eventId: string) =>
+  ({ id: true, title: true, startsAt: true, endsAt: true, location: true, instructors: { where: { user: { eventMemberships: { some: { eventId, isPublic: true } } } }, select: { user: { select: { name: true } } } } }) satisfies Prisma.TrainingSelect;
+
 /** Etkinlik detay sayfası: yalnızca yayındaki/arşivlenmiş etkinlik ve herkese açık alanlar. Taslak bulunamadı sayılır. */
 export async function getPublicEvent(slug: string) {
-  const event = await db.event.findFirst({
-    where: { slug, ...PUBLIC_VISIBLE },
-    select: {
-      ...PUBLIC_EVENT_CARD_SELECT,
-      description: true,
-      location: true,
-      settings: { select: { programmerQuota: true, designerQuota: true, contactEmail: true, contactPhone: true } },
-      faqs: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, question: true, answer: true } },
-      memberships: {
-        where: { isPublic: true, role: { in: [...PUBLIC_TEAM_ROLES] }, user: { isActive: true } },
-        orderBy: [{ role: "asc" }, { createdAt: "asc" }],
-        select: { id: true, role: true, user: { select: { id: true, name: true, image: true } } },
-      },
-    },
-  });
+  const event = await db.event.findFirst({ where: { slug, ...PUBLIC_VISIBLE }, select: PUBLIC_EVENT_DETAIL_SELECT });
   if (!event) throw new NotFoundError("Etkinlik bulunamadı.");
   return event;
 }
@@ -285,7 +302,7 @@ export async function getPublicEventProgram(eventId: string) {
   const event = await db.event.findFirst({ where: { id: eventId, ...PUBLIC_VISIBLE }, select: { teamsPublishedAt: true } });
   if (!event) return { trainings: [], teams: [] };
   const [trainings, teams] = await Promise.all([
-    db.training.findMany({ where: { eventId, status: { not: "CANCELLED" } }, orderBy: { startsAt: "asc" }, select: { id: true, title: true, startsAt: true, endsAt: true, location: true, instructors: { where: { user: { eventMemberships: { some: { eventId, isPublic: true } } } }, select: { user: { select: { name: true } } } } } }),
+    db.training.findMany({ where: { eventId, status: { not: "CANCELLED" } }, orderBy: { startsAt: "asc" }, select: publicTrainingSelect(eventId) }),
     event.teamsPublishedAt ? db.team.findMany({ where: { eventId }, orderBy: { number: "asc" }, select: { id: true, name: true, _count: { select: { members: { where: { leftAt: null } } } } } }) : [],
   ]);
   return { trainings, teams };

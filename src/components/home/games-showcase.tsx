@@ -11,7 +11,7 @@ export function GamesShowcase({ games }: { games: GameCardData[] }) {
   if (games.length) {
     return (
       <div className="text-foreground">
-        <ul className="tone-cycle grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
         <Link href="/games" className="mt-8 inline-block font-display text-lg text-stage-foreground underline">Tüm oyunlar</Link>
       </div>
     );
@@ -20,7 +20,7 @@ export function GamesShowcase({ games }: { games: GameCardData[] }) {
     <div className="grid items-center gap-12 md:grid-cols-[auto_1fr]">
       <ArcadeCabinet />
       <div className="max-w-xl">
-        <p className="font-display text-sm text-accent">Oyun vitrini</p>
+        <p className="font-display text-sm text-lamp-text">Oyun vitrini</p>
         <h3 className="mt-2 font-display text-3xl font-semibold text-stage-foreground sm:text-4xl">Oyunlar Game Jam&apos;den sonra burada</h3>
         <p className="mt-4 text-lg text-stage-foreground/80">
           Takımların Game Jam&apos;de geliştirdiği oyunlar, jüri değerlendirmesi tamamlanıp yayınlanması onaylandığında bu vitrinde

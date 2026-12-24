@@ -6,7 +6,7 @@ Yetki üç seviyede, her zaman sunucuda kontrol edilir (`src/lib/authorization.t
 2. **Etkinlik rolü** (`event_memberships`): `ORGANIZER`, `INSTRUCTOR`, `ASSISTANT_INSTRUCTOR`, `JURY`, `PARTICIPANT`. Aynı kişi farklı etkinliklerde farklı rollere sahip olabilir.
 3. **Kaynak sahipliği ve atama**: kendi başvurusu, kendi takımı (aktif üyelik), kendisine atanmış eğitim veya oyun, kendi hakedişi.
 
-`APPLICANT` hesap gerektirmez: başvuru sahibi, doğruladığı üniversite e-postasına gelen tek kullanımlık bağlantıyla açılan süreli oturumla yalnızca kendi başvurusunu görür. `VISITOR` oturumu olmayan kişidir.
+`APPLICANT` hesap gerektirmez: başvuru sahibi, başvuruyu gönderdiği tarayıcıda açılan ya da e-postasına gelen kişisel takip bağlantısıyla açılan 24 saatlik oturumla yalnızca kendi başvurusunu görür. `VISITOR` oturumu olmayan kişidir.
 
 Yetkisiz kayıt isteğinde kaydın varlığı sızdırılmaz; "bulunamadı" (404) döner. Menü gizleme yalnızca görünüm içindir. Bu matristeki kuralların testleri: `tests/integration/authorization.test.ts`, her modülün entegrasyon testi ve `tests/e2e/auth-and-access.spec.ts`.
 
@@ -32,7 +32,7 @@ Yetkisiz kayıt isteğinde kaydın varlığı sızdırılmaz; "bulunamadı" (404
 
 | İşlem | Sistem yön. | Org. | Eğitmen | Jüri | Katılımcı / başvuru sahibi | Ziyaretçi |
 | --- | --- | --- | --- | --- | --- | --- |
-| Başvuru yapma ve güncelleme (dönem açıkken) | – | – | – | – | ○ (doğrulanmış e-posta oturumu) | e-posta doğrulamasıyla |
+| Başvuru yapma ve güncelleme (dönem açıkken) | – | – | – | – | ○ (kendi başvuru oturumu) | yeni başvuru: herkes; güncelleme: başvuru oturumu |
 | Başvuru durumu ve davete yanıt | – | – | – | – | ○ | – |
 | Başvuru listesi, transkript indirme, öğrencilik kontrolü | ✓ | ✓ | – | – | – | – |
 | Puanlama (her organizatör kendi puanı), sıralama, manuel karar, sonuç yayını, yedek daveti | ✓ | ✓ | – | – | – | – |

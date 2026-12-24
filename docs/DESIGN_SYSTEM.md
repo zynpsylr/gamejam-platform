@@ -60,7 +60,7 @@ Referanslar **yalnızca genel ilham** içindir. Hiçbir sitenin düzeni, bileşe
 
 **Kurallar**
 - Birincil ve accent butonlarda yazı her zaman `background` rengidir (beyaz değil).
-- `accent` yalnızca gerçek bir olumlu durumu işaret eder; dekoratif "yeşil" olarak harcanmaz. Renk çeşitliliği için seviye renkleri (§16) kullanılır.
+- `accent` yalnızca gerçek bir olumlu durumu işaret eder; dekoratif "yeşil" olarak harcanmaz. Sıcak vurgu için `lamp` (§16) kullanılır.
 - Bir ekranda en fazla bir `primary` dolgulu buton grubu bulunur.
 
 ### 3.3 Anlamsal renkler (koyu tema)
@@ -83,7 +83,7 @@ Varsayılan marka görünümü koyudur; kullanıcı açık, koyu veya sistem tem
 | `background` | `#F4F8FF` | |
 | `surface` | `#FFFFFF` | |
 | `text` | `#0E1B33` | beyaz üzerinde 17.2 |
-| `muted` | `#52647F` | beyaz üzerinde 6.0; §16 renkli zeminlerde ≥ 4.5 |
+| `muted` | `#52647F` | beyaz üzerinde 6.0; `dusk` zemininde ≥ 4.5 |
 | `primary` (metin/bağlantı) | `#0B7C80` | beyaz üzerinde 5.0; dolgu olarak `#12DDE3` + koyu yazı korunur |
 | `secondary` | `#0957B8` | metin olarak kullanılabilir |
 | `accent` | yalnızca dolgu (`#A3F34B` + koyu yazı); metin olarak kullanılmaz | |
@@ -116,7 +116,7 @@ Token adları `src/app/globals.css` içindeki shadcn/ui değişken düzeniyle e�
 
 ## 6. Maskot: beyaz piksel dinozor
 
-Gerçek maskot dosyası proje sahibi tarafından sağlanacak. O zamana kadar `src/components/brand/mascot.tsx` içinde **açıkça geçici olarak işaretlenmiş** (`data-placeholder="mascot"`), özgün ve basit bir piksel SVG kullanılır. Gerçek dosya geldiğinde yalnızca bu bileşenin içi değişir; kullanım yerleri etkilenmez.
+Sitede tek dinozor çizimi vardır: `public/images/dino-sheet.webp` (dört kare). Dinozor görünen her yer `AnimatedDino` bileşenini kullanır; ikinci bir çizim eklenmez (`tests/unit/mascot.test.ts`). Bu çizim resmi BAUNTEK maskotu değildir; resmi dosya gelirse yalnızca bu görsel değişir. Etkinliğe özel maskot yüklenmişse o etkinliğin kapağında o kullanılır.
 
 | Konu | Karar |
 |---|---|
@@ -142,7 +142,7 @@ Gerçek maskot dosyası proje sahibi tarafından sağlanacak. O zamana kadar `sr
 |---|---|---|---|
 | Amaç | Etkinliği tanıtmak, başvuru almak, sonuçları göstermek | Katılımcının/eğitmenin/jürinin yapacağı işi göstermek | Organizasyonu hızlı ve hatasız yönetmek |
 | Oyun yoğunluğu | Yüksek | Orta | Düşük |
-| Seviye renkleri (§16) | Bölüm zemini, karo, aşama, sayaç | Menü ikonu, aşama rozeti | Menü ikonu, aşama rozeti |
+| Gece sahnesi ve lamba rengi (§16) | Var | Yok | Yok |
 | Tema | Koyu varsayılan, kullanıcı seçimi korunur | Aynı tercih | Aynı tercih |
 | Piksel font | Başlıklar, geri sayım, aşama haritası | Yalnızca etkinlik başlığı ve ilerleme sayıları | Yok (yalnızca logo) |
 | Etkinlik teması | Tam (renk, kapak, maskot) | Etkinlik şeridi ve vurgu rengi | Yalnızca etkinlik seçicide renk noktası |
@@ -240,7 +240,7 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 | `SectionHeader` | `components/shared/section-header.tsx` | Accent piksel karesi + başlık; `pixel` seçeneği |
 | `ThemeToggle` | `components/layout/theme-toggle.tsx` | Koyu / Açık / Sistem, seçili olan işaretli |
 | `BrandLogo` | `components/brand/brand-logo.tsx` | `full` (maskot + GAME JAM + BAUNTEK), `compact`, `mark` |
-| `Mascot` | `components/brand/mascot.tsx` | Geçici SVG, tam sayı ölçek |
+| `AnimatedDino` | `components/brand/animated-dino.tsx` | Tek maskot; genişlikle boyutlanır, oran sabit |
 | `PublicHeader`, `PublicNav`, `MobileNavigation` | `components/layout/` | Oturum durumu sunucuda okunur; aktif sayfa `aria-current` |
 | `PublicFooter` | `components/layout/public-footer.tsx` | Dinamik yıl; iletişim yalnızca yayındaki etkinliğin ayarından |
 
@@ -272,7 +272,7 @@ Bu bölüm ilk uygulamayı kaydeder. Güncel hero, hareket ve bölüm kompozisyo
 | `TeamGrid` | Kare piksel çerçeveli fotoğraf; fotoğraf yoksa baş harfler |
 | `EventCard` | Kapak görseli ya da etkinlik renkleriyle üretilen piksel ufuk + yıl |
 | `FaqList` | `ui/accordion.tsx` (piksel artı/eksi işaretli) |
-| `EventMascot` | Etkinliğin maskot görseli; yoksa varsayılan geçici dinozor |
+| `EventMascot` | Etkinliğin özel maskot görseli; yoksa sahnede `AnimatedDino` |
 
 ### Hareket
 Tek sürekli hareket maskotun iki karelik, piksel adımlı bekleme animasyonudur (`animate-idle`, `animate-idle-cell`); `prefers-reduced-motion` ile durur. Geri sayım saniyede bir güncellenir.
@@ -284,7 +284,7 @@ Ana sayfa tasarımında codedex.io, globalgamejam.org, itch.io/jams ve BAUNTEK a
 
 Proje sahibinin yeni yönlendirmesiyle ana referans Codédex Holiday Hackathon oldu. Ana fikir: başlık ve gerçek etkinlik bilgileri, tam genişlikte bir oyun sahnesinin parçasıdır. Referansın illüstrasyonu, karakterleri, metni ve sayfa düzeni kopyalanmadı.
 
-- Hero: özgün gece kampüsü, saat kulesi, çalışma masaları, devre yolu ve beyaz dinozor; HTML başlık, tarih, konum, gerçek başvuru durumu. Varsayılan görsel `public/images/gamejam-campus.webp`; yönetimden girilen etkinlik kapağı önceliklidir. Bu görsel resmi BAUNTEK maskot varlığı değildir.
+- Hero: özgün gece kampüsü, saat kulesi, çalışma masaları, devre yolu ve beyaz dinozor; HTML başlık, tarih, konum, gerçek başvuru durumu. Varsayılan görsel `public/images/gamejam-campus-v2.webp`; yönetimden girilen etkinlik kapağı önceliklidir. Bu görsel resmi BAUNTEK maskot varlığı değildir.
 - Gerçek içerik: mevcut sorgu, tema, görünürlük ve yetki kuralları korunur. Yeni tablo, bağımlılık veya migration yazılmaz.
 - Sayfa akışı: hero → sayaç → hakkında/kontenjan → beş aşamalı yol → izinli ekip → açıkça hazırlık durumundaki oyun/destekçi alanları → diğer/geçmiş etkinlikler → SSS. Takım oluşturma ayrı aşamadır.
 - Hareket: kademeli hero girişi, ateş böcekleri, yalnız masaüstünde en fazla 72px arka plan kayması, ilk görünüşte bölüm geçişi, kart hover, değişen sayaç rakamı. Hareket azaltma tercihinde hepsi devre dışıdır.
@@ -294,30 +294,27 @@ Proje sahibinin yeni yönlendirmesiyle ana referans Codédex Holiday Hackathon o
 
 ## 8 Aralık 2026 — Masaüstü sahne ve başvuru
 
-Masaüstü ana sayfa hero yüksekliği üst menüyle birlikte bir viewport'a göre ayarlanır. Başlık, durum, tarih ve CTA görselin içine gömülmez. Özgün kampüsün karakteri ayrı dört kareli sprite ile değiştirilmiştir: `gamejam-campus-v2.webp` + `dino-idle-sheet.webp`. Göz kırpma ve küçük poz hareketleri reduced-motion tercihinde durur. Yöneticiye ait özel kapak/maskot önceliklidir.
+Masaüstü ana sayfa hero yüksekliği üst menüyle birlikte bir viewport'a göre ayarlanır. Başlık, durum, tarih ve CTA görselin içine gömülmez. Özgün kampüsün karakteri ayrı dört kareli sprite ile değiştirilmiştir: `gamejam-campus-v2.webp` + `dino-sheet.webp`. Göz kırpma ve küçük poz hareketleri reduced-motion tercihinde durur. Yöneticiye ait özel kapak/maskot önceliklidir.
 
-Public sitede 32 px kalın piksel ok ve bağlantılarda el imleci kullanılır; metin alanları normal metin imlecini korur. Etkinlik grupları geniş ekranda yan yana kart düzenindedir. Başvuru ekranı sakin, okunabilir form yüzeyi ve piksel karakterli etkinlik kenar alanından oluşur. Form metinleri gövde fontuyla, aşama başlıkları piksel fontuyla çizilir. Zorunlu alanlar yıldızla belirtilir. E-posta doğrulaması ve öğrencilik kontrolü ayrı durumlar olarak gösterilir. Ek mobil tasarım kapsam dışıdır.
+Public sitede 32 px kalın piksel ok ve bağlantılarda el imleci kullanılır; metin alanları normal metin imlecini korur. Etkinlik grupları geniş ekranda yan yana kart düzenindedir. Başvuru ekranı sakin, okunabilir form yüzeyi ve piksel karakterli etkinlik kenar alanından oluşur. Form metinleri gövde fontuyla, aşama başlıkları piksel fontuyla çizilir. Zorunlu alanlar yıldızla belirtilir. Form doğrudan açılır, ayrı doğrulama adımı yoktur; daha önce başvuranlar için takip bağlantısı kapalı bir bölümdedir. Ek mobil tasarım kapsam dışıdır.
 
 Son görsel düzeltme: kullanıcı ekran görüntüsüne göre imleç 36 px koyu dolgulu, beyaz çerçeveli ve hafif parıltılı oyun oku oldu; bağlantılarda camgöbeği parıltı kullanılır. Header/footer/oturum ekranlarındaki ortak BrandLogo eski SVG yerine yeni özgün dinozorun sabit karesini kullanır.
 
-## 16. Seviye renkleri (23 Aralık 2026)
+## 16. Gece kampüsü: ışık ve sahne (24 Aralık 2026)
 
-Proje sahibi temanın daha renkli olmasını istedi. Gece mavisi zemin ve camgöbeği ana eylem rengi korundu; yanına oyun seviyelerini andıran beş renk eklendi. Renk rastgele dağıtılmaz: aynı aşama her yerde aynı rengi taşır.
+Seviye renkleri (23 Aralık) proje sahibi tarafından beğenilmedi ve kaldırıldı. Yerine, proje sahibinin beğendiği Codédex Holiday Hackathon sayfasının yaklaşımı alındı: site tek bir atmosferik piksel sahnedir. Renk, öğelere tek tek dağıtılmaz; görsellerden ve ışıktan gelir. Codédex'in çizimi, düzeni veya metni kullanılmadı.
 
-| Seviye | Dolgu | Metin (koyu) | Metin (açık) | Anlattığı aşama |
-|---|---|---|---|---|
-| `cyan` | `#12DDE3` | `#12DDE3` | `#0A7074` | Başvuru |
-| `orange` | `#FF9F45` | `#FFAE62` | `#944A00` | Eğitim kampı |
-| `pink` | `#FF6FAE` | `#FF8ABD` | `#B81F62` | Takım oluşturma |
-| `violet` | `#AB91FF` | `#BBA6FF` | `#6338CF` | Game Jam |
-| `lime` | `#A3F34B` | `#A3F34B` | `#3A720D` | Sonuçlar |
+| Token | Değer | Kullanım |
+|---|---|---|
+| `lamp` | `#FFBF69` | Lamba ve pencere ışığı: sayaç rakamı, yanan durak, ikon karosu. Üzerindeki yazı `lamp-ink` |
+| `lamp-text` | koyu `#FFBF69`, açık `#8A4B00` | Zemin üzerindeki ışık renkli metin |
+| `dusk` | koyu `#101A45`, açık `#E3E6FB` | Bölüm geçişlerindeki alacakaranlık |
+| `night`, `night-deep`, `night-surface` | `#061433`, `#1A1A52`, `#0F2658` | Gece sahnesi; iki temada da aynı |
 
 **Kurallar**
-- Dolgu iki temada aynıdır ve üzerindeki yazı/ikon her zaman `--level-ink` (`#07152F`) olur. Zemin üzerindeki renkli metin `text-tone-text` ile yazılır; dolgu rengi metin olarak kullanılmaz.
-- Bölüm zemini, seviye renginin `--tint` oranında (%14 / %16) sayfa zeminine karıştırılmasıyla elde edilir (`section-tint`). Art arda gelen iki bölüm renkli zemin almaz.
-- Dolgu yazısı, metin tonları, ana metin ve sakin metin; sayfa, yüzey ve renkli zeminde en az 4.5:1 kontrast sağlar. `tests/unit/level-colors.test.ts` bunu `globals.css` değerlerinden hesaplar; bu yüzden açık temada `muted` `#52647F` yapıldı.
-- Birincil eylem camgöbeği kalır; seviye rengi buton rengi değildir. Başarı, uyarı ve hata renkleri (§3.3) değişmedi ve seviye renkleriyle anlatılmaz.
-- Panelde ve yönetimde seviye rengi yalnızca menü ikonlarında ve aşama rozetlerindedir; tablo, form ve kartlar nötr kalır.
-- Etkinliğe özel tema (§10) ana, ikincil ve vurgu rengini değiştirir; seviye renkleri tüm etkinliklerde aynıdır.
-
-**Kod:** değişkenler ve sınıflar `src/app/globals.css` (`tone-*`, `tone-cycle`, `level-strip`, `level-mark`); aşama eşlemesi `src/config/events.ts` (`JOURNEY_STEP_TONES`, `PHASE_TONES`).
+- `.night` verilen bölüm (sayaç, aşamalar, oyunlar, SSS) açık temada da gecedir; içindeki bileşenler token'ları otomatik gece karşılıklarıyla kullanır. Diğer bölümler temaya uyar.
+- Camgöbeği eylemi, lamba rengi ışığı ve önemli bilgiyi, lime yalnızca olumlu/açık durumu anlatır. Kartlar sırayla farklı renge boyanmaz.
+- Aşama haritasında geçilen ve mevcut durakların lambası yanar, sıradakiler sönüktür; dinozor mevcut durakta bekler. Durum metinle de yazılır.
+- Sahne görselleri aynı çizimden kesilir: `campus-valley` (aşamalar), `campus-desk` (SSS), `campus-tower` (kapaksız etkinlik kartı, etkinliğin ikincil rengiyle karışır), `campus-path` (altbilgi).
+- Metin kontrastı en az 4.5:1'dir; `tests/unit/theme-contrast.test.ts` değerleri `globals.css`ten hesaplar.
+- Panel ve yönetim nötr kalır.
