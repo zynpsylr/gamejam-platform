@@ -54,7 +54,7 @@ Ayrı bir "repository" sınıfı katmanı oluşturulmadı: Prisma zaten tipli bi
 | Vitest | 5 | Birim + entegrasyon (gerçek PostgreSQL test veritabanı). |
 | Playwright | 1.65 | E2E. |
 
-Grafikler sunucuda üretilen HTML/SVG'dir (Recharts eklenmedi). `@aws-sdk/client-s3` yalnızca `STORAGE_DRIVER=s3` iken yüklenir.
+Grafikler sunucuda üretilen HTML/SVG'dir (Recharts eklenmedi). `@aws-sdk/client-s3` yalnızca `STORAGE_DRIVER=s3` iken, `@vercel/blob` yalnızca `STORAGE_DRIVER=vercel-blob` iken yüklenir.
 
 ## 3. Kimlik doğrulama
 
@@ -290,7 +290,8 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 
 - `modules/announcements` (duyuru, hatırlatma, bildirim okundu, şablon servisleri) ve `modules/notifications` (`enqueueEmail` → kuyruk + uygulama içi kopya, `enqueueTemplatedEmail`, `createNotification`).
 - Tek dağıtım yolu: tüm otomatik bildirimler `enqueueEmail`/`enqueueTemplatedEmail` üzerinden; böylece e-posta ve uygulama içi bildirim aynı dedupeKey ile tekildir. Kayıtlı olmayan alıcı (ör. başvuru sahibi) yalnızca e-posta alır.
-- Zamanlanmış işler ayrı süreçte (`mail:worker`): davet süreleri, tema açıklama, zamanlanmış duyurular, hatırlatmalar, e-posta gönderimi. Tümü idempotent; birden fazla işçi güvenle çalışabilir.
+- Zamanlanmış işler ayrı süreçte (`mail:worker`): davet süreleri, tema açıklama, zamanlanmış duyurular, hatırlatmalar, e-posta gönderimi. Tümü idempotent; birden fazla işçi güvenle çalışabilir. Vercel'de aynı işleri (`src/jobs/scheduled.ts`) `CRON_SECRET` ile korunan `/api/cron/due` ve `/api/cron/daily` çalıştırır; e-postalar `runAction` sonunda `after()` ile de gönderilir.
+- Doğrudan yükleme (`src/modules/direct-uploads`): depo destekliyorsa 4 MB'tan büyük dosya için `/api/uploads` tek anahtara ve boyuta bağlı 15 dakikalık izin verir, tarayıcı dosyayı `incoming/` altına yazar. Form gönderilince dosya okunur, bekleyen kopya silinir ve aynı doğrulamalardan geçer.
 - Hedef kitle ↔ rol eşlemesi `AUDIENCE_ROLES`; kullanıcının göreceği duyurular sunucuda etkinlik rolüne göre süzülür.
 
 ## Medya ve galeri — 22 Aralık 2026

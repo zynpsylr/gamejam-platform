@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { withDirectUpload } from "@/lib/direct-upload";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/shared/form-field";
@@ -16,7 +17,7 @@ export function MediaUploadForm({ events }: { events: EventOption[] }) {
   const [eventId, setEventId] = useState(events[0]?.id ?? "");
   const albums = events.find((e) => e.id === eventId)?.mediaAlbums ?? [];
   return (
-    <AdminForm label="Paylaş" submit={(d) => uploadMediaAction(d)}>
+    <AdminForm label="Paylaş" submit={async (d) => uploadMediaAction(await withDirectUpload(d, { purpose: "image" }))}>
       <div className="grid gap-3 md:grid-cols-3">
         <FormField id="media-event" label="Etkinlik"><select id="media-event" name="eventId" className={selectClass} value={eventId} onChange={(e) => setEventId(e.target.value)}>{events.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></FormField>
         <FormField id="media-album" label="Albüm"><select id="media-album" name="albumId" className={selectClass} defaultValue=""><option value="">Albümsüz</option>{albums.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></FormField>

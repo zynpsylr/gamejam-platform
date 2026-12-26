@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { withDirectUpload } from "@/lib/direct-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -111,7 +112,7 @@ export function CompleteTrainingButton({ trainingId, disabled }: { trainingId: s
 
 export function MaterialForm({ trainingId }: { trainingId: string }) {
   return (
-    <AdminForm label="Materyal ekle" submit={(data) => addMaterialAction(trainingId, data)}>
+    <AdminForm label="Materyal ekle" submit={async (data) => addMaterialAction(trainingId, await withDirectUpload(data, { purpose: "material" }))}>
       <div className="grid gap-4 md:grid-cols-2">
         <FormField id="material-title" label="Materyal adı"><Input id="material-title" name="title" required minLength={2} maxLength={150} placeholder="Örn. Sunum slaytları" /></FormField>
         <FormField id="material-url" label="Bağlantı (https)" hint="Dosya yüklemiyorsan bağlantı gir."><Input id="material-url" name="url" type="url" pattern="https://.*" maxLength={500} placeholder="https://…" /></FormField>

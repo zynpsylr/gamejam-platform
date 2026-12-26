@@ -1,5 +1,6 @@
 import { env } from "@/lib/env";
 import { readGameFile } from "@/lib/storage";
+import { streamBytes } from "@/lib/stream";
 import { GAME_CONTENT_TYPES, extensionOf } from "@/modules/games/build";
 import { gamesOrigin, hasSeparateGamesOrigin, verifyPlayToken } from "@/modules/games/play-token";
 
@@ -22,7 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ vers
   if (!type) return notFound();
   const bytes = await readGameFile(versionId, relative);
   if (!bytes) return notFound();
-  return new Response(new Uint8Array(bytes), { headers: { ...gameHeaders(), "Content-Type": type, "Content-Length": String(bytes.length) } });
+  return new Response(streamBytes(bytes), { headers: { ...gameHeaders(), "Content-Type": type, "Content-Length": String(bytes.length) } });
 }
 
 function gameHeaders() {

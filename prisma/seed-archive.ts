@@ -3,11 +3,9 @@
  * yarışma teması, sponsorlar ve galeri. Kişiler ve kurumlar kurgusaldır. Tekrar çalıştırılabilir (2. takım varsa dokunmaz).
  */
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PrismaClient } from "../src/generated/prisma/client";
-
-const storageDir = (...parts: string[]) => path.join(path.resolve(process.env.STORAGE_DIR ?? "storage"), ...parts);
+import { storage } from "../src/lib/storage-backend";
 
 /** Depodaki örnek bir görseli küçültüp uygulamanın dosya deposuna yazar. `stableKey`: anahtar içerikten türetilir; aynı görsel yeniden yazılınca aynı kalır. */
 async function storeImage(source: string, width: number, height: number, stableKey = false) {
@@ -15,8 +13,8 @@ async function storeImage(source: string, width: number, height: number, stableK
   const data = await sharp(source).resize(width, height, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
   const hash = createHash("sha256").update(data).digest("hex");
   const key = (stableKey ? hash.replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, "$1-$2-4$3-8$4-$5") : randomUUID()) + ".webp";
-  await mkdir(storageDir("images"), { recursive: true });
-  await writeFile(storageDir("images", key), data);
+  if (stableKey) await storage().remove("images/" + key);
+  await storage().put("images/" + key, data);
   return { key, size: data.length };
 }
 
@@ -66,7 +64,7 @@ async function updateSeededGames(db: PrismaClient, eventId: string) {
       db.gameVersion.update({ where: { id: game.finalVersionId }, data: { entryPath: null, checksum: null, fileCount: 0, totalBytes: 0, archiveBytes: 0, externalUrl: exampleUrl(entry.slug) } }),
       db.game.update({ where: { id: game.id }, data: gameDetails(entry) }),
     ]);
-    await rm(storageDir("games", game.finalVersionId), { recursive: true, force: true });
+    await storage().removePrefix("games/" + game.finalVersionId);
   }
 }
 

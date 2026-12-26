@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
+import { receiveUploads } from "@/modules/direct-uploads/service";
 import { addComment, hideComment, moderateMedia, removeTag, removeTeamTag, reportContent, resolveReport, saveAlbum, tagTeam, tagUser, toggleLike, uploadMedia } from "./service";
 
 const id = (v: string) => z.uuid().parse(v);
@@ -12,10 +13,12 @@ const item = (itemId: string) => revalidatePath("/gallery/" + itemId);
 export async function saveAlbumAction(eventId: string, albumId: string | null, input: unknown) {
   return runAction(async () => { await saveAlbum(await requireActor(), id(eventId), albumId ? id(albumId) : null, input); revalidatePath("/admin/events/" + eventId + "/media"); }, albumId ? "Albüm güncellendi." : "Albüm oluşturuldu.");
 }
-export async function uploadMediaAction(form: FormData) {
+export async function uploadMediaAction(raw: FormData) {
   return runAction(async () => {
+    const actor = await requireActor();
+    const form = await receiveUploads(raw, "image");
     const file = form.get("image");
-    const r = await uploadMedia(await requireActor(), id(String(form.get("eventId") ?? "")), file instanceof File && file.size > 0 ? file : null, {
+    const r = await uploadMedia(actor, id(String(form.get("eventId") ?? "")), file instanceof File && file.size > 0 ? file : null, {
       albumId: form.get("albumId") ?? "", caption: form.get("caption") ?? "", visibility: form.get("visibility") ?? "PUBLIC", videoUrl: form.get("videoUrl") ?? "", showOnWall: form.get("showOnWall") === "on",
     });
     revalidatePath("/media");

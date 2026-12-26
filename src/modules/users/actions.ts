@@ -6,8 +6,9 @@ import { auth } from "@/lib/auth";
 import { UnauthorizedError, ValidationError } from "@/lib/errors";
 import { passwordChangeSchema } from "@/modules/users/schemas";
 import { z } from "zod";
-import { imageOrRemoval, runAction } from "@/lib/action";
+import { hasImage, imageOrRemoval, runAction } from "@/lib/action";
 import { getCurrentSessionId, requireActor } from "@/lib/authorization";
+import { receiveUploads } from "@/modules/direct-uploads/service";
 import * as service from "@/modules/users/service";
 
 const id = z.uuid();
@@ -68,10 +69,10 @@ export async function updateOwnProfileAction(input: unknown) {
 
 export async function updateOwnPhotoAction(form: FormData) {
   return runAction(async () => {
-    const result = await service.updateOwnPhoto(await requireActor(), imageOrRemoval(form));
+    const result = await service.updateOwnPhoto(await requireActor(), imageOrRemoval(await receiveUploads(form, "image")));
     revalidatePath("/profile");
     return result;
-  }, form.has("image") ? "Profil fotoğrafın güncellendi." : "Profil fotoğrafın kaldırıldı.");
+  }, hasImage(form) ? "Profil fotoğrafın güncellendi." : "Profil fotoğrafın kaldırıldı.");
 }
 
 export async function revokeOwnSessionAction(sessionId: string) {

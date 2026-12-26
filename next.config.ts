@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
+/** Tarayıcı büyük dosyaları doğrudan bu adrese yükler (src/lib/direct-upload.ts). */
+const blobUploads = process.env.STORAGE_DRIVER === "vercel-blob" ? " https://vercel.com/api/blob/" : "";
+/** `has: host` eşleşmesi portu yok sayar; bu yüzden yalnızca ad karşılaştırılır. */
+const gamesHost = process.env.GAMES_ORIGIN ? new URL(process.env.GAMES_ORIGIN).hostname : null;
+const appOrigin = process.env.APP_URL ? new URL(process.env.APP_URL) : null;
 
 /**
  * Temel CSP. Next.js satır içi betikleri nedeniyle script-src 'unsafe-inline' içerir. Nonce tabanlı CSP her sayfayı
@@ -15,7 +20,7 @@ const contentSecurityPolicy = [
   "font-src 'self' data:",
   // Oyun çerçevesi (ayrı oyun origin'i, https) ve YouTube/Vimeo tanıtım videoları.
   "frame-src 'self' https:",
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `connect-src 'self'${isDev ? " ws:" : ""}${blobUploads}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -43,6 +48,11 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async redirects() {
+    // Oyun alan adı yalnızca /play/ altını sunar; diğer adresler ana siteye gider (ters vekil olmayan ortamlar için de geçerli).
+    if (!gamesHost || !appOrigin || gamesHost === appOrigin.hostname) return [];
+    return [{ source: "/((?!play/).*)", has: [{ type: "host", value: gamesHost.replace(/[.]/g, "\\.") }], destination: appOrigin.origin, permanent: false }];
   },
   async headers() {
     // /play altındaki HTML5 oyun dosyaları kendi (çerçevelenebilir, sandbox'lı) güvenlik başlıklarını rota içinde belirler.

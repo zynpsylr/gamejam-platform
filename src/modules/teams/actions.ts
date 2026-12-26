@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { imageOrRemoval, runAction } from "@/lib/action";
+import { hasImage, imageOrRemoval, runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
+import { receiveUploads } from "@/modules/direct-uploads/service";
 import { changeMember, finalizeTeams, previewTeams, publishTeams, saveTeamRules, updateTeamLogo, updateTeamProfile } from "./service";
 import { addDefaultCreativeFields, saveCreativeField, saveMyCreativeInputs } from "@/modules/creative/service";
 
@@ -29,7 +30,7 @@ export async function updateTeamProfileAction(teamId: string, input: unknown) {
   return runAction(async () => { await updateTeamProfile(await requireActor(), id(teamId), input); revalidatePath("/team"); }, "Takım profili kaydedildi.");
 }
 export async function updateTeamLogoAction(teamId: string, form: FormData) {
-  return runAction(async () => { const r = await updateTeamLogo(await requireActor(), id(teamId), imageOrRemoval(form)); revalidatePath("/team/" + teamId); return r; }, form.has("image") ? "Takım logosu güncellendi." : "Takım logosu kaldırıldı.");
+  return runAction(async () => { const r = await updateTeamLogo(await requireActor(), id(teamId), imageOrRemoval(await receiveUploads(form, "image"))); revalidatePath("/team/" + teamId); return r; }, hasImage(form) ? "Takım logosu güncellendi." : "Takım logosu kaldırıldı.");
 }
 export async function saveCreativeFieldAction(eventId: string, input: unknown) {
   return runAction(async () => { await saveCreativeField(await requireActor(), id(eventId), input); admin(eventId); }, "Alan kaydedildi.");

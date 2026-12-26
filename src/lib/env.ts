@@ -10,8 +10,8 @@ const envSchema = z
     APP_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.string().min(1, "DATABASE_URL tanımlı değil"),
     APP_URL: z.url(),
-    /** Dosya deposu: `local` (STORAGE_DIR) veya `s3` (S3 uyumlu kova; S3_* zorunlu olur). */
-    STORAGE_DRIVER: z.preprocess(emptyToUndefined, z.enum(["local", "s3"]).default("local")),
+    /** Dosya deposu: `local` (STORAGE_DIR), `s3` (S3 uyumlu kova; S3_* zorunlu olur) veya `vercel-blob` (özel Vercel Blob deposu). */
+    STORAGE_DRIVER: z.preprocess(emptyToUndefined, z.enum(["local", "s3", "vercel-blob"]).default("local")),
     STORAGE_DIR: z.string().min(1).default("storage"),
     S3_BUCKET: z.preprocess(emptyToUndefined, z.string().optional()),
     S3_REGION: z.preprocess(emptyToUndefined, z.string().default("us-east-1")),
@@ -19,6 +19,13 @@ const envSchema = z
     S3_ACCESS_KEY_ID: z.preprocess(emptyToUndefined, z.string().optional()),
     S3_SECRET_ACCESS_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     S3_FORCE_PATH_STYLE: z.preprocess(emptyToUndefined, z.enum(["true", "false"]).default("false")).transform((value) => value === "true"),
+    /** Vercel Blob deposu projeye bağlanınca Vercel tarafından eklenir. */
+    BLOB_READ_WRITE_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
+    /**
+     * Sürekli çalışan e-posta işçisi olmayan ortamlar (Vercel) içindir: tanımlıysa /api/cron adresleri açılır ve
+     * kuyruktaki e-postalar her işlemden hemen sonra gönderilir. Boşsa bu işleri `npm run mail:worker` yapar.
+     */
+    CRON_SECRET: z.preprocess(emptyToUndefined, z.string().min(16, "CRON_SECRET en az 16 karakter olmalı").optional()),
     /** Etkinlik bittikten kaç ay sonra başvurulardaki kişisel veriler silinsin? Boşsa otomatik silme KAPALIDIR. */
     DATA_RETENTION_MONTHS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(6, "En az 6 ay olmalı").max(240).optional()),
     /** HTML5 oyunların sunulduğu ayrı origin (ör. https://oyna.example.edu.tr). Boşsa APP_URL kullanılır ve oyun çerçevesi opak origin'le izole edilir. */
@@ -42,6 +49,9 @@ const envSchema = z
       for (const key of ["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"] as const) {
         if (!value[key]) ctx.addIssue({ code: "custom", path: [key], message: "STORAGE_DRIVER=s3 iken zorunludur" });
       }
+    }
+    if (value.STORAGE_DRIVER === "vercel-blob" && !value.BLOB_READ_WRITE_TOKEN) {
+      ctx.addIssue({ code: "custom", path: ["BLOB_READ_WRITE_TOKEN"], message: "STORAGE_DRIVER=vercel-blob iken zorunludur" });
     }
     if (value.APP_ENV === "production" && !value.SMTP_HOST) {
       ctx.addIssue({ code: "custom", path: ["SMTP_HOST"], message: "Üretimde SMTP_HOST zorunludur" });

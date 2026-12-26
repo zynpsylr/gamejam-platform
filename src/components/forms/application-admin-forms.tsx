@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { UploadError } from "@/lib/direct-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,7 +15,7 @@ type SubmitResult = { ok: true; message?: string } | { ok: false; error: string;
 const errorText = (r: Extract<SubmitResult, { ok: false }>) => { const first = Object.values(r.fieldErrors ?? {}).flat().find(Boolean); return first ? r.error + " " + first : r.error; };
 export function AdminForm({ children, submit, label, disabled = false }: { children: ReactNode; submit: (data: FormData) => Promise<SubmitResult>; label: string; disabled?: boolean }) {
   const [busy, setBusy] = useState(false); const [notice, setNotice] = useState<SubmitResult | null>(null); const router = useRouter();
-  return <form className="grid gap-4 border bg-card p-5" onSubmit={async e => { e.preventDefault(); const data = new FormData(e.currentTarget); setBusy(true); setNotice(null); try { const result = await submit(data); setNotice(result); if (result.ok) router.refresh(); } catch { setNotice({ ok: false, error: "İşlem tamamlanamadı." }); } finally { setBusy(false); } }}>
+  return <form className="grid gap-4 border bg-card p-5" onSubmit={async e => { e.preventDefault(); const data = new FormData(e.currentTarget); setBusy(true); setNotice(null); try { const result = await submit(data); setNotice(result); if (result.ok) router.refresh(); } catch (error) { setNotice({ ok: false, error: error instanceof UploadError ? error.message : "İşlem tamamlanamadı." }); } finally { setBusy(false); } }}>
     <fieldset disabled={disabled || busy} className="grid gap-4">{children}<Button type="submit" disabled={disabled || busy}>{busy ? "Kaydediliyor…" : label}</Button></fieldset>
     {notice ? <Alert tone={notice.ok ? "success" : "danger"}>{notice.ok ? notice.message ?? "Kaydedildi." : errorText(notice)}</Alert> : null}
   </form>;

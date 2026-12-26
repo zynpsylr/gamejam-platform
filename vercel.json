@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["fra1"],
+  "buildCommand": "npm run vercel-build",
+  "ignoreCommand": "[ \"$VERCEL_ENV\" != \"production\" ]",
+  "schedules": {
+    "due-jobs": { "schedule": "*/30 * * * *", "path": "/api/cron/due", "requestMethod": "GET" },
+    "daily-jobs": { "schedule": "0 1 * * *", "path": "/api/cron/daily", "requestMethod": "GET" }
+  }
+}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Upload, Save } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { UploadError, withDirectUpload } from "@/lib/direct-upload";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { FormField } from "@/components/shared/form-field";
@@ -38,10 +39,10 @@ export function ApplicationForm({ slug, email, emailLocked, domains, faculties, 
     data.set("answers", JSON.stringify(answers));
     setBusy(true);
     try {
-      const result = await submitApplicationAction(slug, data);
+      const result = await submitApplicationAction(slug, await withDirectUpload(data, { purpose: "transcript", slug }));
       if (result.ok) { if (fileInput.current) fileInput.current.value = ""; setNotice({ ok: true, text: initial ? "Başvurun güncellendi. Özeti e-postana da gönderiyoruz." : "Başvurun kaydedildi. Takip bağlantını e-postana da gönderiyoruz." }); router.refresh(); }
       else { setNotice({ ok: false, text: result.error }); setErrors(result.fieldErrors ?? {}); }
-    } catch { setNotice({ ok: false, text: "Başvuru kaydedilemedi. Lütfen tekrar dene." }); } finally { setBusy(false); }
+    } catch (error) { setNotice({ ok: false, text: error instanceof UploadError ? error.message : "Başvuru kaydedilemedi. Lütfen tekrar dene." }); } finally { setBusy(false); }
   }} className="grid gap-8">
     {notice ? <Alert tone={notice.ok ? "success" : "danger"}>{notice.text}</Alert> : null}
     <input type="hidden" name="version" value={initial?.version ?? 0} />
