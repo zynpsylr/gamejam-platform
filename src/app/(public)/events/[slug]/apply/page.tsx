@@ -26,7 +26,7 @@ async function ApplicationContent({ params }: Pick<PageProps<"/events/[slug]/app
   const { slug } = await params;
   const publicEvent = await or404(publicApplicationEvent(slug));
   const token = (await cookies()).get(accessCookieName(publicEvent.id))?.value;
-  const { event, access, faculties, application, developmentMail } = await getApplicationPage(slug, token);
+  const { event, access, faculties, application } = await getApplicationPage(slug, token);
   const open = isApplicationOpen(event);
   const domains = event.applicationSettings?.allowedEmailDomains ?? [];
   const resultVisible = !!application?.resultPublishedAt && !["PRE_APPLICATION", "APPLICATION"].includes(event.phase);
@@ -41,10 +41,10 @@ async function ApplicationContent({ params }: Pick<PageProps<"/events/[slug]/app
         {!application && !open ? <>
           <h2 className="mb-3 font-display text-3xl">Başvurular kapalı.</h2>
           <p className="mb-7 leading-relaxed text-muted-foreground">Şu anda yeni başvuru alınmıyor. Daha önce başvurduysan takip bağlantınla başvurunu ve sonucunu görebilirsin.</p>
-          <TrackingLinkForm slug={slug} domains={domains} developmentMail={developmentMail} />
+          <TrackingLinkForm slug={slug} domains={domains} />
         </> : <>
-          {!application ? <><h2 className="mb-3 font-display text-3xl">Önce tanışalım.</h2><p className="mb-5 leading-relaxed text-muted-foreground">Formu doldurup gönder, hepsi bu. Hesap ya da şifre oluşturman gerekmiyor.</p>
-            <details className="mb-8 border bg-surface p-4 text-sm"><summary className="cursor-pointer font-semibold">Daha önce başvurdun mu?</summary><div className="mt-4"><TrackingLinkForm slug={slug} domains={domains} developmentMail={developmentMail} /></div></details></> : null}
+          {!application ? <><h2 className="mb-3 font-display text-3xl">Önce tanışalım.</h2><p className="mb-3 leading-relaxed text-muted-foreground">Formu doldurup gönder, hepsi bu. Hesap ya da şifre oluşturman gerekmiyor.</p>
+            <p className="mb-8 text-sm text-muted-foreground">Daha önce başvurdun mu? <Link href={"/events/" + slug + "/apply/track"} className="font-semibold text-link underline">Evet, başvurumu takip et</Link></p></> : null}
           {application && access ? <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b pb-5"><p className="flex items-center gap-2 text-sm"><Mail size={18} className="text-link" />{access.email}</p><form action={leaveApplicationAction.bind(null, slug)}><button type="submit" className="text-xs text-muted-foreground underline">Bu başvuru alanından çık</button></form></div> : null}
           {application ? <div className="application-status mb-7"><h2 className="font-display text-2xl">Başvurun kaydedildi.</h2><p className="mt-3 font-semibold">{resultVisible ? APPLICATION_STATUS_LABELS[application.status] : application.status === "SUBMITTED" ? "Başvuru alındı" : "İnceleniyor"}</p><p className="mt-1 text-sm text-muted-foreground">{STUDENT_STATUS_LABELS[application.studentStatus]}</p>{application.studentStatus === "REJECTED" && application.studentReviewNote ? <p className="mt-3 text-sm">{application.studentReviewNote}</p> : null}{resultVisible ? <p className="mt-3">{application.publicResult}</p> : <p className="mt-3 text-xs text-muted-foreground">Değerlendirme sonucu açıklandığında bu alanda görünecek.</p>}
             {resultVisible && application.admission ? (application.admission.status === "INVITED" && application.admission.responseDeadline > new Date()

@@ -38,6 +38,15 @@ const at = (days: number, hourUtc = 7) => {
   return d;
 };
 
+/** Giriş yapılmayan demo kişisi: takım arkadaşı, ek jüri gibi içerikte görünür. Önceki seed'in verdiği şifre ve oturumlar kaldırılır. */
+async function upsertPerson(email: string, name: string) {
+  const user = await db.user.upsert({ where: { email }, update: { name }, create: { email, name, emailVerified: true } });
+  await db.account.deleteMany({ where: { userId: user.id, providerId: "credential" } });
+  await db.session.deleteMany({ where: { userId: user.id } });
+  return user;
+}
+
+/** Giriş yapılabilen demo hesabı. */
 async function upsertUser(email: string, name: string, password: string, globalRoles: Role[] = []) {
   const user = await db.user.upsert({
     where: { email },
@@ -322,9 +331,9 @@ async function seedApplicationHistory(runningId: string, archivedId: string, par
     ...participants.map((p, i) => ({ no: 1 + i, name: p.name, email: p.email, category: (i % 2 === 0 ? "PROGRAMMER" : "DESIGNER") as Row["category"], grade: 2 + (i % 3), status: "ACCEPTED" as const, admission: "CONFIRMED" as const, userId: p.id })),
     ...names.map((n, i) => ({ no: 11 + i, name: `${n} Aday`, category: (i % 3 === 0 ? "DESIGNER" : "PROGRAMMER") as Row["category"], grade: 1 + (i % 4), status: (i < 2 ? "ACCEPTED" : i < 5 ? "WAITLISTED" : "REJECTED") as Row["status"], admission: i === 0 ? ("DECLINED" as const) : i === 1 ? ("EXPIRED" as const) : undefined })),
   ];
-  // Arşiv etkinliği: 3. ve 4. katılımcı o yıl kabul edilmiş; 6 aday o yıl da reddedilmiş (tekrar başvuru).
+  // Arşiv etkinliği: 1. ve 2. katılımcı o yıl kabul edilmiş; 6 aday o yıl da reddedilmiş (tekrar başvuru).
   const archived: Row[] = [
-    ...running.slice(2, 4).map((r) => ({ ...r, admission: "CONFIRMED" as const })),
+    ...running.slice(0, 2).map((r) => ({ ...r, admission: "CONFIRMED" as const })),
     ...running.slice(9, 15).map((r) => ({ ...r, status: "REJECTED" as const, admission: undefined, grade: Math.max(1, r.grade - 1) })),
     ...["Bora", "Ilgın", "Tuna", "Masal"].map((n, i) => ({ no: 41 + i, name: `${n} Aday`, category: (i % 2 ? "DESIGNER" : "PROGRAMMER") as Row["category"], grade: 3, status: "ACCEPTED" as const, admission: "CONFIRMED" as const })),
   ];
@@ -389,9 +398,9 @@ async function seedOpenApplications(event: { id: string; slug: string }) {
 async function main() {
   const password = SEED_ADMIN_PASSWORD!;
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
-  // Demo kullanıcıları sentetiktir ve .test alan adını kullanır; aynı geliştirme şifresiyle giriş yapar.
+  // Demo kullanıcıları sentetiktir ve .test alan adını kullanır. Rol başına tek hesap giriş yapabilir (aynı geliştirme şifresiyle); diğer kişiler yalnızca içerikte görünür.
   const organizerA = await upsertUser("organizator.ayse@kamp.test", "Ayşe Organizatör", password);
-  const organizerB = await upsertUser("organizator.mert@kamp.test", "Mert Organizatör", password);
+  const organizerB = await upsertPerson("organizator.mert@kamp.test", "Mert Organizatör");
   const instructor = await upsertUser("egitmen.deniz@kamp.test", "Deniz Eğitmen", password);
   const jury = await upsertUser("juri.ece@kamp.test", "Ece Jüri", password);
 
@@ -461,7 +470,7 @@ async function main() {
   await member(archived.id, assistant.id, "ASSISTANT_INSTRUCTOR", true);
   const participants = [];
   for (const [i, name] of ["Elif Katılımcı", "Burak Katılımcı", "Zehra Katılımcı", "Kaan Katılımcı"].entries()) {
-    const user = await upsertUser(`katilimci${i + 1}@kamp.test`, name, password);
+    const user = i === 0 ? await upsertUser("katilimci1@kamp.test", name, password) : await upsertPerson(`katilimci${i + 1}@kamp.test`, name);
     await member(running.id, user.id, "PARTICIPANT");
     await db.eventMembership.update({ where: { eventId_userId_role: { eventId: running.id, userId: user.id, role: "PARTICIPANT" } }, data: { category: i % 2 === 0 ? "PROGRAMMER" : "DESIGNER" } });
     participants.push(user);
@@ -469,9 +478,9 @@ async function main() {
   await seedTrainingCamp(running.id, organizerA.id, instructor.id, assistant.id, participants.map((p) => p.id));
   await seedTeams(running.id, organizerA.id, participants.map((p) => p.id));
   await seedCompetition(running.id, participants.map((p) => p.id), instructor.id);
-  for (const p of participants.slice(2)) await member(archived.id, p.id, "PARTICIPANT");
-  await seedArchivedGame(archived.id, organizerB.id, participants.slice(2).map((p) => p.id));
-  const juryTeam = [jury, await upsertUser("juri.bora@kamp.test", "Bora Jüri", password), await upsertUser("juri.lale@kamp.test", "Lale Jüri", password)];
+  for (const p of participants.slice(0, 2)) await member(archived.id, p.id, "PARTICIPANT");
+  await seedArchivedGame(archived.id, organizerB.id, participants.slice(0, 2).map((p) => p.id));
+  const juryTeam = [jury, await upsertPerson("juri.bora@kamp.test", "Bora Jüri"), await upsertPerson("juri.lale@kamp.test", "Lale Jüri")];
   for (const j of juryTeam) await member(archived.id, j.id, "JURY", true);
   await seedMedia(running.id, participants[0].id);
   if (!(await db.announcement.count({ where: { eventId: running.id } }))) {
@@ -479,14 +488,14 @@ async function main() {
   }
   // Eski seed'in herkese açık örnek duyurusu kaldırıldı; önceden doldurulmuş veritabanlarında da yayından çekilir.
   await db.announcement.updateMany({ where: { eventId: running.id, title: "Game Jam salonu belli oldu", status: "PUBLISHED" }, data: { status: "ARCHIVED", pinned: false } });
-  await seedArchivedResults(archived.id, jury.id, participants.slice(0, 2).map((p) => p.id));
+  await seedArchivedResults(archived.id, jury.id, participants.slice(2).map((p) => p.id));
   await seedCertificates(archived.id, organizerB.id);
   await seedArchiveContent(db, { eventId: archived.id, organizerId: organizerB.id, instructorId: instructor.id, assistantId: assistant.id, juryIds: juryTeam.map((j) => j.id), at });
   await seedOperations(running.id, organizerA.id);
   await seedApplicationHistory(running.id, archived.id, participants);
   const trackingLink = await seedOpenApplications(open);
 
-  console.info("Seed tamamlandı: bütün roller için demo hesapları, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar, sentetik başvurular, sponsor/bütçe ve arşivde 4 oynanabilir oyun.");
+  console.info("Seed tamamlandı: her rol için bir demo hesabı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar, sentetik başvurular, sponsor/bütçe ve arşivde 4 oynanabilir oyun.");
   console.info("Başvuru sahibi olarak denemek için (hesap gerekmez, kişisel takip bağlantısı):\n  " + trackingLink);
 }
 

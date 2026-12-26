@@ -11,7 +11,7 @@ test("katılımcı yalnızca kendi takımını ve takım arkadaşlarının girdi
   await expect(page.getByRole("heading", { name: /Kar Fenerleri/ }).filter({ visible: true })).toBeVisible();
   await expect(visibleText(page, "Robot")).toBeVisible();
   await expect(page.getByText("Zaman", { exact: true })).toHaveCount(0);
-  const href = await page.getByRole("link", { name: "Takım çalışma alanı" }).filter({ visible: true }).first().getAttribute("href");
+  const href = await page.locator("section", { hasText: "Kar Fenerleri" }).getByRole("link", { name: "Takım çalışma alanı" }).filter({ visible: true }).first().getAttribute("href");
 
   await page.context().clearCookies();
   await login(page, "organizator.ayse@kamp.test");

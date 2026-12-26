@@ -82,20 +82,20 @@ npm run dev                 # http://localhost:3000
 
 ### Demo hesapları (seed)
 
-Tüm demo kullanıcıları sentetiktir ve `SEED_ADMIN_PASSWORD` ile giriş yapar.
+Her rol için bir hesap vardır; hepsi sentetiktir ve `SEED_ADMIN_PASSWORD` ile giriş yapar. Takım arkadaşları ve diğer jüri üyeleri yalnızca içerikte görünür, giriş yapamaz.
 
 | E-posta | Rol |
 |---|---|
 | `SEED_ADMIN_EMAIL` | Sistem yöneticisi |
 | `organizator.ayse@kamp.test` | 2027 Kampı ve Kış Game Jam 2026 organizatörü |
-| Ziyaretçi | Hesap gerekmez; ana sayfa, etkinlikler, oyunlar ve galeri açıktır |
-| Başvuru sahibi | Hesap gerekmez; seed sonunda yazılan kişisel takip bağlantısını açın |
-| `organizator.mert@kamp.test` | Arşivlenmiş 2025 Kampı organizatörü |
 | `egitmen.deniz@kamp.test` | Eğitmen (2027 Kampı, Kış Game Jam) |
 | `juri.ece@kamp.test` | Jüri (2025 Kampı sonuçları ve Kış Game Jam) |
-| `juri.bora@kamp.test`, `juri.lale@kamp.test` | Jüri (2025 Kampı) |
 | `yardimci.can@kamp.test` | Yardımcı eğitmen (Kış Game Jam) |
-| `katilimci1@kamp.test` … `katilimci4@kamp.test` | Katılımcı (Kış Game Jam; iki takımda). 3 ve 4 aynı zamanda 2025 Kampı katılımcısı (sertifikalı). |
+| `katilimci1@kamp.test` | Katılımcı (Kış Game Jam'de takımda; 2025 Kampı'ndan sertifikalı) |
+
+Ziyaretçi ve başvuru sahibi için hesap gerekmez. Başvuru sahibi olarak denemek için seed sonunda yazılan kişisel takip bağlantısını açın.
+
+Daha önce seed edilmiş bir veritabanında `npm run db:seed` fazla hesapların girişini kapatır. Katılımcının sertifikalarının da gelmesi için veritabanını sıfırdan kurun: `npx prisma migrate reset` (**geliştirme veritabanındaki her şeyi siler**), ardından `npm run db:seed`.
 
 Demo etkinlikleri:
 
@@ -103,7 +103,7 @@ Demo etkinlikleri:
 - **Kış Game Jam 2026:** eğitim aşamasında. Eğitimler, QR ve elle yoklama, onaylı ve bekleyen hakediş, iki takım, yaratıcı girdiler, takım görevleri ve Devlog, sponsorlar, bütçe, ekipman, ikram, organizasyon görevleri, onay bekleyen bir fotoğraf ve 18 sentetik başvuruyla raporlar.
 - **Oyun Geliştirme Kampı 2025:** arşivlenmiş. Dört takım, dört oynanabilir oyun, üç jürinin puanları, ödüller, halk oyu, eğitim programı, sponsorlar, galeri, sertifikalar (biri iptal edilmiş) ve önceki yıl başvuruları.
 
-Belge doğrulamayı denemek için `/verify` sayfasına katılımcı 3 veya 4 ile girip **Belgelerim**'deki numarayı yazın.
+Belge doğrulamayı denemek için `/verify` sayfasına katılımcı hesabıyla girip **Belgelerim**'deki numarayı yazın.
 
 QR yoklama: eğitmen `/trainings/<id>/attendance` sayfasında QR üretir; katılımcı telefonla okutup açılan sayfada giriş yaparak “Yoklamaya katıl” butonuna basar. QR bağlantısı `APP_URL` ile üretilir; telefondan erişim için `APP_URL` sunucunun erişilebilir adresi olmalıdır.
 

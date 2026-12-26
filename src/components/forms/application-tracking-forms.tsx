@@ -9,7 +9,7 @@ import { FormField } from "@/components/shared/form-field";
 import { openTrackingLinkAction, requestTrackingLinkAction } from "@/modules/applications/actions";
 
 /** Daha önce başvurmuş kişi için: takip bağlantısını e-postasına yeniden gönderir. Yeni başvuru bunu gerektirmez. */
-export function TrackingLinkForm({ slug, domains, developmentMail }: { slug: string; domains: string[]; developmentMail: boolean }) {
+export function TrackingLinkForm({ slug, domains }: { slug: string; domains: string[] }) {
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   return <form className="grid gap-5" onSubmit={async e => {
@@ -22,7 +22,6 @@ export function TrackingLinkForm({ slug, domains, developmentMail }: { slug: str
     <FormField id="trackingEmail" label="Başvururken yazdığın e-posta">
       <Input id="trackingEmail" name="trackingEmail" type="email" autoComplete="email" required maxLength={254} placeholder={"ogrencinumaran@" + (domains[0] ?? "baun.edu.tr")} />
     </FormField>
-    {developmentMail ? <Alert tone="warning">Yerel geliştirme ortamında e-posta gönderimi kapalı. Bağlantı, e-posta işçisinin geliştirici günlüğüne yazılır.</Alert> : null}
     {notice ? <Alert tone={notice.ok ? "info" : "danger"}>{notice.text}</Alert> : null}
     <Button type="submit" variant="outline" className="justify-self-start" disabled={busy}><Mail aria-hidden />{busy ? "Gönderiliyor…" : "Takip bağlantımı gönder"}</Button>
   </form>;

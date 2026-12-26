@@ -22,4 +22,16 @@ export default async function globalSetup() {
   }
 
   execSync("npx prisma db seed", { stdio: "inherit", env: process.env });
+
+  // Seed'de yalnızca bir katılımcı giriş yapabilir. Başka katılımcı gerektiren senaryolar için ikisine test veritabanında aynı şifre verilir.
+  const seeded = new pg.Client({ connectionString: url });
+  await seeded.connect();
+  try {
+    await seeded.query(`INSERT INTO accounts (id, "userId", "accountId", "providerId", password, "updatedAt")
+      SELECT gen_random_uuid(), u.id, u.id::text, 'credential', a.password, now()
+      FROM users u, accounts a JOIN users src ON src.id = a."userId"
+      WHERE src.email = 'katilimci1@kamp.test' AND a."providerId" = 'credential' AND u.email IN ('katilimci2@kamp.test', 'katilimci3@kamp.test')`);
+  } finally {
+    await seeded.end();
+  }
 }
