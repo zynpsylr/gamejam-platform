@@ -16,6 +16,8 @@ Dönem projesi metnindeki eksikler tamamlandı. Uygulama canlıya alınmadı.
 - Yük ölçümü (`npm run test:perf`) ve pull request kontrolleri (GitHub Actions).
 
 **Değişenler**
+- Başvuru sayfasındaki takip kutusu tek satırlık bir bağlantıya indirildi; e-posta alanı ayrı takip sayfasında.
+- Demo hesapları rol başına bire indirildi; diğer kişiler yalnızca içerikte görünür.
 - Etkinlik sayfası aşamasına uygun içerik gösterir: takımlar, oyunlar ve galeri Game Jam başlayınca açılır. Ziyaretçi "Yayında" yerine "Başvurular açık", "Eğitimler sürüyor" gibi gerçek durumu görür.
 - SSS bölümünde görsel ile soru kutuları aynı hizada.
 - Herkese açık örnek duyuru kaldırıldı.

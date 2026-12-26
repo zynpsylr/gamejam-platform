@@ -7,7 +7,7 @@ const visible = (page: import("@playwright/test").Page, text: string | RegExp) =
 test("tema açıklanmadan katılımcıya ve sayfa kaynağına gitmez; takım görev, Devlog ve destek talebi açar; eğitmen yanıtlar", async ({ page }) => {
   await login(page, "katilimci1@kamp.test");
   await page.goto("/team");
-  const href = await page.getByRole("link", { name: "Takım çalışma alanı" }).filter({ visible: true }).first().getAttribute("href");
+  const href = await page.locator("section", { hasText: "Kar Fenerleri" }).getByRole("link", { name: "Takım çalışma alanı" }).filter({ visible: true }).first().getAttribute("href");
   await page.goto(href!);
   await expect(visible(page, /Tema .* tarihinde açıklanacak\./)).toBeVisible();
   expect(await page.content()).not.toContain("Kayıp Işık");

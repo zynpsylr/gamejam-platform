@@ -16,6 +16,11 @@ test("tek adımda başvuru, takip bağlantısı, güncelleme, organizatör kontr
   const email = "202699999@baun.edu.tr";
   await page.goto("/events/" + slug + "/apply");
   await expect(page.getByRole("heading", { name: "Önce tanışalım." })).toBeVisible();
+  await page.getByRole("link", { name: "Evet, başvurumu takip et" }).click();
+  await expect(page.getByRole("button", { name: "Takip bağlantımı gönder" })).toBeVisible();
+  await expect(page.getByText("geliştirme ortamı", { exact: false })).toHaveCount(0);
+  await page.getByRole("link", { name: "Başvuru formuna dön" }).click();
+  await expect(page.getByRole("heading", { name: "Önce tanışalım." })).toBeVisible();
   await page.getByLabel("Ad soyad", { exact: false }).fill("E2E Başvuru Öğrencisi");
   await page.getByLabel("Öğrenci numarası", { exact: false }).fill("202699999");
   await page.getByLabel("Telefon", { exact: false }).fill("05551112233");

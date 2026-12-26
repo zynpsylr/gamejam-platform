@@ -5,7 +5,7 @@ test.beforeEach(resetRateLimits);
 const visible = (page: import("@playwright/test").Page, text: string | RegExp) => page.getByText(text).filter({ visible: true }).first();
 
 test("katılımcı Belgelerim'de sertifikasını görür, PDF indirir; genel doğrulama geçerli ve iptal durumunu gösterir", async ({ page }) => {
-  await login(page, "katilimci3@kamp.test");
+  await login(page, "katilimci1@kamp.test");
   await page.goto("/certificates");
   await expect(visible(page, "Katılım Belgesi")).toBeVisible();
   await expect(visible(page, "Başarı Belgesi · Birincilik")).toBeVisible();
@@ -30,8 +30,8 @@ test("katılımcı Belgelerim'de sertifikasını görür, PDF indirir; genel do�
 });
 
 test("başkasının sertifika PDF'i indirilemez", async ({ page }) => {
-  const [cert] = await testDbQuery<{ id: string }>(`SELECT c.id FROM certificates c JOIN users u ON u.id = c."userId" WHERE u.email = 'katilimci3@kamp.test' LIMIT 1`);
-  await login(page, "katilimci1@kamp.test");
+  const [cert] = await testDbQuery<{ id: string }>(`SELECT c.id FROM certificates c JOIN users u ON u.id = c."userId" WHERE u.email = 'katilimci1@kamp.test' LIMIT 1`);
+  await login(page, "katilimci3@kamp.test");
   expect((await page.request.get(`/certificates/${cert.id}/pdf`)).status()).toBe(404);
 });
 

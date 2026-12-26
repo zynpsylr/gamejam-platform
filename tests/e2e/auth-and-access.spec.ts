@@ -23,16 +23,16 @@ test("ana sayfa yayındaki etkinlikleri öne çıkarır, arşivlenmişi geçmiş
 });
 
 test("organizatör yalnızca kendi etkinliğini görür, başka etkinliğin adresine erişemez", async ({ page }) => {
-  await login(page, "organizator.mert@kamp.test");
+  await login(page, "organizator.ayse@kamp.test");
   await page.goto("/admin/events");
-  await expect(page.getByRole("link", { name: "Oyun Geliştirme Kampı 2025" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Kış Game Jam 2026" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Kış Game Jam 2026" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Oyun Geliştirme Kampı 2025" })).toHaveCount(0);
 
-  const otherId = await eventIdBySlug("kis-game-jam-2026");
+  const otherId = await eventIdBySlug("oyun-gelistirme-kampi-2025");
   // Sayfa akış (streaming) ile gönderildiği için HTTP durumu 200 kalır; içerik 404 ekranıdır ve veri sızdırılmaz.
   await page.goto(`/admin/events/${otherId}`);
   await expect(page.getByText("Aradığınız sayfa bulunamadı").filter({ visible: true })).toBeVisible();
-  await expect(page.getByText("Kış Game Jam 2026")).toHaveCount(0);
+  await expect(page.getByText("Oyun Geliştirme Kampı 2025")).toHaveCount(0);
 });
 
 test("eğitmen yönetim paneline erişemez", async ({ page }) => {
