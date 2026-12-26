@@ -34,32 +34,32 @@ Referanslar **yalnızca genel ilham** içindir. Hiçbir sitenin düzeni, bileşe
 
 | Token | Değer | Rol |
 |---|---|---|
-| `background` | `#07152F` | Sayfa zemini (gece mavisi) |
-| `surface` | `#0C2850` | Kart, panel, açılır menü zemini |
-| `secondary` | `#0957B8` | İkincil yüzey, kenarlık vurgusu, seçili satır, piksel gölge |
+| `background` | `#13274F` | Sayfa zemini (gece mavisi) |
+| `surface` | `#1C3B70` | Kart, panel, açılır menü zemini |
+| `secondary` | `#1F6BD0` | İkincil yüzey, kenarlık vurgusu, seçili satır, piksel gölge |
 | `primary` | `#12DDE3` | Ana eylem (CTA), odak halkası, bağlantı, aktif durum |
 | `accent` | `#A3F34B` | Kazanım anları: başarı, "başvurular açık", tamamlanan adım, rozet |
 | `text` | `#F4F8FF` | Ana metin |
-| `muted` | `#94A8C4` | İkincil metin, etiket, yardım metni |
+| `muted` | `#B4C6E0` | İkincil metin, etiket, yardım metni |
 
 ### 3.2 Kontrast (WCAG 2.2, hesaplandı)
 
 | Ön plan / zemin | Oran | Kullanım |
 |---|---|---|
-| text / background | 17.0 | Her metin |
-| text / surface | 13.7 | Her metin |
-| muted / background | 7.5 | Her metin |
-| muted / surface | 6.0 | Her metin |
-| primary / background | 10.8 | Metin ve bağlantı olabilir |
-| accent / background | 13.4 | Metin olabilir |
-| background / primary | 10.8 | Birincil buton yazısı **koyu** (`#07152F`) |
-| background / accent | 13.4 | Accent buton yazısı **koyu** |
-| text / secondary | 6.4 | `secondary` zeminli rozet/buton yazısı açık |
+| text / background | 13.8 | Her metin |
+| text / surface | 10.3 | Her metin |
+| muted / background | 8.5 | Her metin |
+| muted / surface | 6.3 | Her metin |
+| primary / background | 8.7 | Metin ve bağlantı olabilir |
+| accent / background | 10.8 | Metin olabilir |
+| koyu yazı (`#07152F`) / primary | 10.8 | Birincil buton yazısı **koyu** (`#07152F`) |
+| koyu yazı (`#07152F`) / accent | 13.4 | Accent buton yazısı **koyu** |
+| text / secondary | 4.8 | `secondary` zeminli rozet/buton yazısı açık |
 | muted / secondary | 2.8 | **Yasak:** muted metin secondary zemine konmaz |
-| secondary / background | 2.7 | **Yasak:** secondary metin rengi olarak kullanılmaz (yalnızca yüzey/kenarlık) |
+| secondary / background | 2.8 | **Yasak:** secondary metin rengi olarak kullanılmaz (yalnızca yüzey/kenarlık) |
 
 **Kurallar**
-- Birincil ve accent butonlarda yazı her zaman `background` rengidir (beyaz değil).
+- Birincil ve accent butonlarda yazı her zaman koyudur (`primary-foreground` / `accent-foreground`, `#07152F`; beyaz değil).
 - `accent` yalnızca gerçek bir olumlu durumu işaret eder; dekoratif "yeşil" olarak harcanmaz. Sıcak vurgu için `lamp` (§16) kullanılır.
 - Bir ekranda en fazla bir `primary` dolgulu buton grubu bulunur.
 
@@ -70,7 +70,7 @@ Referanslar **yalnızca genel ilham** içindir. Hiçbir sitenin düzeni, bileşe
 | `success` | `accent` (`#A3F34B`) | Ayrı bir yeşil tanımlanmaz |
 | `info` | `primary` (`#12DDE3`) | |
 | `warning` | `#FFC547` | Son tarih yaklaşıyor, eksik bilgi |
-| `danger` | `#FF5D73` | Hata, iptal, ret, kritik onay |
+| `danger` | `#FF8A9A` | Hata, iptal, ret, kritik onay |
 
 Durum hiçbir zaman yalnızca renkle anlatılmaz; ikon veya metin eşlik eder.
 
@@ -84,7 +84,7 @@ Varsayılan marka görünümü koyudur; kullanıcı açık, koyu veya sistem tem
 | `surface` | `#FFFFFF` | |
 | `text` | `#0E1B33` | beyaz üzerinde 17.2 |
 | `muted` | `#52647F` | beyaz üzerinde 6.0; `dusk` zemininde ≥ 4.5 |
-| `primary` (metin/bağlantı) | `#0B7C80` | beyaz üzerinde 5.0; dolgu olarak `#12DDE3` + koyu yazı korunur |
+| `primary` (metin/bağlantı) | `#086C70` | beyaz üzerinde 6.2, `dusk` zemininde 5.0; dolgu olarak `#12DDE3` + koyu yazı korunur |
 | `secondary` | `#0957B8` | metin olarak kullanılabilir |
 | `accent` | yalnızca dolgu (`#A3F34B` + koyu yazı); metin olarak kullanılmaz | |
 
@@ -211,7 +211,7 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 |---|---|---|
 | Zemin / metin | `--background`, `--foreground` | `bg-background`, `text-foreground` |
 | Yüzey | `--surface`, `--surface-foreground` (shadcn uyumluluğu için `card`, `popover` aynı değere bağlı) | `bg-surface`, `bg-card` |
-| Ana renk | `--primary` (dolgu), `--primary-foreground`, `--link` (metin olarak primary; açık temada `#0B7C80`) | `bg-primary`, `text-link` |
+| Ana renk | `--primary` (dolgu), `--primary-foreground`, `--link` (metin olarak primary; açık temada `#086C70`) | `bg-primary`, `text-link` |
 | İkincil | `--secondary`, `--secondary-foreground` | `bg-secondary`, `border-secondary` |
 | Vurgu | `--accent`, `--accent-foreground` | `bg-accent` |
 | Sakin | `--muted` (hover/ikincil zemin), `--muted-foreground` | `bg-muted`, `text-muted-foreground` |
@@ -308,10 +308,11 @@ Referans sayfa 26 Aralık'ta tarayıcıda açılıp tasarımla karşılaştırı
 
 | Token | Değer | Kullanım |
 |---|---|---|
-| `lamp` | `#FFBF69` | Lamba ve pencere ışığı: sayaç rakamı, yanan durak, ikon karosu. Üzerindeki yazı `lamp-ink` |
-| `lamp-text` | koyu `#FFBF69`, açık `#8A4B00` | Zemin üzerindeki ışık renkli metin |
-| `dusk` | koyu `#101A45`, açık `#E3E6FB` | Bölüm geçişlerindeki alacakaranlık |
-| `night`, `night-deep`, `night-surface` | `#061433`, `#1A1A52`, `#0F2658` | Gece sahnesi; iki temada da aynı |
+| `lamp` | `#FFBD66` | Lamba ve pencere ışığı: sayaç rakamı, yanan durak, ikon karosu. Üzerindeki yazı `lamp-ink` |
+| `lamp-text` | koyu `#FFBD66`, açık `#8A4B00` | Zemin üzerindeki ışık renkli metin |
+| `dusk` | koyu `#2B2C63`, açık `#E3E6FB` | Bölüm geçişlerindeki alacakaranlık |
+| `night`, `night-deep`, `night-surface` | `#10224D`, `#2F2A69`, `#1E3A72` | Gece sahnesi; iki temada da aynı |
+| `lamp-glow` | koyu temada `lamp` %16 hâle, açık temada yok | "Hakkında" bölümüne sağ üstten düşen lamba ışığı |
 
 **Kurallar**
 - `.night` verilen bölüm (sayaç, aşamalar, oyunlar, SSS) açık temada da gecedir; içindeki bileşenler token'ları otomatik gece karşılıklarıyla kullanır. Diğer bölümler temaya uyar.
@@ -321,3 +322,7 @@ Referans sayfa 26 Aralık'ta tarayıcıda açılıp tasarımla karşılaştırı
 - Sahne görselleri aynı çizimden kesilir: `campus-valley` (aşamalar), `campus-desk` (SSS), `campus-tower` (kapaksız etkinlik kartı, etkinliğin ikincil rengiyle karışır), `campus-path` (altbilgi).
 - Metin kontrastı en az 4.5:1'dir; `tests/unit/theme-contrast.test.ts` değerleri `globals.css`ten hesaplar.
 - Panel ve yönetim nötr kalır.
+
+### 26 Aralık 2026: koyu tema bir ton açıldı
+
+Proje sahibi siteyi fazla tek renk ve koyu buldu. Lacivert tonlar bir basamak açıldı, alacakaranlık ve gece geçişleri mora yaklaştırılarak bölümler birbirinden ayrıldı, lamba ışığı biraz ısıtıldı. Yeni renk ailesi eklenmedi; renk yine lamba ve pencere ışığından gelir. Etkinliklerin kayıtlı kendi tema renkleri (`EventTheme`) değişmedi.

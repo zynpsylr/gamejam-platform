@@ -11,7 +11,7 @@ const light = { ...dark, ...tokens(block(".light")) };
 describe.each([["koyu", dark], ["açık", light]])("tema kontrastı (%s)", (_, t) => {
   it("metin, sakin metin, bağlantı ve ışık tonu sayfa zeminlerinde en az 4.5:1", () => {
     for (const ground of ["--background", "--surface", "--dusk"]) {
-      for (const text of ["--foreground", "--muted-foreground", "--lamp-text"]) expect(contrastRatio(t[text], t[ground]), `${text} / ${ground}`).toBeGreaterThanOrEqual(4.5);
+      for (const text of ["--foreground", "--muted-foreground", "--lamp-text", "--link", "--error"]) expect(contrastRatio(t[text], t[ground]), `${text} / ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
   });
   it("lamba dolgusundaki yazı ve gece sahnesi metinleri en az 4.5:1", () => {

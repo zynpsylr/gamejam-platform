@@ -15,43 +15,46 @@
   color-scheme: dark;
 
   /* Renk — 2026 paleti */
-  --background: #07152f;
+  --background: #13274f;
   --foreground: #f4f8ff;
-  --surface: #0c2850;
+  --surface: #1c3b70;
   --surface-foreground: #f4f8ff;
-  --muted: #0a1f40; /* sakin vurgu/hover zemini (background ile surface arası) */
-  --muted-foreground: #94a8c4;
+  --muted: #18315f; /* sakin vurgu/hover zemini (background ile surface arası) */
+  --muted-foreground: #b4c6e0;
   --primary: #12dde3; /* dolgu: buton, aktif gösterge */
   --primary-foreground: #07152f;
   --link: #12dde3; /* metin olarak kullanılan primary (açık temada koyulaşır) */
-  --secondary: #0957b8; /* yalnızca yüzey/kenarlık; metin rengi olarak kullanılmaz */
+  --secondary: #1f6bd0; /* yalnızca yüzey/kenarlık; metin rengi olarak kullanılmaz */
   --secondary-foreground: #f4f8ff;
   --accent: #a3f34b; /* sınırlı: gerçek olumlu anlar */
   --accent-foreground: #07152f;
   --success: #a3f34b;
   --warning: #ffc547;
-  --error: #ff5d73;
+  --error: #ff8a9a;
   --error-foreground: #07152f;
-  --border: #1b3a68;
-  --input: #24497f;
+  --border: #33568f;
+  --input: #44699f;
   --ring: #12dde3;
-  --sidebar: #081a38;
-  --pixel-shadow: #0957b8;
+  --sidebar: #152b57;
+  --pixel-shadow: #1f6bd0;
   --mascot: #f4f8ff; /* beyaz piksel dinozor */
 
   /* Işık (docs/DESIGN_SYSTEM.md §16): sahnedeki lamba ve pencere rengi. Dolgu iki temada aynı; metin için --lamp-text. */
-  --lamp: #ffbf69;
+  --lamp: #ffbd66;
   --lamp-ink: #07152f;
-  --lamp-text: #ffbf69;
-  --dusk: #101a45; /* bölüm geçişlerindeki alacakaranlık zemini */
+  --lamp-text: #ffbd66;
+  --dusk: #2b2c63; /* bölüm geçişlerindeki alacakaranlık zemini */
+
+  /* Bölüm zeminine sağ üstten düşen lamba ışığı; açık temada kapalıdır. */
+  --lamp-glow: radial-gradient(60% 55% at 82% 0%, color-mix(in srgb, var(--lamp) 16%, transparent), transparent);
 
   /* Gece sahnesi (.night): açık temada ve özel etkinlik temasında da değişmez, görsellerle aynı gökyüzüdür. */
-  --night: #061433;
-  --night-deep: #1a1a52;
-  --night-surface: #0f2658;
+  --night: #10224d;
+  --night-deep: #2f2a69;
+  --night-surface: #1e3a72;
   --night-foreground: #f4f8ff;
-  --night-muted: #b3c4de;
-  --night-border: #2b4a86;
+  --night-muted: #c6d4ea;
+  --night-border: #45669f;
 
   /* Tipografi: piksel başlık fontu; etkinlik teması kendi kapsayıcısında ezebilir. */
   --font-pixel: var(--font-pixelify);
@@ -76,14 +79,14 @@
   --muted-foreground: #52647f;
   --primary: #12dde3;
   --primary-foreground: #07152f;
-  --link: #0b7c80;
+  --link: #086c70;
   --secondary: #0957b8;
   --secondary-foreground: #ffffff;
   --accent: #a3f34b;
   --accent-foreground: #07152f;
   --success: #3f7d0e;
   --warning: #9a5b00;
-  --error: #c8283f;
+  --error: #bd2239;
   --error-foreground: #ffffff;
   --border: #d3deee;
   --input: #b9c8de;
@@ -93,6 +96,7 @@
   --mascot: #ffffff;
   --lamp-text: #8a4b00;
   --dusk: #e3e6fb;
+  --lamp-glow: linear-gradient(transparent, transparent);
 }
 
 @theme inline {
@@ -329,7 +333,7 @@
 .camp-countdown-unit { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 64px; }
 .camp-countdown-digit { min-width: 76px; padding: 10px 8px; text-align: center; background: var(--night); border: 2px solid var(--lamp); box-shadow: 0 0 22px color-mix(in srgb, var(--lamp) 35%, transparent), inset 0 0 14px color-mix(in srgb, var(--lamp) 18%, transparent); font-size: 44px; line-height: 1; color: var(--lamp); animation: camp-tick .18s ease-out; }
 .camp-about, .camp-event-section, .camp-team-section { padding-block: 100px; }
-.camp-about { background: linear-gradient(180deg, var(--background), var(--dusk)); }
+.camp-about { background: var(--lamp-glow), linear-gradient(180deg, var(--background), var(--dusk)); }
 .camp-team-section { background: linear-gradient(180deg, var(--dusk), var(--background)); }
 .camp-arcade { padding-block: 88px; background: linear-gradient(180deg, var(--night), var(--night-deep)); }
 .camp-section-index { display: block; font-size: 12px; font-weight: 600; color: var(--lamp-text); margin-bottom: 16px; }
