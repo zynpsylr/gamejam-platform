@@ -10,7 +10,7 @@ export function SponsorsBand({ contactEmail, sponsors = [] }: { contactEmail: st
   return (
     <div className="grid gap-6">
     {sponsors.length ? <><h2 id="sponsorlar" className="font-display text-2xl font-semibold sm:text-3xl">Sponsorlar ve destekçiler</h2><SponsorLogos sponsors={sponsors} /></> : null}
-    <div className="grid items-center gap-6 border-2 border-dashed border-secondary px-6 py-8 md:grid-cols-[1fr_auto] md:px-10">
+    <div className="grid items-center gap-6 border-2 border-dashed border-lamp-text bg-surface px-6 py-8 md:grid-cols-[1fr_auto] md:px-10">
       <div>
         {sponsors.length ? (
           <p className="max-w-2xl text-muted-foreground">Kampa ve Game Jam&apos;e destek olmak isteyen kurumlar organizasyon ekibine yazabilir.</p>

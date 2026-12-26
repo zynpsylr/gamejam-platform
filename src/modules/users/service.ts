@@ -6,17 +6,21 @@ import { ConflictError, NotFoundError, ValidationError, isUniqueViolation } from
 import { env } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
 import { writeAudit } from "@/modules/audit/service";
+import { releaseUpload, storeUpload } from "@/modules/uploads/service";
 import { createUserSchema, profileSchema, updateUserSchema } from "@/modules/users/schemas";
 
 export type ActivationEmailStatus = "sent" | "not_configured" | "failed";
+
+async function createActivationUrl(userId: string) {
+  return `${env().APP_URL}/reset-password?token=${encodeURIComponent(await createActivationToken(userId))}&activate=1`;
+}
 
 /**
  * Aktivasyon bağlantısı üretip e-postayla gönderir. Gönderim hatası fırlatılmaz:
  * hesap oluşturma gibi ana işlem geri alınmaz, durum döndürülür ve denetim kaydına yazılır.
  */
 async function sendActivationEmail(actor: Actor, user: { id: string; name: string; email: string }): Promise<ActivationEmailStatus> {
-  const token = await createActivationToken(user.id);
-  const url = `${env().APP_URL}/reset-password?token=${encodeURIComponent(token)}&activate=1`;
+  const url = await createActivationUrl(user.id);
   const hours = ACCOUNT_ACTIVATION_TTL_SECONDS / 3600;
   try {
     const result = await sendMail({
@@ -150,4 +154,40 @@ export async function updateOwnProfile(actor: Actor, raw: unknown) {
     await writeAudit(tx, { actorId: actor.id, action: "user.profile_updated", entityType: "User", entityId: actor.id });
     return user;
   });
+}
+
+/** Kullanıcının kendi profil fotoğrafı; `file` null ise fotoğraf kaldırılır. Eski dosya işlem tamamlanınca silinir. */
+export async function updateOwnPhoto(actor: Actor, file: File | null) {
+  const url = file ? await storeUpload(file, 512) : null;
+  let previous: string | null;
+  try {
+    previous = await db.$transaction(async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: { image: true } });
+      await tx.user.update({ where: { id: actor.id }, data: { image: url } });
+      await writeAudit(tx, { actorId: actor.id, action: url ? "user.photo_updated" : "user.photo_removed", entityType: "User", entityId: actor.id });
+      return user.image;
+    });
+  } catch (error) {
+    await releaseUpload(url);
+    throw error;
+  }
+  await releaseUpload(previous);
+  return { url };
+}
+
+/**
+ * İlk sistem yöneticisini oluşturur (yalnızca sunucudaki `npm run admin:create` komutu çağırır).
+ * Aktif bir sistem yöneticisi varsa reddeder; sonraki hesaplar yönetim panelinden açılır.
+ */
+export async function bootstrapAdmin(raw: unknown) {
+  const input = createUserSchema.pick({ name: true, email: true }).parse(raw);
+  const user = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('bootstrap-admin'))`;
+    if (await tx.userRole.count({ where: { role: "SYSTEM_ADMIN", user: { isActive: true } } })) throw new ConflictError("Aktif bir sistem yöneticisi zaten var. Yeni hesapları yönetim panelindeki Kullanıcılar ekranından oluşturun.");
+    if (await tx.user.count({ where: { email: input.email } })) throw new ConflictError("Bu e-posta ile kayıtlı bir kullanıcı var.");
+    const created = await tx.user.create({ data: { ...input, roles: { create: { role: "SYSTEM_ADMIN" } } } });
+    await writeAudit(tx, { actorId: null, action: "user.bootstrap_admin_created", entityType: "User", entityId: created.id });
+    return created;
+  });
+  return { user, activationUrl: await createActivationUrl(user.id), hours: ACCOUNT_ACTIVATION_TTL_SECONDS / 3600 };
 }

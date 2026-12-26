@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/shared/page-header";
-import { PasswordForm, ProfileForm } from "@/components/forms/profile-forms";
+import { PasswordForm, PhotoForm, ProfileForm } from "@/components/forms/profile-forms";
 import { requireActor } from "@/lib/authorization";
 import { getOwnProfile } from "@/modules/users/queries";
 import { formatDate } from "@/utils/format";
@@ -13,6 +13,7 @@ export default async function ProfilePage() {
     <>
       <PageHeader title="Profilim" description={profile.email + " · üyelik " + formatDate(profile.createdAt) + ". E-posta adresi ve roller yalnızca yönetici tarafından değiştirilebilir."} />
       <div className="grid gap-6">
+        <PhotoForm image={profile.image} />
         <ProfileForm profile={profile} />
         <PasswordForm />
       </div>

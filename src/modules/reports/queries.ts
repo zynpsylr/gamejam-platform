@@ -5,7 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { heldSessionIds } from "@/modules/attendance/queries";
 import { isBelowRequirement, summarizeAttendance } from "@/modules/attendance/rules";
 import { requireEventOrganizer } from "@/modules/trainings/access";
-import { countBy, percent, topWithOther } from "./rules";
+import { countBy, countByDay, percent, topWithOther } from "./rules";
 
 const APPLICATION_STATUS = { SUBMITTED: "Gönderildi", UNDER_REVIEW: "İncelemede", ACCEPTED: "Kabul", WAITLISTED: "Yedek", REJECTED: "Ret" } as const;
 const CATEGORY = { PROGRAMMER: "Programcı", DESIGNER: "Tasarımcı" } as const;
@@ -17,7 +17,7 @@ export async function getEventReport(actor: Actor, eventId: string, now = new Da
   await requireEventOrganizer(actor, eventId);
   const event = await db.event.findUniqueOrThrow({ where: { id: eventId }, select: { id: true, name: true, year: true, publishStatus: true, settings: { select: { minAttendanceRate: true } } } });
   const [applications, admissions, trainings, held, participants, payments, teams, games, assignments, evaluations, votes, transactions] = await Promise.all([
-    db.application.findMany({ where: { eventId }, select: { status: true, category: true, grade: true, studentNumber: true, faculty: { select: { name: true } } } }),
+    db.application.findMany({ where: { eventId }, select: { status: true, category: true, grade: true, studentNumber: true, createdAt: true, faculty: { select: { name: true } } } }),
     db.admission.findMany({ where: { application: { eventId } }, select: { status: true } }),
     db.training.findMany({ where: { eventId, status: { not: "CANCELLED" } }, select: { startsAt: true, endsAt: true, status: true } }),
     heldSessionIds(eventId, now),
@@ -54,6 +54,7 @@ export async function getEventReport(actor: Actor, eventId: string, now = new Da
       accepted,
       acceptanceRate: percent(accepted, applications.length),
       repeat,
+      byDay: countByDay(applications.map((a) => a.createdAt)),
       byStatus: countBy(applications, (a) => APPLICATION_STATUS[a.status], Object.values(APPLICATION_STATUS)),
       byCategory: countBy(applications, (a) => CATEGORY[a.category], Object.values(CATEGORY)),
       byFaculty: topWithOther(countBy(applications, (a) => a.faculty.name), 6),

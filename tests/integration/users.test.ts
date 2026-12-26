@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { auth, createActivationToken } from "@/lib/auth";
 import * as mail from "@/lib/mail";
 import { ConflictError, ValidationError } from "@/lib/errors";
-import { createUser, resendActivation, setSystemAdmin, setUserActive } from "@/modules/users/service";
+import { bootstrapAdmin, createUser, resendActivation, setSystemAdmin, setUserActive } from "@/modules/users/service";
 import { createActor, resetDatabase } from "../helpers/factories";
 
 const PASSWORD = "Guclu-Sifre-2027!";
@@ -93,5 +93,15 @@ describe("kullanıcı yönetimi ve hesap aktivasyonu", () => {
   it("genel kayıt kapalıdır", async () => {
     await expect(auth.api.signUpEmail({ body: { name: "Yabancı", email: "yabanci@kamp.test", password: PASSWORD } })).rejects.toThrow();
     expect(await db.user.count({ where: { email: "yabanci@kamp.test" } })).toBe(0);
+  });
+
+  it("ilk yönetici komutu yalnızca aktif yönetici yokken çalışır; bağlantı şifre belirletir", async () => {
+    const { user, activationUrl } = await bootstrapAdmin({ name: "İlk Yönetici", email: "Yonetici@Kamp.test" });
+    expect(await db.userRole.count({ where: { userId: user.id, role: "SYSTEM_ADMIN" } })).toBe(1);
+    await auth.api.resetPassword({ body: { token: new URL(activationUrl).searchParams.get("token")!, newPassword: PASSWORD } });
+    expect((await signIn("yonetici@kamp.test")).user.id).toBe(user.id);
+    await expect(bootstrapAdmin({ name: "İkinci", email: "ikinci@kamp.test" })).rejects.toBeInstanceOf(ConflictError);
+    expect(await db.user.count()).toBe(1);
+    await expect(bootstrapAdmin({ name: "", email: "x" })).rejects.toThrow();
   });
 });

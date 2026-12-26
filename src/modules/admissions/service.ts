@@ -6,7 +6,7 @@ import { type Actor, requireEventRole } from "@/lib/authorization";
 import { env } from "@/lib/env";
 import { ConflictError, NotFoundError, ValidationError, isUniqueViolation } from "@/lib/errors";
 import { formatDateTime } from "@/utils/format";
-import { publicApplicationEvent, requireApplicationAccess } from "@/modules/applications/access";
+import { applicationUrl, createTrackingLink, publicApplicationEvent, requireApplicationAccess } from "@/modules/applications/access";
 import { writeAudit } from "@/modules/audit/service";
 import { enqueueEmail } from "@/modules/notifications/service";
 import { admissionRulesSchema, categorySchema, criterionSchema, manualDecisionSchema, reviewSchema } from "./schemas";
@@ -22,7 +22,6 @@ async function lockEvent(tx: DbTx, eventId: string) {
   if (event.publishStatus === "ARCHIVED") throw new ConflictError("Arşivlenmiş etkinlik değiştirilemez.");
   return event;
 }
-const trackingLink = (slug: string) => env().APP_URL + "/events/" + slug + "/apply";
 
 /** Kabul sonucu metni; yanıt son tarihi Türkiye saatiyle yazılır. */
 export function resultMessage(status: Exclude<ApplicationStatus, "SUBMITTED" | "UNDER_REVIEW">, deadline?: Date) {
@@ -40,11 +39,13 @@ export function resultMessage(status: Exclude<ApplicationStatus, "SUBMITTED" | "
 export async function createInvitation(tx: DbTx, event: { id: string; slug: string; name: string; applicationSettings: { invitationResponseHours: number } | null }, application: { id: string; email: string }, now: Date) {
   const deadline = new Date(now.getTime() + (event.applicationSettings?.invitationResponseHours ?? 72) * 3_600_000);
   await tx.admission.create({ data: { applicationId: application.id, eventId: event.id, responseDeadline: deadline, invitedAt: now } });
+  const text = "Tebrikler! " + event.name + " için kabul edildin.\n\nKatılımını " + formatDateTime(deadline) + " tarihine kadar onaylaman gerekiyor. Süresi dolan davet geçersiz olur ve yerin yedek listedeki adaya verilir.\n\nOnay sayfası: ";
   await enqueueEmail(tx, {
     dedupeKey: "admission-invite:" + application.id,
     to: application.email,
     subject: event.name + " · Kampa kabul edildin",
-    text: "Tebrikler! " + event.name + " için kabul edildin.\n\nKatılımını " + formatDateTime(deadline) + " tarihine kadar onaylaman gerekiyor. Süresi dolan davet geçersiz olur ve yerin yedek listedeki adaya verilir.\n\nOnay sayfası: " + trackingLink(event.slug),
+    text: text + await createTrackingLink(tx, event, application.email),
+    inAppText: text + applicationUrl(event.slug),
   });
   return deadline;
 }
@@ -179,7 +180,7 @@ export async function publishRankedResults(actor: Actor, eventId: string, now = 
         counts[status] += 1;
         await writeAudit(tx, { actorId: actor.id, eventId, action: "application.result_published", entityType: "Application", entityId: row.id, metadata: { status, source: "ranking", score: row.score.total, position: row.position, reason: row.reason } });
         if (status !== "ACCEPTED") {
-          await enqueueEmail(tx, { dedupeKey: "application-result:" + row.id, to: application.email, subject: event.name + " · Başvuru sonucun açıklandı", text: resultMessage(status) + "\n\nAyrıntılar: " + trackingLink(event.slug) });
+          await enqueueEmail(tx, { dedupeKey: "application-result:" + row.id, to: application.email, subject: event.name + " · Başvuru sonucun açıklandı", text: resultMessage(status) + "\n\nAyrıntılar: " + await createTrackingLink(tx, event, application.email), inAppText: resultMessage(status) + "\n\nAyrıntılar: " + applicationUrl(event.slug) });
         }
       }
     }
@@ -219,7 +220,7 @@ async function expireInTransaction(tx: DbTx, now: Date, eventId?: string) {
     const changed = await tx.admission.updateMany({ where: { id: admission.id, status: "INVITED" }, data: { status: "EXPIRED" } });
     if (!changed.count) continue;
     await writeAudit(tx, { actorId: null, eventId: admission.eventId, action: "admission.expired", entityType: "Admission", entityId: admission.id });
-    await enqueueEmail(tx, { dedupeKey: "admission-expired:" + admission.id, to: admission.application.email, subject: admission.application.event.name + " · Katılım davetinin süresi doldu", text: "Katılım davetine süresi içinde yanıt verilmediği için davet geçersiz oldu. Ayrıntılar: " + trackingLink(admission.application.event.slug) });
+    await enqueueEmail(tx, { dedupeKey: "admission-expired:" + admission.id, to: admission.application.email, subject: admission.application.event.name + " · Katılım davetinin süresi doldu", text: "Katılım davetine süresi içinde yanıt verilmediği için davet geçersiz oldu. Ayrıntılar: " + applicationUrl(admission.application.event.slug) });
   }
   return overdue.length;
 }
@@ -232,7 +233,7 @@ export async function expireOverdueAdmissions(now = new Date()) {
 export type AdmissionResponse = { status: "CONFIRMED" | "DECLINED" | "EXPIRED"; activation: "sent" | "existing_account" | "failed" | null };
 
 /**
- * Adayın doğrulanmış başvuru oturumuyla katılımını onaylaması veya reddetmesi.
+ * Adayın kendi başvuru oturumuyla katılımını onaylaması veya reddetmesi.
  * Onayda hesabı varsa yeniden kullanılır, yoksa oluşturulur; etkinliğe katılımcı olarak eklenir.
  * Aktivasyon e-postası işlem tamamlandıktan sonra kuyruğa alınır; hatası onayı geri almaz.
  */

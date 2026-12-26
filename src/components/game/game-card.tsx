@@ -6,9 +6,9 @@ export type GameCardData = { id: string; title: string; summary: string | null; 
 
 export function GameCard({ game }: { game: GameCardData }) {
   return (
-    <li className="group flex flex-col border-2 border-foreground bg-card transition-transform hover:-translate-y-1">
+    <li className="group flex flex-col border-2 border-secondary bg-card transition-transform hover:-translate-y-1">
       <Link href={"/games/" + game.id} className="flex flex-1 flex-col focus-visible:outline-2">
-        <div className="flex aspect-video items-center justify-center overflow-hidden border-b-2 border-foreground bg-stage">
+        <div className="flex aspect-video items-center justify-center overflow-hidden border-b-2 border-secondary bg-stage">
           {game.coverKey ? (
             // eslint-disable-next-line @next/next/no-img-element -- yetki kontrollü görsel rotası
             <img src={`/media/games/${game.id}/${game.coverKey}`} alt="" className="size-full object-cover" loading="lazy" />

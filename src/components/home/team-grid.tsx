@@ -39,13 +39,13 @@ export function TeamGrid({ members }: { members: Member[] }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={person.image} alt="" className="size-full object-cover" />
               ) : (
-                <span aria-hidden className="grid size-full place-items-center font-display text-5xl font-semibold text-stage-foreground [text-shadow:3px_3px_0_var(--secondary)]">
+                <span aria-hidden className="grid size-full place-items-center font-display text-5xl font-semibold text-lamp">
                   {initials(person.name)}
                 </span>
               )}
             </div>
             <h3 className="mt-3 font-semibold leading-tight">{person.name}</h3>
-            <p className="mt-1 font-display text-sm text-link">{person.roles.map((role) => ROLE_LABELS[role]).join(" · ")}</p>
+            <p className="mt-1 font-display text-sm text-lamp-text">{person.roles.map((role) => ROLE_LABELS[role]).join(" · ")}</p>
           </article>
         </Reveal>
       ))}

@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/states";
 import { FormField } from "@/components/shared/form-field";
 import { FormMessage } from "@/components/shared/form-message";
+import { ImageUpload } from "@/components/forms/image-upload";
 import { applyFieldErrors } from "@/components/forms/apply-field-errors";
 import { PHASE_LABELS, PHASE_ORDER, PUBLISH_STATUS_LABELS } from "@/config/events";
 import { PUBLIC_TEAM_ROLES, ROLE_LABELS } from "@/config/roles";
@@ -36,6 +37,7 @@ import {
   updateEventGeneralAction,
   updateEventSettingsAction,
   updateEventThemeAction,
+  updateEventThemeImageAction,
   updateFaqAction,
 } from "@/modules/events/actions";
 import {
@@ -56,6 +58,7 @@ import {
   type EventGeneralInput,
   type EventSettingsInput,
   type EventThemeInput,
+  type ThemeImageField,
 } from "@/modules/events/schemas";
 
 type ActionResponse = { ok: true; message?: string } | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
@@ -273,6 +276,12 @@ const THEME_COLOR_FIELDS = [
   { name: "textColor", label: "Sahne metni", hint: "Zemin ve yüzeyle en az 4.5:1 kontrast" },
 ] as const;
 
+const THEME_IMAGE_FIELDS = [
+  { name: "logoUrl", label: "Etkinlik logosu", hint: "Saydam zeminli PNG önerilir." },
+  { name: "coverImageUrl", label: "Kapak görseli", hint: "Ana sayfa sahnesinde ve etkinlik kartında kullanılır. Boşsa kapak tema renkleriyle üretilir." },
+  { name: "mascotImageUrl", label: "Maskot görseli", hint: "Boşsa varsayılan piksel dinozor kullanılır." },
+] as const satisfies readonly { name: ThemeImageField; label: string; hint: string }[];
+
 const isHex = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
 
 export function EventThemeForm({ eventId, defaultValues, disabled }: { eventId: string; defaultValues: EventThemeInput; disabled: boolean }) {
@@ -324,20 +333,19 @@ export function EventThemeForm({ eventId, defaultValues, disabled }: { eventId: 
           ))}
         </Select>
       </FormField>
-      <FormField
-        id="mascotImageUrl"
-        label="Maskot görseli adresi"
-        error={err(f, "mascotImageUrl")}
-        hint="Boş bırakılırsa varsayılan piksel dinozor kullanılır. Dosya yükleme, dosya depolama altyapısıyla eklenecek; şimdilik https bağlantısı girilir."
-      >
-        <Input id="mascotImageUrl" type="url" {...form.register("mascotImageUrl")} />
-      </FormField>
-      <FormField id="logoUrl" label="Logo adresi" error={err(f, "logoUrl")}>
-        <Input id="logoUrl" type="url" {...form.register("logoUrl")} />
-      </FormField>
-      <FormField id="coverImageUrl" label="Kapak görseli adresi" error={err(f, "coverImageUrl")} hint="Geçmiş etkinlik kartlarında kullanılır. Boşsa tema renkleriyle kapak üretilir.">
-        <Input id="coverImageUrl" type="url" {...form.register("coverImageUrl")} />
-      </FormField>
+      {THEME_IMAGE_FIELDS.map(({ name, label, hint }) => (
+        <div key={name} className="grid gap-3 border-t pt-4">
+          <ImageUpload id={`${name}-file`} label={label} hint={hint} value={values[name] || null} disabled={disabled} action={(data) => updateEventThemeImageAction(eventId, name, data)} onChange={(url) => form.setValue(name, url ?? "", { shouldValidate: true })} />
+          <details>
+            <summary className="cursor-pointer text-sm text-muted-foreground">Dosya yerine bağlantı kullan</summary>
+            <div className="mt-3">
+              <FormField id={name} label={`${label} adresi`} error={err(f, name)} hint="https:// ile başlamalı; Kaydet'e basınca uygulanır.">
+                <Input id={name} {...form.register(name)} />
+              </FormField>
+            </div>
+          </details>
+        </div>
+      ))}
     </FormCard>
   );
 }

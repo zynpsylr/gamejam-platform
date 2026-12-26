@@ -94,7 +94,7 @@ Tüm demo kullanıcıları sentetiktir ve `SEED_ADMIN_PASSWORD` ile giriş yapar
 
 Demo etkinlikleri:
 
-- **Oyun Geliştirme Kampı 2027:** başvurular açık. Başvuru formunu `@baun.edu.tr` biçiminde bir adresle deneyebilirsiniz; SMTP tanımlı değilse doğrulama bağlantısı e-posta işçisinin (`npm run mail:worker`) günlüğüne yazılır.
+- **Oyun Geliştirme Kampı 2027:** başvurular açık. Başvuru formunu `@baun.edu.tr` biçiminde bir adresle deneyebilirsiniz; SMTP tanımlı değilse takip bağlantısı e-posta işçisinin (`npm run mail:worker`) günlüğüne yazılır.
 - **Kış Game Jam 2026:** eğitim aşamasında. Eğitimler, QR ve elle yoklama, onaylı ve bekleyen hakediş, iki takım, yaratıcı girdiler, takım görevleri ve Devlog, sponsorlar, bütçe, ekipman, ikram, organizasyon görevleri, duyurular, medya ve 18 sentetik başvuruyla raporlar.
 - **Oyun Geliştirme Kampı 2025:** arşivlenmiş. Yayınlanmış demo oyun (sitede oynanabilir), jüri sonuçları, halk oyu, sertifikalar (biri iptal edilmiş) ve önceki yıl başvuruları.
 
@@ -139,6 +139,8 @@ Mevcut geliştirme verisini değiştirmeden başlangıç akademik listesini ve e
 
 Aday değerlendirme: etkinliğin **Başvurular → Değerlendirme ve sıralama** ekranında kriterler, öncelik kuralları ve davet süresi ayarlanır; organizatörler başvuru detayında puan verir, sonuçlar sıralamaya göre toplu yayınlanır. `npm run mail:worker` süresi dolan katılım davetlerini de kapatır; üretimde sürekli çalışmalıdır.
 
-Özel dosyalar için `STORAGE_DIR` kalıcı ve public dışında bir dizin olmalı; uygulama kullanıcısına yazma yetkisi verin. Testte ayrı `storage/test` kullanın. DB ile birlikte yedekleyin.
+Özel dosyalar için `STORAGE_DIR` kalıcı ve public dışında bir dizin olmalı; uygulama kullanıcısına yazma yetkisi verin. Testte ayrı `storage/test` kullanın. DB ile birlikte yedekleyin. S3 uyumlu depo için `STORAGE_DRIVER=s3` (docs/DEPLOYMENT.md).
+
+Bakım komutları: `npm run admin:create` (ilk yönetici), `npm run retention` (saklama süresi dolan kişisel veriler), `npm run storage:cleanup` (sahipsiz dosyalar). Son ikisi `-- --apply` verilmeden yalnızca listeler.
 
 Web sunucusunun yanında ayrı terminalde `npm run mail:worker` çalıştırın. Kuyruğu bir kez işlemek için `node --conditions=react-server --import tsx src/jobs/email-worker.ts --once`. SMTP yoksa bağlantılar bu işçinin günlüğündedir ve e-posta gönderilmiş sayılmaz. Üretimde SMTP, HTTPS ve kalıcı worker süreç yönetimi gerekir. Gerçek teslimat ve saklama politikası canlıya geçmeden doğrulanmalıdır.

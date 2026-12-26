@@ -54,13 +54,8 @@ test("organizatör puanlar ve sıralamayla sonucu yayınlar; aday davetini onayl
   await expect(page.getByRole("cell", { name: "Davet bekliyor" })).toBeVisible();
 
   const applicant = await (await browser.newContext()).newPage();
-  await applicant.goto("/events/" + slug + "/apply");
-  await applicant.getByLabel("Üniversite e-postan").fill(email);
-  await applicant.getByRole("button", { name: "Doğrulama bağlantısı iste" }).click();
-  await expect(applicant.getByText("güvenli bağlantı e-posta kuyruğuna alınır", { exact: false }).filter({ visible: true })).toBeVisible();
-  const [mail] = await query<{ text: string }>(`SELECT text FROM email_outbox WHERE "to" = $1 AND "dedupeKey" LIKE 'application-access:%' ORDER BY "createdAt" DESC LIMIT 1`, [email]);
-  await applicant.goto(mail.text.match(/https?:\/\/\S+\/verify\?token=\S+/)![0]);
-  await applicant.getByRole("button", { name: "E-postamı doğrula" }).click();
+  const [mail] = await query<{ text: string }>(`SELECT text FROM email_outbox WHERE "to" = $1 AND "dedupeKey" LIKE 'admission-invite:%'`, [email]);
+  await applicant.goto(mail.text.match(/https?:\/\/\S+\/track\?token=\S+/)![0]);
   await expect(applicant.getByText("Kabul edildi", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(applicant.getByText("asil katılımcı olarak kabul edildin", { exact: false }).filter({ visible: true })).toBeVisible();
   await applicant.getByRole("button", { name: "Katılımımı onaylıyorum" }).click();

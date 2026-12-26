@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { runAction } from "@/lib/action";
+import { imageOrRemoval, runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
 import { PHASE_ORDER } from "@/config/events";
 import * as service from "@/modules/events/service";
@@ -53,6 +53,14 @@ export async function updateEventThemeAction(eventId: string, input: unknown) {
     await service.updateEventTheme(actor, id.parse(eventId), input);
     refresh(eventId);
   }, "Tema kaydedildi.");
+}
+
+export async function updateEventThemeImageAction(eventId: string, field: string, form: FormData) {
+  return runAction(async () => {
+    const result = await service.updateEventThemeImage(await requireActor(), id.parse(eventId), field, imageOrRemoval(form));
+    refresh(eventId);
+    return result;
+  }, form.has("image") ? "Görsel yüklendi." : "Görsel kaldırıldı.");
 }
 
 export async function changePublishStatusAction(eventId: string, to: unknown) {

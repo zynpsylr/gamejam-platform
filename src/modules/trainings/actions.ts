@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { runAction } from "@/lib/action";
+import { formFile, runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
 import { addMaterial, answerQuestion, askQuestion, cancelTraining, completeTraining, createTraining, hideQuestion, saveFeedback, setMaterialActive, updateTraining } from "./service";
 
@@ -25,8 +25,8 @@ export async function cancelTrainingAction(eventId: string, trainingId: string, 
 export async function completeTrainingAction(trainingId: string) {
   return runAction(async () => { await completeTraining(await requireActor(), id(trainingId)); refresh(trainingId); }, "Eğitim tamamlandı olarak işaretlendi.");
 }
-export async function addMaterialAction(trainingId: string, input: unknown) {
-  return runAction(async () => { await addMaterial(await requireActor(), id(trainingId), input); refresh(trainingId); }, "Materyal eklendi.");
+export async function addMaterialAction(trainingId: string, form: FormData) {
+  return runAction(async () => { await addMaterial(await requireActor(), id(trainingId), { title: form.get("title") ?? "", url: form.get("url") ?? "" }, formFile(form, "file")); refresh(trainingId); }, "Materyal eklendi.");
 }
 export async function setMaterialActiveAction(trainingId: string, materialId: string, active: boolean) {
   return runAction(async () => { await setMaterialActive(await requireActor(), id(materialId), active); refresh(trainingId); });

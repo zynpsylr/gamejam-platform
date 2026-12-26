@@ -21,9 +21,13 @@
     "db:test:prepare": "node --env-file=.env.test ./node_modules/prisma/build/index.js migrate deploy",
     "postinstall": "prisma generate",
     "mail:worker": "node --conditions=react-server --import tsx src/jobs/email-worker.ts",
+    "admin:create": "node --conditions=react-server --import tsx src/jobs/create-admin.ts",
+    "retention": "node --conditions=react-server --import tsx src/jobs/retention.ts",
+    "storage:cleanup": "node --conditions=react-server --import tsx src/jobs/storage-cleanup.ts",
     "db:catalog": "tsx prisma/seed-catalog.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1196.0",
     "@hookform/resolvers": "^7.0.12",
     "@pdf-lib/fontkit": "^1.1.1",
     "@prisma/adapter-pg": "^7.10.1",

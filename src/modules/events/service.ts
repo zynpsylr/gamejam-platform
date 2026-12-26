@@ -8,6 +8,8 @@ import { ORGANIZER_ASSIGNABLE_ROLES, PUBLIC_TEAM_ROLES } from "@/config/roles";
 import { PHASE_LABELS, PUBLISH_STATUS_LABELS } from "@/config/events";
 import { slugify } from "@/utils/format";
 import { writeAudit } from "@/modules/audit/service";
+import { UPLOAD_URL } from "@/config/uploads";
+import { releaseUpload, storeUpload } from "@/modules/uploads/service";
 import { areDatesComplete, canChangePhase, canChangePublishStatus, validateEventDates } from "@/modules/events/lifecycle";
 import {
   addMemberSchema,
@@ -18,6 +20,7 @@ import {
   eventGeneralSchema,
   eventSettingsSchema,
   eventThemeSchema,
+  themeImageFieldSchema,
   memberVisibilitySchema,
 } from "@/modules/events/schemas";
 
@@ -196,11 +199,41 @@ export async function updateEventTheme(actor: Actor, eventId: string, raw: unkno
   const event = await requireManage(actor, eventId);
   assertEditable(event);
   const input = eventThemeSchema.parse(raw);
-  return db.$transaction(async (tx) => {
+  const { theme, previous } = await db.$transaction(async (tx) => {
+    const previous = await tx.eventTheme.findUnique({ where: { eventId }, select: { mascotImageUrl: true, logoUrl: true, coverImageUrl: true } });
+    for (const field of themeImageFieldSchema.options) {
+      // Yüklenen görsel yalnızca yükleme işlemiyle bağlanır; başka bir kaydın dosya adresi elle yazılamaz.
+      if (input[field] && UPLOAD_URL.test(input[field]) && input[field] !== previous?.[field]) throw new ValidationError("Görsel adresi geçersiz.", { [field]: ["Görseli dosya olarak yükleyin veya https adresi girin."] });
+    }
     const theme = await tx.eventTheme.upsert({ where: { eventId }, create: { eventId, ...input }, update: input });
     await writeAudit(tx, { actorId: actor.id, eventId, action: "event.theme_updated", entityType: "EventTheme", entityId: eventId });
-    return theme;
+    return { theme, previous };
   });
+  for (const field of themeImageFieldSchema.options) if (previous && previous[field] !== theme[field]) await releaseUpload(previous[field]);
+  return theme;
+}
+
+const THEME_IMAGE_WIDTH = { mascotImageUrl: 800, logoUrl: 800, coverImageUrl: 1920 } as const;
+
+/** Etkinliğin logo, kapak veya maskot görselini yükler; `file` null ise kaldırır. */
+export async function updateEventThemeImage(actor: Actor, eventId: string, rawField: unknown, file: File | null) {
+  assertEditable(await requireManage(actor, eventId));
+  const field = themeImageFieldSchema.parse(rawField);
+  const url = file ? await storeUpload(file, THEME_IMAGE_WIDTH[field]) : null;
+  let previous: string | null | undefined;
+  try {
+    previous = await db.$transaction(async (tx) => {
+      const theme = await tx.eventTheme.findUnique({ where: { eventId }, select: { mascotImageUrl: true, logoUrl: true, coverImageUrl: true } });
+      await tx.eventTheme.upsert({ where: { eventId }, create: { eventId, [field]: url }, update: { [field]: url } });
+      await writeAudit(tx, { actorId: actor.id, eventId, action: "event.theme_image_updated", entityType: "EventTheme", entityId: eventId, metadata: { field, removed: !url } });
+      return theme?.[field];
+    });
+  } catch (error) {
+    await releaseUpload(url);
+    throw error;
+  }
+  await releaseUpload(previous);
+  return { url };
 }
 
 /** Yayın durumu değişikliği. Eş zamanlı değişikliğe karşı beklenen eski durumla koşullu güncellenir. */

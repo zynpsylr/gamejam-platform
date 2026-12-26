@@ -19,4 +19,11 @@ describe("ortam yapılandırması", () => {
   it("geliştirmede SMTP ve oyun origin'i isteğe bağlıdır", () => {
     expect(issues({ DATABASE_URL: "postgresql://x", APP_URL: "http://localhost:3000", BETTER_AUTH_SECRET: "dev-secret-dev-secret-dev-secret-123" })).toEqual([]);
   });
+  it("S3 seçilince kova ve anahtarlar zorunludur; saklama süresi 6 aydan kısa olamaz", () => {
+    expect(issues({ ...prod, STORAGE_DRIVER: "s3" })).toEqual(["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"]);
+    expect(issues({ ...prod, STORAGE_DRIVER: "s3", S3_BUCKET: "gamejam", S3_ACCESS_KEY_ID: "a", S3_SECRET_ACCESS_KEY: "b" })).toEqual([]);
+    expect(issues({ ...prod, DATA_RETENTION_MONTHS: "" })).toEqual([]);
+    expect(issues({ ...prod, DATA_RETENTION_MONTHS: "24" })).toEqual([]);
+    expect(issues({ ...prod, DATA_RETENTION_MONTHS: "1" })).toEqual(["DATA_RETENTION_MONTHS"]);
+  });
 });

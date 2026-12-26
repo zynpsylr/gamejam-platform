@@ -29,7 +29,6 @@ const optionalUrl = (host?: string) =>
 export const profileSchema = z.object({
   name,
   phone: z.string().trim().max(24).default("").refine((v) => !v || /^\+?[\d\s()-]{10,24}$/.test(v), "Geçerli bir telefon numarası girin.").transform((v) => v || null),
-  image: optionalUrl(),
   githubUrl: optionalUrl("github.com"),
   portfolioUrl: optionalUrl(),
   bio: z.string().trim().max(1000).default("").transform((v) => v || null),

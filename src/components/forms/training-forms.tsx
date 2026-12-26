@@ -10,6 +10,7 @@ import { FormField } from "@/components/shared/form-field";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { AdminForm } from "@/components/forms/application-admin-forms";
 import { INSTRUCTOR_ROLE_LABELS } from "@/config/training";
+import { MATERIAL_ACCEPT } from "@/config/uploads";
 import {
   addMaterialAction, answerQuestionAction, askQuestionAction, cancelTrainingAction, completeTrainingAction, createTrainingAction,
   hideQuestionAction, saveFeedbackAction, setMaterialActiveAction, updateTrainingAction,
@@ -110,10 +111,11 @@ export function CompleteTrainingButton({ trainingId, disabled }: { trainingId: s
 
 export function MaterialForm({ trainingId }: { trainingId: string }) {
   return (
-    <AdminForm label="Materyal ekle" submit={(data) => addMaterialAction(trainingId, { title: data.get("title"), url: data.get("url") })}>
+    <AdminForm label="Materyal ekle" submit={(data) => addMaterialAction(trainingId, data)}>
       <div className="grid gap-4 md:grid-cols-2">
         <FormField id="material-title" label="Materyal adı"><Input id="material-title" name="title" required minLength={2} maxLength={150} placeholder="Örn. Sunum slaytları" /></FormField>
-        <FormField id="material-url" label="Bağlantı (https)"><Input id="material-url" name="url" type="url" required pattern="https://.*" maxLength={500} placeholder="https://…" /></FormField>
+        <FormField id="material-url" label="Bağlantı (https)" hint="Dosya yüklemiyorsan bağlantı gir."><Input id="material-url" name="url" type="url" pattern="https://.*" maxLength={500} placeholder="https://…" /></FormField>
+        <FormField id="material-file" label="Dosya" hint="PDF, PPTX, DOCX, XLSX, ZIP, PNG veya JPEG; en fazla 10 MB."><Input id="material-file" name="file" type="file" accept={MATERIAL_ACCEPT} /></FormField>
       </div>
     </AdminForm>
   );

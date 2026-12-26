@@ -21,6 +21,17 @@ test("eğitmen QR yoklama açar, katılımcı bağlantıyla yoklamaya katılır"
   await page.getByRole("button", { name: "Materyal ekle" }).filter({ visible: true }).first().click();
   await expect(page.getByRole("link", { name: "Renk paleti" })).toBeVisible();
 
+  await page.getByLabel("Materyal adı").fill("Ders notu");
+  await page.getByLabel("Bağlantı (https)").fill("");
+  await page.getByLabel("Dosya", { exact: true }).setInputFiles({ name: "ders-notu.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 ders") });
+  await page.getByRole("button", { name: "Materyal ekle" }).filter({ visible: true }).first().click();
+  const fileLink = page.getByRole("link", { name: "Ders notu" });
+  await expect(fileLink).toBeVisible();
+  const fileHref = (await fileLink.getAttribute("href"))!;
+  const download = await page.request.get(fileHref);
+  expect(download.headers()["content-disposition"]).toContain("attachment");
+  expect(await download.text()).toBe("%PDF-1.4 ders");
+
   await page.getByRole("link", { name: "Yoklama", exact: true }).filter({ visible: true }).first().click();
   await page.getByRole("button", { name: "Oturum ekle" }).filter({ visible: true }).first().click();
   await expect(page.getByText("Yoklama oturumu oluşturuldu.").filter({ visible: true })).toBeVisible();

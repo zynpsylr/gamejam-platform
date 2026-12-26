@@ -162,3 +162,9 @@ erDiagram
   CateringPlan }o--|| Event : "eventId"
   OrganizationTask }o--|| Event : "eventId"
 ```
+
+## Dosya ve saklama alanları (23 Aralık 2026)
+
+- `TrainingMaterial`: `url` boş olabilir; dosya yüklenmişse `storageKey` (tekil), `originalName`, `mimeType`, `size` doludur. Veritabanı kısıtı ikisinden tam olarak birini zorunlu tutar.
+- `Application.anonymizedAt`: saklama süresi dolunca kişisel verilerin silindiği an.
+- `User.image`, `EventTheme.logoUrl/coverImageUrl/mascotImageUrl`: https bağlantısı veya `/media/uploads/<uuid>.webp`.

@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { AppError, isUniqueViolation } from "@/lib/errors";
+import { AppError, ValidationError, isUniqueViolation } from "@/lib/errors";
 
 export type ActionResult<T = undefined> =
   | { ok: true; data: T; message?: string }
@@ -28,6 +28,20 @@ export async function runAction<T>(fn: () => Promise<T>, successMessage?: string
     console.error("[action] Beklenmeyen hata", error);
     return { ok: false, error: "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin." };
   }
+}
+
+/** İsteğe bağlı dosya alanı; alan yoksa veya boşsa null (seçim yapılmayan alan 0 baytlık dosya olarak gelir). */
+export function formFile(form: FormData, name: string): File | null {
+  const value = form.get(name);
+  return value instanceof File && value.size > 0 ? value : null;
+}
+
+/** ImageUpload alanı: "image" yoksa görsel kaldırılıyordur (null); varsa dosya döner, boş dosyayı storeImage reddeder. */
+export function imageOrRemoval(form: FormData): File | null {
+  if (!form.has("image")) return null;
+  const value = form.get("image");
+  if (!(value instanceof File)) throw new ValidationError("Bir görsel dosyası seçin.");
+  return value;
 }
 
 /** redirect()/notFound() Next.js tarafından hata fırlatılarak uygulanır; bunlar yutulmamalı. */

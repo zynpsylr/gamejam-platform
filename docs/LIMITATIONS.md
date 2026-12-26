@@ -1,6 +1,6 @@
 # Bilinen sınırlamalar ve dış yapılandırma bekleyenler
 
-Bu liste 22 Aralık 2026 itibarıyla dürüst durumu gösterir. "Yapılmadı" yazan maddeler uygulamada **yoktur**; arayüzde de varmış gibi gösterilmez.
+Bu liste 23 Aralık 2026 itibarıyla dürüst durumu gösterir. "Yapılmadı" yazan maddeler uygulamada **yoktur**; arayüzde de varmış gibi gösterilmez.
 
 ## Dış kaynak bekleyenler (kod hazır, ortam yok)
 
@@ -10,21 +10,18 @@ Bu liste 22 Aralık 2026 itibarıyla dürüst durumu gösterir. "Yapılmadı" ya
 | E-posta teslimatı | Kuyruk, yeniden deneme ve şablonlar çalışıyor; gerçek SMTP ile hiç gönderim yapılmadı | Üniversite SMTP hesabı, SPF/DKIM kontrolü |
 | HTML5 oyunlar için ayrı alan adı | Kod ve testler hazır; geliştirmede opak origin (sandbox) ile çalışıyor | Üretimde ikinci alan adı (`GAMES_ORIGIN`) |
 | Yedekleme | Betik ve prosedür yazıldı, kurulmadı | Yedek sunucusu ve zamanlayıcı (BACKUP.md) |
+| S3 uyumlu depolama | İsteğe bağlı sürücü hazır (`STORAGE_DRIVER=s3`); yerel bir S3 taklidiyle (moto) denendi, gerçek bir sağlayıcıyla **denenmedi**. Mevcut yerel dosyaları taşıyan komut yok. | Özel kova ve erişim anahtarı (DEPLOYMENT.md) |
+| Kişisel verilerin otomatik silinmesi | Hazır ama **kapalı**; süre yazılmadan hiçbir şey silinmez | Kurumun saklama süresi (`DATA_RETENTION_MONTHS`) |
 
 ## Kısmen karşılanan gereksinimler
 
 | Gereksinim | Mevcut durum |
 | --- | --- |
-| Üretimde S3 uyumlu dosya depolama | Yalnızca yerel kalıcı disk adaptörü var (`src/lib/storage.ts`). Birden çok sunucuda ortak disk gerekir. S3 adaptörü eklenmedi. |
-| Profil fotoğrafı | Profil görseli bağlantı (URL) olarak girilir; dosya yükleme yok. |
-| Etkinlik logosu/kapak görseli yükleme | Logo, kapak ve maskot görseli tema ekranında bağlantı (URL) olarak girilir; dosya yükleme yok. |
-| Excel çıktısı | CSV (UTF-8 BOM, `;`) Excel'de doğrudan açılır; ayrı `.xlsx` üretilmez. |
-| Eğitim materyali | Bağlantı (URL) olarak eklenir; dosya yükleme yok. |
+| Takım logosu | Takım logosu hâlâ bağlantı (URL) olarak girilir. Profil fotoğrafı, etkinlik logosu, kapak ve maskot dosya olarak yüklenebilir. |
 | Oyun indirme | HTML5 derleme sitede oynatılır; masaüstü sürümü harici bağlantıyla verilir, sunucuda çalıştırılabilir dosya barındırılmaz (güvenlik gereği). |
-| Zararlı dosya kontrolü | Uzantı, gerçek içerik (sihirli bayt), boyut, ZIP yol/bomba denetimi ve görsellerin yeniden kodlanması var; antivirüs taraması yok. |
-| Kişisel veri saklama ve silme politikası | Kayıtlar silinmez, pasifleştirilir. Süre dolunca otomatik anonimleştirme/silme yok; kurum politikası belirlendikten sonra eklenmeli. Çökme sonrası yetim dosya temizliği yok. |
-| İlk yönetici hesabı (üretim) | Demo seed üretimde çalışmaz; üretim için ayrı "ilk yönetici oluştur" komutu yok. |
-| Grafikler | Raporlarda erişilebilir yatay çubuk grafik ve tablo var; çizgi/zaman serisi grafik yok. Yıllık karşılaştırma tablo olarak. |
+| Zararlı dosya kontrolü | Uzantı, gerçek içerik (sihirli bayt), boyut, ZIP yol/bomba denetimi, Office/ZIP materyallerinde makro ve çalıştırılabilir dosya kontrolü (yalnızca dosya adlarına bakar) ve görsellerin yeniden kodlanması var; antivirüs taraması yok. |
+| Kişisel veri silmenin kapsamı | Yalnızca başvurular, transkriptler, başvuru erişimleri ve eski e-posta kayıtları silinir. Kullanıcı hesapları, sertifikalar ve hakedişler korunur. Verisi silinen başvuru sahibi sonraki yıllarda "önceki yıl başvurdu" önceliği alamaz. Yedeklerdeki kopyalar yedek süresi dolunca silinir. |
+| Grafikler | Etkinlik raporunda yatay çubuk grafikler ve günlük başvuru sütun grafiği var; yıllık karşılaştırma çubuk grafik ve tablo olarak. Etkileşimli zaman serisi yok. |
 
 ## Bağımlılık güvenliği
 

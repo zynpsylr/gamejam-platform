@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
+import { ExportLinks } from "@/components/shared/export-links";
+import { DailyColumns } from "@/components/reports/daily-columns";
 import { BarList } from "@/components/reports/bar-list";
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
@@ -19,7 +21,7 @@ export default async function EventReportsPage({ params }: PageProps<"/admin/eve
   const r = await or404(getEventReport(await requireActor(), id));
   return (
     <>
-      <PageHeader title="Raporlar" description={r.event.name} actions={<><a href={`/admin/events/${id}/reports/export`} className="text-sm underline">CSV (Excel)</a><a href={`/admin/events/${id}/reports/pdf`} className="text-sm underline">PDF özet</a><Link href="/admin/reports" className="text-sm underline">Yıllık karşılaştırma</Link><Link href={"/admin/events/" + id} className="text-sm underline">Etkinliğe dön</Link></>} />
+      <PageHeader title="Raporlar" description={r.event.name} actions={<><ExportLinks href={`/admin/events/${id}/reports/export`} /><a href={`/admin/events/${id}/reports/pdf`} className="text-sm underline">PDF özet</a><Link href="/admin/reports" className="text-sm underline">Yıllık karşılaştırma</Link><Link href={"/admin/events/" + id} className="text-sm underline">Etkinliğe dön</Link></>} />
       <section aria-labelledby="r-basvuru" className="mb-10">
         <h2 id="r-basvuru" className="mb-3 text-lg font-semibold">Başvuru ve kabul</h2>
         <dl className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -28,6 +30,7 @@ export default async function EventReportsPage({ params }: PageProps<"/admin/eve
           <Tile label="Katılımını onaylayan" value={r.admissions.confirmed.toLocaleString("tr-TR")} />
           <Tile label="Daha önce başvurmuş" value={r.applications.repeat.toLocaleString("tr-TR")} hint="Önceki etkinliklere de başvuran öğrenci" />
         </dl>
+        <div className="mb-4"><DailyColumns title="Günlük başvuru" days={r.applications.byDay} /></div>
         <div className="grid gap-4 lg:grid-cols-2">
           <BarList title="Başvuru durumu" bars={r.applications.byStatus} />
           <BarList title="Kategori" bars={r.applications.byCategory} />

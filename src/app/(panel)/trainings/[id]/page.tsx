@@ -11,7 +11,7 @@ import { ATTENDANCE_STATUS_LABELS, ATTENDANCE_STATUS_TONES, DURATION_STATUS_LABE
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getTrainingDetail } from "@/modules/trainings/queries";
-import { formatDateTime } from "@/utils/format";
+import { formatBytes, formatDateTime } from "@/utils/format";
 
 export const metadata: Metadata = { title: "Eğitim" };
 
@@ -82,7 +82,7 @@ export default async function TrainingPage({ params }: PageProps<"/trainings/[id
           <ul className="mb-4 grid gap-2">
             {training.materials.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 border bg-card p-3 text-sm">
-                <span><a href={m.url} target="_blank" rel="noopener noreferrer" className="text-link underline">{m.title}</a> <span className="text-xs text-muted-foreground">· {m.createdBy.name}</span>{!m.isActive ? <Badge className="ml-2" tone="warning">Gizli</Badge> : null}</span>
+                <span>{m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-link underline">{m.title}</a> : <a href={"/media/materials/" + m.id} className="text-link underline">{m.title}</a>} <span className="text-xs text-muted-foreground">· {m.createdBy.name}{m.originalName ? ` · ${m.originalName} (${formatBytes(m.size ?? 0)})` : ""}</span>{!m.isActive ? <Badge className="ml-2" tone="warning">Gizli</Badge> : null}</span>
                 {staff ? <MaterialToggle trainingId={id} materialId={m.id} active={m.isActive} /> : null}
               </li>
             ))}
