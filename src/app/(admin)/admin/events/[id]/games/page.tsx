@@ -45,7 +45,7 @@ export default async function GamesAdminPage({ params }: PageProps<"/admin/event
               {g ? (
                 <>
                   <p className="mt-2 text-sm">{g.submittedAt ? `Teslim ${formatDateTime(g.submittedAt)} · ${g.submittedBy?.name ?? "—"}` : "Henüz nihai teslim yapılmadı."} · {g.versions.length} sürüm · {g._count.screenshots} ekran görüntüsü{g.githubUrl ? <> · <a href={g.githubUrl} target="_blank" rel="noopener noreferrer" className="underline">GitHub</a></> : null}</p>
-                  {final ? <p className="mt-1 text-sm"><a href={final.playUrl} target="_blank" rel="noopener noreferrer" className="underline">Nihai sürümü dene</a> · {final.fileCount} dosya · {formatBytes(final.totalBytes)} · <span className="font-mono text-xs">{final.checksum.slice(0, 16)}…</span></p> : null}
+                  {final ? <p className="mt-1 text-sm"><a href={final.playUrl ?? final.externalUrl ?? undefined} target="_blank" rel="noopener noreferrer" className="underline">Nihai sürümü dene</a> · {final.externalUrl ? <span className="font-mono text-xs break-all">{final.externalUrl}</span> : <>{final.fileCount} dosya · {formatBytes(final.totalBytes)} · <span className="font-mono text-xs">{final.checksum?.slice(0, 16)}…</span></>}</p> : null}
                   {g.publishNote ? <p className="mt-1 text-sm text-muted-foreground">Yayın notu: {g.publishNote}{g.reviewedBy ? " (" + g.reviewedBy.name + ")" : ""}</p> : null}
                   <div className="mt-4 grid gap-4 lg:grid-cols-2">
                     {g.submittedAt || g.publishStatus !== "PENDING" ? <PublicationForm eventId={id} gameId={g.id} status={g.publishStatus} version={g.version} disabled={false} /> : null}

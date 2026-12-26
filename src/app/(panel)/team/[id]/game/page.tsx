@@ -3,7 +3,8 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { CoverForm, GameInfoForm, GameRolesForm, PUBLISH_LABELS, PUBLISH_TONES, RemoveScreenshotButton, ScreenshotForm, SubmitFinalButton, VersionUploadForm } from "@/components/forms/game-forms";
+import { CoverForm, GameInfoForm, GameRolesForm, LinkVersionForm, PUBLISH_LABELS, PUBLISH_TONES, RemoveScreenshotButton, ScreenshotForm, SubmitFinalButton, VersionUploadForm } from "@/components/forms/game-forms";
+import { ExternalGame } from "@/components/game/external-game";
 import { GameFrame } from "@/components/game/game-frame";
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
@@ -47,7 +48,7 @@ export default async function TeamGamePage({ params }: PageProps<"/team/[id]/gam
       {game ? (
         <>
           <Section id="surumler" title={`Sürümler (${game.versions.length})`}>
-            {canWrite ? <div className="mb-4"><VersionUploadForm teamId={team.id} disabled={false} /></div> : null}
+            {canWrite ? <div className="mb-4 grid items-start gap-4 lg:grid-cols-2"><LinkVersionForm teamId={team.id} disabled={false} /><VersionUploadForm teamId={team.id} disabled={false} /></div> : null}
             {game.versions.length ? (
               <ol className="grid gap-3">
                 {game.versions.map((v) => (
@@ -55,22 +56,22 @@ export default async function TeamGamePage({ params }: PageProps<"/team/[id]/gam
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p><strong>{v.number}. sürüm</strong> {v.id === game.finalVersionId ? <Badge tone="success">Nihai teslim</Badge> : null}</p>
                       <div className="flex flex-wrap items-center gap-3">
-                        <a href={v.playUrl} target="_blank" rel="noopener noreferrer" className="underline">Yeni sekmede dene</a>
+                        <a href={v.playUrl ?? v.externalUrl ?? undefined} target="_blank" rel="noopener noreferrer" className="underline">{v.playUrl ? "Yeni sekmede dene" : "Oyun sayfasını aç"}</a>
                         {canWrite && v.id !== game.finalVersionId ? <SubmitFinalButton teamId={team.id} versionId={v.id} label={game.finalVersionId ? "Bu sürümü nihai yap" : "Nihai teslim olarak gönder"} /> : null}
                       </div>
                     </div>
-                    <p className="mt-1 text-muted-foreground">{formatDateTime(v.createdAt)} · {v.createdBy?.name ?? "—"} · {v.fileCount} dosya · {formatBytes(v.totalBytes)}</p>
+                    <p className="mt-1 text-muted-foreground">{formatDateTime(v.createdAt)} · {v.createdBy?.name ?? "—"} · {v.externalUrl ? "harici bağlantı" : `${v.fileCount} dosya · ${formatBytes(v.totalBytes)}`}</p>
                     {v.notes ? <p className="mt-1">{v.notes}</p> : null}
-                    <p className="mt-1 font-mono text-xs break-all text-muted-foreground">SHA-256 {v.checksum}</p>
+                    <p className="mt-1 font-mono text-xs break-all text-muted-foreground">{v.externalUrl ?? "SHA-256 " + v.checksum}</p>
                   </li>
                 ))}
               </ol>
-            ) : <p className="text-sm text-muted-foreground">Henüz sürüm yüklenmedi.</p>}
+            ) : <p className="text-sm text-muted-foreground">Henüz sürüm eklenmedi.</p>}
           </Section>
 
           {final ? (
             <Section id="onizleme" title={`Önizleme · ${final.number}. sürüm`}>
-              <GameFrame src={final.playUrl} sandbox={sandbox} title={game.title} />
+              {final.playUrl ? <GameFrame src={final.playUrl} sandbox={sandbox} title={game.title} /> : final.externalUrl ? <ExternalGame url={final.externalUrl} title={game.title} coverUrl={game.coverKey ? `/media/games/${game.id}/${game.coverKey}` : null} /> : null}
             </Section>
           ) : null}
 

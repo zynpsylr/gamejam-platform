@@ -53,8 +53,8 @@ export async function getJuryEvaluation(actor: Actor, assignmentId: string, now 
     select: {
       id: true, eventId: true,
       event: { select: SCHEDULE },
-      game: { select: { id: true, title: true, summary: true, description: true, controls: true, engine: true, githubUrl: true, videoUrl: true, coverKey: true, finalVersion: { select: { id: true, number: true, entryPath: true } }, screenshots: { where: { removedAt: null }, orderBy: { position: "asc" }, select: { id: true, storageKey: true, caption: true } }, team: { select: { name: true } } } },
-      evaluation: { select: { id: true, status: true, comment: true, version: true, submittedAt: true, gameVersion: { select: { id: true, number: true, entryPath: true } }, scores: { select: { criterionId: true, score: true } } } },
+      game: { select: { id: true, title: true, summary: true, description: true, controls: true, engine: true, githubUrl: true, videoUrl: true, coverKey: true, finalVersion: { select: { id: true, number: true, entryPath: true, externalUrl: true } }, screenshots: { where: { removedAt: null }, orderBy: { position: "asc" }, select: { id: true, storageKey: true, caption: true } }, team: { select: { name: true } } } },
+      evaluation: { select: { id: true, status: true, comment: true, version: true, submittedAt: true, gameVersion: { select: { id: true, number: true, entryPath: true, externalUrl: true } }, scores: { select: { criterionId: true, score: true } } } },
     },
   });
   if (!a || !(await hasEventRole(actor, a.eventId, ["JURY"]))) throw new NotFoundError("Değerlendirme bulunamadı.");
@@ -64,6 +64,7 @@ export async function getJuryEvaluation(actor: Actor, assignmentId: string, now 
   return {
     ...a, criteria, window,
     playUrl: version ? playUrl(version, 4 * 60 * 60) : null,
+    externalUrl: version?.externalUrl ?? null,
     versionNumber: version?.number ?? null,
     canEdit: window.open && !a.event.resultsPublishedAt && a.evaluation?.status !== "SUBMITTED" && criteria.length > 0 && !!version,
   };

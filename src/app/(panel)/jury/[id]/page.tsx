@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { EvaluationForm } from "@/components/forms/jury-forms";
+import { ExternalGame } from "@/components/game/external-game";
 import { GameFrame } from "@/components/game/game-frame";
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
@@ -21,7 +22,7 @@ export default async function JuryEvaluationPage({ params }: PageProps<"/jury/[i
   return (
     <>
       <PageHeader title={game.title} description={`${game.team.name} · ${data.event.name}${data.versionNumber ? ` · ${data.versionNumber}. sürüm (nihai teslim)` : ""}`} actions={<Link href="/jury" className="text-sm underline">Atamalarım</Link>} />
-      {data.playUrl ? <div className="mb-8"><GameFrame src={data.playUrl} sandbox={hasSeparateGamesOrigin() ? "allow-scripts allow-same-origin allow-pointer-lock" : "allow-scripts allow-pointer-lock"} title={game.title} /><a href={data.playUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm underline">Tam sayfada oyna</a></div> : null}
+      {data.playUrl ? <div className="mb-8"><GameFrame src={data.playUrl} sandbox={hasSeparateGamesOrigin() ? "allow-scripts allow-same-origin allow-pointer-lock" : "allow-scripts allow-pointer-lock"} title={game.title} /><a href={data.playUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm underline">Tam sayfada oyna</a></div> : data.externalUrl ? <div className="mb-8"><ExternalGame url={data.externalUrl} title={game.title} coverUrl={game.coverKey ? `/media/games/${game.id}/${game.coverKey}` : null} /></div> : null}
       <div className="grid gap-8 lg:grid-cols-[1fr_24rem]">
         <div className="text-sm">
           {game.summary ? <p className="mb-3 text-base">{game.summary}</p> : null}

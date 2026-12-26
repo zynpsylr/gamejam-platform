@@ -11,7 +11,7 @@ import { hasSeparateGamesOrigin, playUrl } from "./play-token";
 import { submissionWindow } from "./rules";
 
 const PERSON = { select: { id: true, name: true } } as const;
-const VERSION = { id: true, number: true, notes: true, entryPath: true, fileCount: true, totalBytes: true, archiveBytes: true, checksum: true, createdAt: true, createdBy: PERSON } as const;
+const VERSION = { id: true, number: true, notes: true, entryPath: true, externalUrl: true, fileCount: true, totalBytes: true, archiveBytes: true, checksum: true, createdAt: true, createdBy: PERSON } as const;
 const PREVIEW_TTL = 2 * 60 * 60;
 const PUBLIC_TTL = 6 * 60 * 60;
 
@@ -96,14 +96,14 @@ export async function getPublicGame(gameId: string) {
   const game = await db.game.findFirst({
     where: { id: gameId, ...publicGameWhere },
     include: {
-      finalVersion: { select: { id: true, entryPath: true, number: true } },
+      finalVersion: { select: { id: true, entryPath: true, externalUrl: true, number: true } },
       screenshots: { where: { removedAt: null }, orderBy: { position: "asc" } },
       team: { select: { name: true, logoUrl: true, members: { where: { leftAt: null }, orderBy: { joinedAt: "asc" }, select: { gameRole: true, user: { select: { name: true } } } } } },
       event: { select: { name: true, slug: true } },
     },
   });
   if (!game) throw new NotFoundError("Oyun bulunamadı.");
-  return { ...game, playUrl: game.finalVersion ? playUrl(game.finalVersion, PUBLIC_TTL) : null, sandbox: sandboxFor() };
+  return { ...game, playUrl: game.finalVersion ? playUrl(game.finalVersion, PUBLIC_TTL) : null, externalUrl: game.finalVersion?.externalUrl ?? null, sandbox: sandboxFor() };
 }
 
 /**

@@ -5,9 +5,10 @@
 Dönem projesi metnindeki eksikler tamamlandı. Uygulama canlıya alınmadı.
 
 **Eklenenler**
-- Örnek veri: 2025 arşivinde dört oynanabilir oyun, dört takım, üç jüri, ödüller, halk oyu, eğitim programı, sponsorlar ve galeri; 2027 kampında transkriptli başvurular ve başvuru sahibi için takip bağlantısı.
+- Örnek veri: 2025 arşivinde dört oyun (biri sitede oynanan HTML5 örneği, üçü harici bağlantılı), dört takım, üç jüri, ödüller, halk oyu, eğitim programı, sponsorlar ve galeri; 2027 kampında transkriptli başvurular ve başvuru sahibi için takip bağlantısı.
 - Etkinlik sayfasında bölüm sırası ve görünürlüğü, logo, jüri.
 - Hakediş onay adımı: bekliyor, onaylandı, ödendi.
+- Unity, Godot gibi motorlarla yapılan oyunların itch.io veya GitHub Releases bağlantısıyla teslimi; jüri, yayın onayı ve oyun sayfası bu teslimle de çalışır.
 - Oyun türü, takım üyelerinin oyundaki görevi, yükleme ilerlemesi, takım logosu yükleme, galerilerde filtre ve sayfalama.
 - Jüride eşitlik bozma ve zamanlanmış sonuç açıklama.
 - Katılım onayı, son başvuru ve eğitim hatırlatmaları.

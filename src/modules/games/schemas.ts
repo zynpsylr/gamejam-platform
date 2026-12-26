@@ -22,6 +22,10 @@ export type GameInfoInput = z.infer<typeof gameInfoSchema>;
 export const gameRolesSchema = z.object({ roles: z.record(z.uuid(), text(60)) });
 
 export const versionNotesSchema = z.object({ notes: text(1000) });
+export const linkVersionSchema = z.object({
+  externalUrl: z.string().trim().max(500, "Bağlantı en fazla 500 karakter olabilir.").refine((v) => /^https:\/\/[^\s]+$/.test(v) && URL.canParse(v), "https:// ile başlayan bir oyun sayfası girin."),
+  notes: text(1000),
+});
 export const finalVersionSchema = z.object({ versionId: z.uuid("Sürüm seçin.") });
 export const overrideFinalSchema = z.object({ versionId: z.uuid("Sürüm seçin."), reason: z.string().trim().min(10, "Gerekçeyi en az 10 karakterle yazın.").max(500) });
 export const publicationSchema = z

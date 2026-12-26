@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { readGameFile } from "@/lib/storage";
-import { addScreenshot, overrideFinalVersion, reviewPublication, saveGameInfo, saveGameRoles, setGameCover, submitFinalVersion, uploadGameVersion } from "@/modules/games/service";
+import { addLinkVersion, addScreenshot, overrideFinalVersion, reviewPublication, saveGameInfo, saveGameRoles, setGameCover, submitFinalVersion, uploadGameVersion } from "@/modules/games/service";
 import { getGameImage, getLatestPastGames, getPublicGame, getPublicGames, getTeamGame } from "@/modules/games/queries";
 import { createPlayToken, verifyPlayToken } from "@/modules/games/play-token";
 import { createActor, createTestEvent, resetDatabase } from "../helpers/factories";
@@ -130,6 +130,28 @@ describe("oyun teslimi", () => {
     await expect(reviewPublication(organizer, game.id, { status: "REJECTED", note: "x", version: game.version })).rejects.toThrow(/geçilemez/);
     await reviewPublication(organizer, game.id, { status: "HIDDEN", version: game.version });
     await expect(getPublicGame(game.id)).rejects.toThrow(/bulunamadı/);
+  });
+
+  it("harici bağlantıyla teslim: yalnızca https, yalnızca takım üyesi; nihai teslim ve yayın sonrası oyun sayfası bağlantıyı gösterir", async () => {
+    const { event, organizer, a, outsider, team } = await setup();
+    const link = { externalUrl: "https://takim.itch.io/fener", notes: "Windows" };
+    await expect(addLinkVersion(a, team.id, link)).rejects.toThrow(/Önce oyun bilgilerini/);
+    await saveGameInfo(a, team.id, { title: "Fener", engine: "Unity", version: 0 });
+    for (const externalUrl of ["", "http://takim.itch.io/fener", "javascript:alert(1)", "https://", "itch.io/fener"]) await expect(addLinkVersion(a, team.id, { externalUrl })).rejects.toThrow();
+    for (const actor of [outsider, organizer]) await expect(addLinkVersion(actor, team.id, link)).rejects.toThrow(/bulunamadı/);
+    const v = await addLinkVersion(a, team.id, link);
+    expect(v).toMatchObject({ number: 1, externalUrl: link.externalUrl, entryPath: null, fileCount: 0 });
+    expect((await uploadGameVersion(a, team.id, build("v2"), {})).number).toBe(2);
+    await submitFinalVersion(a, team.id, { versionId: v.id });
+    const game = await db.game.findUniqueOrThrow({ where: { teamId: team.id } });
+    await reviewPublication(organizer, game.id, { status: "APPROVED", version: game.version });
+    expect(await getPublicGame(game.id)).toMatchObject({ playUrl: null, externalUrl: link.externalUrl });
+    expect(await db.auditLog.count({ where: { action: "game.version_linked", entityId: v.id } })).toBe(1);
+    // Veritabanı da kaynağı olmayan veya iki kaynaklı sürümü reddeder.
+    await expect(db.gameVersion.create({ data: { gameId: game.id, number: 8 } })).rejects.toThrow();
+    await expect(db.gameVersion.update({ where: { id: v.id }, data: { entryPath: "index.html", checksum: "x" } })).rejects.toThrow();
+    await db.event.update({ where: { id: event.id }, data: { competitionEndsAt: new Date(Date.now() - H), submissionDeadline: new Date(Date.now() - H) } });
+    await expect(addLinkVersion(a, team.id, link)).rejects.toThrow(/Teslim süresi doldu/);
   });
 
   it("oynatma imzası sürüme ve süreye bağlıdır", () => {

@@ -495,7 +495,7 @@ async function main() {
   await seedApplicationHistory(running.id, archived.id, participants);
   const trackingLink = await seedOpenApplications(open);
 
-  console.info("Seed tamamlandı: her rol için bir demo hesabı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar, sentetik başvurular, sponsor/bütçe ve arşivde 4 oynanabilir oyun.");
+  console.info("Seed tamamlandı: her rol için bir demo hesabı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar, sentetik başvurular, sponsor/bütçe ve arşivde 4 oyun (biri sitede oynanır, üçü harici bağlantı).");
   console.info("Başvuru sahibi olarak denemek için (hesap gerekmez, kişisel takip bağlantısı):\n  " + trackingLink);
 }
 

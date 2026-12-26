@@ -259,6 +259,7 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 
 - `modules/games`: `build.ts` (saf ZIP doğrulama, testli), `rules.ts` (teslim penceresi, yayın geçişleri), `play-token.ts` (HMAC imzalı süreli oynatma yolu), `access.ts`, `service.ts`, `queries.ts`, `actions.ts`.
 - **Yükleme rotası**: `POST /api/teams/[id]/game/versions` (server action gövde sınırı 11 MB'ta kalır). Origin başlığı APP_URL olmalı, oturum çerezi SameSite=Lax; `Content-Length` gövde okunmadan önce denetlenir. Dosyalar önce diske yazılır, kayıt transaction'ı başarısız olursa klasör silinir.
+- **Harici bağlantıyla teslim**: Jam oyunlarının çoğu Unity/Godot ile yapılıp itch.io'da yayınlanır. `GameVersion` ya derleme (`entryPath`, `checksum`) ya da `externalUrl` taşır (CHECK `game_versions_one_source`). Nihai teslim, yayın onayı, jüri ve arşiv akışı ikisinde aynıdır; bağlantılı sürümde `playUrl` null olur ve çerçeve yerine kapak ile harici sayfa düğmesi gösterilir. Harici sayfanın içeriği teslimden sonra değişebilir; sistem bunu denetlemez.
 - **Depolama**: `STORAGE_DIR/games/<sürüm>/` (0700/0600), `STORAGE_DIR/images/<uuid>.webp`. Sürümler değişmez, silinmez.
 - **Oyun origin'i**: `GAMES_ORIGIN` (üretimde zorunlu, APP_URL'den farklı host, https). Aynı Next.js uygulaması `/play/*` isteklerini yalnızca bu host'tan kabul eder. Ters vekilde oyun alan adına yalnızca `/play/` yolunu yönlendirin, diğer yolları 404 yapın; ana alan adındaki çerezler host'a özeldir (Domain belirtilmez), oyun alan adına gitmez. Ana CSP `frame-src 'self' https:` ile oyun çerçevesine ve YouTube/Vimeo gömmelerine izin verir.
 - **Savunma katmanları**: (1) ayrı origin, (2) iframe `sandbox`, (3) yanıt CSP `sandbox` (doğrudan açılışta da), (4) `frame-ancestors` yalnızca APP_URL, (5) `nosniff` ve izinli içerik türleri, (6) imzalı süreli yol; uygulama sunucusunda yüklenen hiçbir dosya çalıştırılmaz.
@@ -364,4 +365,4 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - **Zamanlanmış sonuç**: e-posta işçisi `publishDueResults` ile yayınlar; koşullar elle yayınla aynıdır.
 - **Virüs taraması**: `lib/virus-scan.ts` clamd INSTREAM protokolünü kullanır, yapılandırılmışsa kapalı hata verir.
 - **Medya kotası** etkinlik satırı kilitlenerek kontrol edilir; eş zamanlı yükleme aşamaz.
-- **Örnek veri** iki dosyadadır: `prisma/seed.ts` ve arşiv içeriği `prisma/seed-archive.ts`. Demo oyun kapakları oyunların kendi ekran görüntüleridir.
+- **Örnek veri** iki dosyadadır: `prisma/seed.ts` ve arşiv içeriği `prisma/seed-archive.ts`. Sitede oynanan tek örnek oyun `prisma/demo-game`dir; diğer üç arşiv oyunu harici bağlantılı örnek kayıttır (`example.com`), kapakları (`prisma/demo-covers`) projenin piksel çizimlerinden kesitlerdir.

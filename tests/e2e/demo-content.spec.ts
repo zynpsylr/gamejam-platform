@@ -3,7 +3,7 @@ import { ADMIN_EMAIL, eventIdBySlug, login, resetRateLimits } from "./helpers";
 
 test.beforeEach(resetRateLimits);
 
-test("arşiv etkinliği ziyaretçiye oyunları, ödülleri, jüriyi ve sponsorları gösterir; oyunlar türe göre süzülür", async ({ page }) => {
+test("arşiv etkinliği ziyaretçiye oyunları, ödülleri, jüriyi ve sponsorları gösterir; oyunlar türe göre süzülür, harici oyun kendi sayfasına bağlanır", async ({ page }) => {
   await page.goto("/events/oyun-gelistirme-kampi-2025");
   const main = page.getByRole("main");
   for (const text of ["Birincilik", "İkincilik", "Üçüncülük", "Halkın favorisi", "Zaman Durduğunda", "Ece Jüri", "Lale Jüri", "Ege Kod Atölyesi (demo)"]) await expect(main.getByText(text).first()).toBeVisible();
@@ -12,7 +12,10 @@ test("arşiv etkinliği ziyaretçiye oyunları, ödülleri, jüriyi ve sponsorla
   await expect(page.getByRole("main").getByText("Gölge Geçidi").first()).toBeVisible();
   await expect(page.getByRole("main").getByText("Köprü Ustası")).toHaveCount(0);
   await page.getByRole("main").getByRole("link", { name: /Gölge Geçidi/ }).first().click();
-  await expect(page.locator("iframe").contentFrame().locator("canvas")).toBeVisible();
+  const open = page.getByRole("link", { name: "Oyunun sayfasını aç" }).filter({ visible: true });
+  await expect(open).toHaveAttribute("href", "https://example.com/itch-io/golge-gecidi");
+  await expect(open).toHaveAttribute("rel", /noopener/);
+  await expect(page.locator("iframe")).toHaveCount(0);
 });
 
 test("katılımcı eğitim takviminde ay değiştirir ve başka cihazdaki oturumunu kapatır", async ({ page, browser }) => {

@@ -70,6 +70,12 @@ test("takım HTML5 derlemesi yükler ve nihai teslim yapar; organizatör yayınl
     await expect(visible(page, /Teslim edildi · 1\. sürüm/)).toBeVisible();
     await expect(page.frameLocator("iframe[title='Saat Kedisi Koşusu — oyun'] >> visible=true").first().locator("canvas#game")).toBeVisible();
 
+    // Harici sayfada yayınlanan oyun bağlantıyla yeni sürüm olur; nihai teslim takım seçmeden değişmez.
+    await page.getByLabel("Oyun sayfası bağlantısı").fill("https://example.com/itch-io/saat-kedisi");
+    await page.getByRole("button", { name: "Bağlantıyı ekle" }).click();
+    await expect(page.getByRole("link", { name: "Oyun sayfasını aç" }).filter({ visible: true })).toHaveAttribute("href", "https://example.com/itch-io/saat-kedisi");
+    await expect(visible(page, /Teslim edildi · 1\. sürüm/)).toBeVisible();
+
     await testDbQuery(`UPDATE events SET "competitionEndsAt" = now() - interval '1 minute', "submissionDeadline" = now() - interval '1 minute' WHERE id = $1`, [eventId]);
     await page.reload();
     await expect(visible(page, /Teslim süresi doldu/)).toBeVisible();
