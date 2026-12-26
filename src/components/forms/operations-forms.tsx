@@ -1,5 +1,6 @@
 "use client";
 
+import { withDirectUpload } from "@/lib/direct-upload";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/shared/form-field";
@@ -17,7 +18,7 @@ type SponsorValues = { id: string; name: string; tier: string | null; websiteUrl
 export function SponsorForm({ eventId, sponsor, disabled }: { eventId: string; sponsor?: SponsorValues; disabled: boolean }) {
   const k = sponsor?.id ?? "new";
   return (
-    <AdminForm disabled={disabled} label={sponsor ? "Sponsoru kaydet" : "Sponsor ekle"} submit={(d) => { d.set("version", String(sponsor?.version ?? 0)); return saveSponsorAction(eventId, sponsor?.id ?? null, d); }}>
+    <AdminForm disabled={disabled} label={sponsor ? "Sponsoru kaydet" : "Sponsor ekle"} submit={async (d) => { d.set("version", String(sponsor?.version ?? 0)); return saveSponsorAction(eventId, sponsor?.id ?? null, await withDirectUpload(d, { purpose: "image" })); }}>
       <div className="grid gap-3 md:grid-cols-3">
         <FormField id={"sp-name-" + k} label="Sponsor adı"><Input id={"sp-name-" + k} name="name" required maxLength={120} defaultValue={sponsor?.name} /></FormField>
         <FormField id={"sp-tier-" + k} label="Sponsorluk düzeyi" hint="Ör. Ana sponsor, Destekçi"><Input id={"sp-tier-" + k} name="tier" maxLength={60} defaultValue={sponsor?.tier ?? ""} /></FormField>

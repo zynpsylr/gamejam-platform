@@ -44,6 +44,8 @@ STRIDE yaklaşımıyla, varlıklar ve güven sınırları üzerinden hazırlanm�
 | Hizmet engelleme | Depoyu medya ile doldurma | Etkinlik kotası satır kilidiyle uygulanır | `tests/integration/media.test.ts` |
 | Hizmet engelleme | Yükleme spam'i | Kişi başı bekleyen medya sınırı, onay kuyruğu | `tests/integration/media.test.ts` |
 | Yetki yükseltme | Yüklenen oyunun uygulama oturumunu çalması | Oyunlar ayrı origin'den (`GAMES_ORIGIN`), CSP `sandbox` ve imzalı, süreli adresle sunulur; ana sitede `frame-ancestors` sınırlı | `tests/e2e/games.spec.ts` |
+| Hizmet engelleme, yetki yükseltme | Doğrudan yükleme izninin kötüye kullanılması (Vercel) | İzin tek rastgele anahtara, en büyük boyuta ve 15 dakikaya bağlı; oturum, takım üyeliği ya da açık başvuru ister; saatlik sınır (kullanıcı 30, başvuru için adres başına 20). Dosya bir kez, yalnızca verildiği amaçla okunur | `tests/integration/direct-uploads.test.ts` |
+| Yetki yükseltme | Zamanlanmış iş adreslerinin dışarıdan çağrılması | `CRON_SECRET` sabit süreli karşılaştırılır; yoksa ya da yanlışsa 404 | `tests/integration/cron.test.ts` |
 | Yetki yükseltme | Menü gizli ama aksiyon açık | Yetki menüde değil servis katmanında; her `"use server"` aksiyonu oturumu doğrular (başvuru akışı hariç: o akış imzalı başvuru çerezini doğrular) | kod taraması (bkz. güvenlik raporu) |
 | Yetki yükseltme | Açık yönlendirme ile oturum avı | `next` parametresi yalnızca uygulama içi yol; `//` ve `/\` reddedilir | `tests/unit/safe-redirect.test.ts` |
 

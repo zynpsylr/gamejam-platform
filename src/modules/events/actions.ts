@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { imageOrRemoval, runAction } from "@/lib/action";
+import { hasImage, imageOrRemoval, runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
 import { PHASE_ORDER } from "@/config/events";
+import { receiveUploads } from "@/modules/direct-uploads/service";
 import * as service from "@/modules/events/service";
 
 const id = z.uuid();
@@ -57,10 +58,10 @@ export async function updateEventThemeAction(eventId: string, input: unknown) {
 
 export async function updateEventThemeImageAction(eventId: string, field: string, form: FormData) {
   return runAction(async () => {
-    const result = await service.updateEventThemeImage(await requireActor(), id.parse(eventId), field, imageOrRemoval(form));
+    const result = await service.updateEventThemeImage(await requireActor(), id.parse(eventId), field, imageOrRemoval(await receiveUploads(form, "image")));
     refresh(eventId);
     return result;
-  }, form.has("image") ? "Görsel yüklendi." : "Görsel kaldırıldı.");
+  }, hasImage(form) ? "Görsel yüklendi." : "Görsel kaldırıldı.");
 }
 
 export async function changePublishStatusAction(eventId: string, to: unknown) {

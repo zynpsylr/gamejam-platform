@@ -1,8 +1,12 @@
 import "server-only";
+import { after } from "next/server";
 import { z } from "zod";
 import { getCurrentActor } from "@/lib/authorization";
 import { AppError, ValidationError, isUniqueViolation } from "@/lib/errors";
+import { env } from "@/lib/env";
 import { consumeActionLimit } from "@/lib/rate-limit";
+import { drainEmailQueue } from "@/modules/notifications/service";
+import { UPLOAD_FIELD_PREFIX } from "@/modules/direct-uploads/schemas";
 
 export type ActionResult<T = undefined> =
   | { ok: true; data: T; message?: string }
@@ -18,6 +22,8 @@ export async function runAction<T>(fn: () => Promise<T>, successMessage?: string
     const actor = await getCurrentActor();
     if (actor) await consumeActionLimit(actor.id);
     const data = await fn();
+    // Sürekli e-posta işçisi olmayan ortamda (Vercel) kuyruk, yanıt gönderildikten sonra boşaltılır.
+    if (env().CRON_SECRET) after(() => drainEmailQueue().catch(() => console.error("[mail] Kuyruk işlenemedi; zamanlanmış çağrıda yeniden denenecek.")));
     return { ok: true, data, message: successMessage };
   } catch (error) {
     if (isNextControlFlow(error)) throw error;
@@ -40,6 +46,9 @@ export function formFile(form: FormData, name: string): File | null {
   const value = form.get(name);
   return value instanceof File && value.size > 0 ? value : null;
 }
+
+/** Formda görsel var mı (alanın kendisi veya doğrudan yüklenmiş dosyanın bilgisi)? */
+export const hasImage = (form: FormData) => form.has("image") || form.has(UPLOAD_FIELD_PREFIX + "image");
 
 /** ImageUpload alanı: "image" yoksa görsel kaldırılıyordur (null); varsa dosya döner, boş dosyayı storeImage reddeder. */
 export function imageOrRemoval(form: FormData): File | null {

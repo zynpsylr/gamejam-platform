@@ -8,6 +8,7 @@ import { runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
 import { env } from "@/lib/env";
 import { ValidationError } from "@/lib/errors";
+import { receiveUploads } from "@/modules/direct-uploads/service";
 import { accessCookieName, openTrackingLink, publicApplicationEvent, requestTrackingLink, revokeApplicationAccess } from "./access";
 import { submitApplication, reviewStudentStatus, publishApplicationResult } from "./service";
 import { saveApplicationSettings, saveApplicationField, saveAcademicCatalog } from "./settings";
@@ -26,8 +27,9 @@ export async function openTrackingLinkAction(slug: string, token: string) {
   if (result.ok) redirect("/events/" + slug + "/apply");
   return result;
 }
-export async function submitApplicationAction(slug: string, formData: FormData) {
+export async function submitApplicationAction(slug: string, raw: FormData) {
   const result = await runAction(async () => {
+    const formData = await receiveUploads(raw, "transcript");
     const event = await publicApplicationEvent(slug);
     const token = (await cookies()).get(accessCookieName(event.id))?.value;
     let answers;

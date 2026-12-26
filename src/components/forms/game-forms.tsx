@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { UploadError, withDirectUpload } from "@/lib/direct-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -82,11 +83,13 @@ export function VersionUploadForm({ teamId, disabled }: { teamId: string; disabl
         const form = e.currentTarget;
         setBusy(true); setProgress(0); setNotice(null);
         try {
-          const result = await postWithProgress(`/api/teams/${teamId}/game/versions`, new FormData(form), setProgress);
+          const original = new FormData(form);
+          const data = await withDirectUpload(original, { purpose: "game", teamId }, setProgress);
+          const result = await postWithProgress(`/api/teams/${teamId}/game/versions`, data, data === original ? setProgress : () => {});
           setNotice({ ok: !!result.ok, text: result.ok ? `${result.data.number}. sürüm yüklendi. Kontrol ettikten sonra nihai teslim olarak seçin.` : result.fieldErrors?.archive?.[0] ?? result.error });
           if (result.ok) { form.reset(); router.refresh(); }
-        } catch {
-          setNotice({ ok: false, text: "Yükleme tamamlanamadı. Bağlantınızı kontrol edin." });
+        } catch (error) {
+          setNotice({ ok: false, text: error instanceof UploadError ? error.message : "Yükleme tamamlanamadı. Bağlantınızı kontrol edin." });
         } finally { setBusy(false); }
       }}
     >
@@ -119,7 +122,7 @@ export function SubmitFinalButton({ teamId, versionId, label }: { teamId: string
 
 export function CoverForm({ teamId, disabled }: { teamId: string; disabled: boolean }) {
   return (
-    <AdminForm disabled={disabled} label="Kapağı yükle" submit={(d) => setGameCoverAction(teamId, d)}>
+    <AdminForm disabled={disabled} label="Kapağı yükle" submit={async (d) => setGameCoverAction(teamId, await withDirectUpload(d, { purpose: "image" }))}>
       <FormField id="cover-image" label="Kapak görseli" hint="PNG, JPEG veya WebP; en fazla 5 MB. Sunucuda yeniden kodlanır, meta veriler silinir."><Input id="cover-image" name="image" type="file" accept="image/png,image/jpeg,image/webp" required /></FormField>
     </AdminForm>
   );
@@ -127,7 +130,7 @@ export function CoverForm({ teamId, disabled }: { teamId: string; disabled: bool
 
 export function ScreenshotForm({ teamId, disabled }: { teamId: string; disabled: boolean }) {
   return (
-    <AdminForm disabled={disabled} label="Ekran görüntüsü ekle" submit={(d) => addScreenshotAction(teamId, d)}>
+    <AdminForm disabled={disabled} label="Ekran görüntüsü ekle" submit={async (d) => addScreenshotAction(teamId, await withDirectUpload(d, { purpose: "image" }))}>
       <div className="grid gap-3 md:grid-cols-2">
         <FormField id="shot-image" label="Görsel"><Input id="shot-image" name="image" type="file" accept="image/png,image/jpeg,image/webp" required /></FormField>
         <FormField id="shot-caption" label="Açıklama (isteğe bağlı)"><Input id="shot-caption" name="caption" maxLength={150} /></FormField>

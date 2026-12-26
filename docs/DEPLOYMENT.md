@@ -1,6 +1,6 @@
 # Canlıya alma (dağıtım) rehberi
 
-> **Durum:** Uygulama henüz hiçbir sunucuya dağıtılmadı. Bu belge, kurumun sunucusunda yapılacak adımları anlatır. Aşağıdaki harici kaynaklar hazırlanmadan canlıya geçilmemelidir.
+> **Durum:** Uygulama henüz hiçbir sunucuya dağıtılmadı. İki yol vardır: kendi sunucunuz (aşağıdaki adımlar) veya [Vercel](#vercele-kurulum). Aşağıdaki harici kaynaklar hazırlanmadan canlıya geçilmemelidir.
 
 ## Gerekenler
 
@@ -62,21 +62,55 @@ SEED_DEMO_PASSWORD=...      # rol hesapları (organizatör, eğitmen, jüri, kat
 npm run db:seed
 ```
 
-Bu sunucuda `npm run admin:create` gerekmez. Komut uygulamayla aynı sistem kullanıcısıyla çalıştırılmalıdır (dosyalar `STORAGE_DIR` altına yazılır; S3 deposuyla çalışmaz). `@kamp.test` adresleri gerçek değildir: onlara giden e-postalar ulaşmaz ve kuyrukta "başarısız" görünür. Gerçek etkinliğe geçerken boş bir veritabanıyla başlayın.
+Bu sunucuda `npm run admin:create` gerekmez. Komut uygulamayla aynı sistem kullanıcısıyla çalıştırılmalıdır (dosyalar seçili depoya, varsayılan olarak `STORAGE_DIR` altına yazılır). `@kamp.test` adresleri gerçek değildir: onlara giden e-postalar ulaşmaz ve kuyrukta "başarısız" görünür. Gerçek etkinliğe geçerken boş bir veritabanıyla başlayın.
 
-## Vercel hakkında
+## Vercel'e kurulum
 
-Uygulama bu haliyle Vercel'e uygun değildir (26 Aralık 2026'da kontrol edildi):
+Sunucu yönetmeden yayınlama yolu. Bu yolda sürekli çalışan bir süreç ve disk yoktur; onların yerini şunlar alır:
 
-| Gereksinim | Vercel'de durum |
+| Gereksinim | Vercel'deki karşılığı |
 | --- | --- |
-| Oyun ZIP yükleme (80 MB) | İstek gövdesi 4,5 MB; Pro planda beta olarak 20 MB. Tarayıcıdan doğrudan S3'e yükleme yazmak gerekir. |
-| Transkript (10 MB) | Ücretsiz planda aynı sınıra takılır. |
-| Sürekli çalışan e-posta ve zamanlama işçisi | Sürekli süreç yok; cron'a çevirmek gerekir. Ücretsiz planda cron günde bir kez, Pro'da dakikada bir. |
-| Kalıcı disk | Yok; `STORAGE_DRIVER=s3` gerekir (demo verisi S3'e yazılmaz). |
-| PostgreSQL, ClamAV | Ayrı sağlayıcı gerekir. |
+| PostgreSQL | Neon (Vercel panelinden eklenir) |
+| Dosya deposu | Özel Vercel Blob deposu (`STORAGE_DRIVER=vercel-blob`) |
+| 4,5 MB istek sınırı | 4 MB'tan büyük dosyalar kısa ömürlü izinle tarayıcıdan doğrudan depoya yüklenir (`src/modules/direct-uploads`) |
+| `npm run mail:worker` | E-postalar her işlemden hemen sonra gönderilir; süresi gelen işler 30 dakikada bir, temizlik günde bir `/api/cron` ile çalışır (`vercel.json`) |
+| Ters vekil | Oyun alan adına gelen `/play/` dışındaki istekler ana siteye yönlendirilir (`next.config.ts`) |
 
-Tek bir Linux sunucusu bunların hepsini değişiklik yapmadan karşılar.
+### Adımlar
+
+1. [vercel.com](https://vercel.com) hesabını GitHub ile açın, **Add New → Project** ile bu depoyu seçin. İlk derleme ayarlar eksik olduğu için başarısız olur; bu beklenir.
+2. **Storage → Create → Neon**: bölge Frankfurt, ücretsiz plan. Yalnızca **Production** ortamına bağlayın. `DATABASE_URL` ve `DATABASE_URL_UNPOOLED` kendiliğinden eklenir.
+3. **Storage → Create → Blob**: erişim **Private**, bölge Frankfurt. **Add a read-write token env var to this connection** seçeneğini işaretleyin; `BLOB_READ_WRITE_TOKEN` eklenir.
+4. **Settings → Domains**: projenin adresine ek olarak oyunlar için ikinci bir `vercel.app` adresi ekleyin (ör. `gamejam-oyna.vercel.app`).
+5. **Settings → Environment Variables** (yalnızca Production):
+
+```bash
+APP_ENV=production
+APP_URL=https://<proje>.vercel.app
+GAMES_ORIGIN=https://<oyun adresi>.vercel.app
+STORAGE_DRIVER=vercel-blob
+BETTER_AUTH_SECRET=<openssl rand -base64 32 çıktısı>
+CRON_SECRET=<en az 16 karakterlik ayrı bir rastgele değer>
+SMTP_HOST=... SMTP_PORT=587 SMTP_SECURE=false SMTP_USER=... SMTP_PASSWORD=... MAIL_FROM="Game Jam <...>"
+```
+
+   `NODE_ENV` eklemeyin: derleme araçları kurulmaz. Demo/teslim sitesi için yukarıdaki dört demo değişkenini de ekleyin; örnek veri derleme sırasında yüklenir.
+6. **Deployments → Redeploy**. Derleme önce migration'ları uygular (`npm run vercel-build`).
+7. Demo verisi yüklendiyse `ALLOW_DEMO_SEED` ve `SEED_*` değişkenlerini silin. Kalırsa her yayında demo hesapların şifreleri yeniden yazılır.
+
+Bundan sonra `main` dalına birleştirilen her değişiklik kendiliğinden yayınlanır. Pull request'ler için önizleme derlemesi kapalıdır (`ignoreCommand`): önizleme canlı veritabanına bağlanmasın.
+
+Demo verisi olmadan kurulan sitede ilk yönetici, canlı `DATABASE_URL` ile kendi bilgisayarınızdan `npm run admin:create` çalıştırılarak açılır.
+
+### Sınırlar (ücretsiz plan)
+
+- **Blob:** 1 GB depo, ayda 2.000 yazma, 10 GB indirme. Aşılırsa ücret kesilmez ama depo 30 gün kapanır. Bu yüzden bir oyun derlemesinde en fazla 300 dosya kabul edilir.
+- **Neon:** 1 GB veritabanı, ayda 100 işlem saati; aşılırsa ay sonuna kadar durur.
+- **Zamanlama:** zamanlanmış duyuru, sonuç ve hatırlatmalar 45 dakikaya kadar geç işlenebilir (30 dakikada bir çağrı ve Vercel'in 15 dakikalık kaydırması). Teslim, oylama ve başvuru son tarihleri her istekte denetlenir, gecikmez.
+- **Virüs taraması:** ClamAV yoktur; tür, içerik, makro ve çalıştırılabilir dosya denetimi çalışır.
+- Bağlantı noktası 25 kapalıdır; SMTP için 587 veya 465 kullanın.
+
+Ayrıntı: [Vercel Functions](https://vercel.com/docs/functions/limitations), [Vercel Blob](https://vercel.com/docs/vercel-blob/usage-and-pricing), [Vercel Schedules](https://vercel.com/docs/schedules/limits), [Neon](https://neon.com/faqs/free-plan-limits-and-quotas) (26 Aralık 2026'da kontrol edildi).
 
 ## S3 uyumlu depolama (isteğe bağlı)
 

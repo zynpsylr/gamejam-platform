@@ -2,6 +2,8 @@
 
 ## Yayınlanmamış
 
+- Vercel'de yayınlama desteği: özel Vercel Blob deposu, büyük dosyaların tarayıcıdan doğrudan yüklenmesi, işlem sonrası e-posta gönderimi ve zamanlanmış çağrılar (`/api/cron`), `vercel.json`.
+- Demo verisi seçili dosya deposuna yazılır (yerel disk, S3 veya Vercel Blob).
 - Galeri: paylaşımda takım etiketleme (takımlar açıklandıktan sonra); takım üyeleri etiketi kaldırabilir.
 - Raporlar: bölüm dağılımı (ekran, CSV/Excel, PDF) ve yıllık karşılaştırmada yıl filtresi.
 - Oturum açmış kullanıcının bütün yazma işlemlerinde dakikalık hız sınırı.

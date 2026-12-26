@@ -5,6 +5,7 @@ import type { Actor } from "@/lib/authorization";
 import { env } from "@/lib/env";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { discardGameBuild, discardImage, storeImage, writeGameBuild } from "@/lib/storage";
+import { storage } from "@/lib/storage-backend";
 import { assertCleanFile } from "@/lib/virus-scan";
 import { writeAudit } from "@/modules/audit/service";
 import { lockEditableEvent } from "@/modules/events/lock";
@@ -70,6 +71,11 @@ export async function saveGameRoles(actor: Actor, teamId: string, raw: unknown) 
   });
 }
 
+/** Dosya işlenmeden önceki hızlı denetim: üyelik, teslim penceresi ve oyun kaydı. */
+export async function assertCanUploadGame(actor: Actor, teamId: string) {
+  await db.$transaction((tx) => lockTeamWindow(tx, actor, teamId).then(() => teamGame(tx, teamId)));
+}
+
 /**
  * Yeni HTML5 sürümü. Arşiv önce bellekte doğrulanır, dosyalar yeni sürüm klasörüne yazılır, sonra kayıt transaction içinde oluşturulur.
  * Transaction başarısız olursa yazılan klasör silinir; kayıtlı sürümler hiçbir zaman değiştirilmez.
@@ -78,8 +84,7 @@ export async function uploadGameVersion(actor: Actor, teamId: string, file: File
   const { notes } = versionNotesSchema.parse(raw);
   if (!/\.zip$/i.test(file.name)) throw new ValidationError("Derleme .zip uzantılı olmalı.");
   if (file.size > GAME_LIMITS.archiveBytes) throw new ValidationError("Arşiv en fazla 80 MB olabilir.");
-  // Hızlı ön kontrol: dosya işlenmeden önce yetki ve pencere.
-  await db.$transaction((tx) => lockTeamWindow(tx, actor, teamId).then(() => teamGame(tx, teamId)));
+  await assertCanUploadGame(actor, teamId);
   const bytes = new Uint8Array(await file.arrayBuffer());
   let build;
   try {
@@ -88,6 +93,8 @@ export async function uploadGameVersion(actor: Actor, teamId: string, file: File
     if (error instanceof GameArchiveError) throw new ValidationError(error.message);
     throw error;
   }
+  const maxFiles = storage().maxGameFiles;
+  if (maxFiles && build.fileCount > maxFiles) throw new ValidationError(`Arşivde en fazla ${maxFiles} dosya olabilir. Görselleri ve sesleri tek pakette birleştirin.`);
   await assertCleanFile(bytes);
   const versionId = randomUUID();
   await writeGameBuild(versionId, build.files);

@@ -40,6 +40,17 @@ export async function enqueueTemplatedEmail(tx: DbTx, key: EmailTemplateKey, inp
   return enqueueEmail(tx, { dedupeKey: input.dedupeKey, to: input.to, subject: renderTemplate(template.subject, input.vars).slice(0, 250), text: renderTemplate(template.body, input.vars) });
 }
 
+/** Kuyruk boşalana ya da süre dolana kadar gönderir. Sürekli işçi olmayan ortamlarda istek sonrasında ve zamanlanmış çağrıda kullanılır. */
+export async function drainEmailQueue(maxMs = 60_000) {
+  const deadline = Date.now() + maxMs;
+  let sent = 0;
+  for (;;) {
+    const count = await processEmailBatch(5);
+    sent += count;
+    if (!count || Date.now() > deadline) return sent;
+  }
+}
+
 export async function processEmailBatch(limit = 10) {
   const now = new Date();
   // Stale leases recover after worker crashes. SKIP LOCKED prevents two workers claiming the same row.

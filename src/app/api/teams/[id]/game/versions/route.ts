@@ -7,6 +7,7 @@ import { env } from "@/lib/env";
 import { UnauthorizedError, ValidationError } from "@/lib/errors";
 import { GAME_LIMITS } from "@/modules/games/build";
 import { uploadGameVersion } from "@/modules/games/service";
+import { receiveUploads } from "@/modules/direct-uploads/service";
 
 /**
  * HTML5 derleme yükleme. Server action gövde sınırı (11 MB) büyük derlemelere yetmediği için ayrı rota.
@@ -19,7 +20,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const result = await runAction(async () => {
     const actor = await requireActor();
     const teamId = z.uuid().parse((await params).id);
-    const form = await request.formData();
+    const form = await receiveUploads(await request.formData(), "game");
     const file = form.get("archive");
     if (!(file instanceof File) || file.size === 0) throw new ValidationError("Bir .zip derleme dosyası seçin.", { archive: ["Bir .zip derleme dosyası seçin."] });
     const version = await uploadGameVersion(actor, teamId, file, { notes: form.get("notes") ?? "" });

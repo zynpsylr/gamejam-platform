@@ -14,7 +14,11 @@ export interface StorageBackend {
   /** Dosya zaten yoksa sessizce geçer. */
   remove(key: string): Promise<void>;
   removePrefix(prefix: string): Promise<void>;
-  list(): Promise<StoredObject[]>;
+  list(prefix?: string): Promise<StoredObject[]>;
+  /** Tarayıcının dosyayı uygulamadan geçirmeden bu anahtara yazabileceği kısa ömürlü izin. Desteklenmiyorsa tanımsızdır. */
+  createUploadToken?(key: string, maxBytes: number): Promise<string>;
+  /** Bir oyun derlemesindeki en fazla dosya sayısı (yazma başına ücret/kota uygulayan depolarda). */
+  maxGameFiles?: number;
 }
 
 const missing = (error: unknown) => ["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException)?.code ?? "");
@@ -48,12 +52,13 @@ export function createLocalBackend(directory: string): StorageBackend {
     async removePrefix(prefix) {
       await rm(resolve(prefix), { recursive: true, force: true });
     },
-    async list() {
+    async list(prefix = "") {
       const entries = await readdir(root, { recursive: true, withFileTypes: true }).catch((error) => { if (missing(error)) return []; throw error; });
-      return Promise.all(entries.filter((e) => e.isFile()).map(async (e) => {
+      const objects = await Promise.all(entries.filter((e) => e.isFile()).map(async (e) => {
         const full = path.join(e.parentPath, e.name);
         return { key: path.relative(root, full).split(path.sep).join("/"), modifiedAt: (await lstat(full)).mtime };
       }));
+      return objects.filter((o) => o.key.startsWith(prefix));
     },
   };
 }
@@ -112,7 +117,49 @@ export function createS3Backend(settings: S3Settings): StorageBackend {
     async removePrefix(prefix) {
       for (const object of await list(prefix.replace(/\/?$/, "/"))) await remove(object.key);
     },
-    list: () => list(),
+    list,
+  };
+}
+
+/**
+ * Vercel Blob (özel depo). Dosyalar yalnızca uygulamanın yetki kontrollü rotalarından sunulur.
+ * Vercel tek istekte en fazla 4,5 MB kabul ettiği için büyük dosyalar `createUploadToken` ile tarayıcıdan doğrudan yüklenir.
+ */
+export function createVercelBlobBackend(token: string): StorageBackend {
+  const sdk = () => import("@vercel/blob");
+  async function list(prefix?: string) {
+    const blob = await sdk();
+    const objects: StoredObject[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await blob.list({ token, prefix, cursor });
+      for (const b of page.blobs) objects.push({ key: b.pathname, modifiedAt: b.uploadedAt });
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+    return objects;
+  }
+  return {
+    // Ücretsiz planda ayda 2.000 yazma hakkı vardır; aşılırsa depo 30 gün kapanır.
+    maxGameFiles: 300,
+    async put(key, data) {
+      await (await sdk()).put(key, Buffer.from(data), { access: "private", token, addRandomSuffix: false, contentType: "application/octet-stream" });
+    },
+    async get(key) {
+      const result = await (await sdk()).get(key, { access: "private", token });
+      return result?.statusCode === 200 ? Buffer.from(await new Response(result.stream).arrayBuffer()) : null;
+    },
+    async remove(key) {
+      await (await sdk()).del(key, { token });
+    },
+    async removePrefix(prefix) {
+      const keys = (await list(prefix.replace(/\/?$/, "/"))).map((o) => o.key);
+      if (keys.length) await (await sdk()).del(keys, { token });
+    },
+    list,
+    async createUploadToken(pathname, maximumSizeInBytes) {
+      const { generateClientTokenFromReadWriteToken } = await import("@vercel/blob/client");
+      return generateClientTokenFromReadWriteToken({ token, pathname, maximumSizeInBytes, addRandomSuffix: false, validUntil: Date.now() + 15 * 60_000 });
+    },
   };
 }
 
@@ -120,7 +167,9 @@ let cached: StorageBackend | undefined;
 export function storage(): StorageBackend {
   if (cached) return cached;
   const e = env();
-  cached = e.STORAGE_DRIVER === "s3"
+  cached = e.STORAGE_DRIVER === "vercel-blob"
+    ? createVercelBlobBackend(e.BLOB_READ_WRITE_TOKEN!)
+    : e.STORAGE_DRIVER === "s3"
     ? createS3Backend({ bucket: e.S3_BUCKET!, region: e.S3_REGION, endpoint: e.S3_ENDPOINT, accessKeyId: e.S3_ACCESS_KEY_ID!, secretAccessKey: e.S3_SECRET_ACCESS_KEY!, forcePathStyle: e.S3_FORCE_PATH_STYLE })
     : createLocalBackend(e.STORAGE_DIR);
   return cached;

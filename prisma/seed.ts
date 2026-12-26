@@ -7,22 +7,19 @@
  */
 import "dotenv/config";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { seedAcademicCatalog, seedApplicationForm } from "./application-defaults";
 import { seedArchiveContent, writeArtworkPhoto } from "./seed-archive";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
+import { storage } from "../src/lib/storage-backend";
 import { PrismaClient, type EventDisplayFont, type EventPhase, type EventPublishStatus, type Role } from "../src/generated/prisma/client";
 
 const { DATABASE_URL, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD } = process.env;
 const isProduction = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
 if (isProduction && process.env.ALLOW_DEMO_SEED !== "true") {
   console.error("Demo verisi üretim ortamında çalıştırılamaz. Demo/teslim sunucusu kuruyorsanız ALLOW_DEMO_SEED=true verin (docs/DEPLOYMENT.md).");
-  process.exit(1);
-}
-if (isProduction && process.env.STORAGE_DRIVER === "s3") {
-  console.error("Demo verisi dosyaları yerel diske (STORAGE_DIR) yazar; STORAGE_DRIVER=s3 ile kullanılamaz.");
   process.exit(1);
 }
 
@@ -239,7 +236,7 @@ async function seedCompetition(eventId: string, participantIds: string[], instru
 
 /**
  * Arşivlenmiş 2025 kampı: yayınlanmış takım ve galeride görünen, oynanabilir sentetik demo oyunu (prisma/demo-game).
- * Dosyalar STORAGE_DIR/games/<sürüm>/ altına yazılır. Tekrar çalıştırılabilir.
+ * Dosyalar uygulamanın dosya deposuna yazılır. Tekrar çalıştırılabilir.
  */
 async function seedArchivedGame(eventId: string, organizerId: string, participantIds: string[]) {
   await db.event.update({ where: { id: eventId }, data: { competitionStartsAt: at(-385), competitionEndsAt: at(-383), submissionDeadline: at(-383), juryStartsAt: at(-382), juryEndsAt: at(-381), resultsAt: at(-380), teamsPublishedAt: at(-386) } });
@@ -263,9 +260,7 @@ async function seedArchivedGame(eventId: string, organizerId: string, participan
     gameId: game.id, number: 1, notes: "Game Jam teslimi", entryPath: "index.html", fileCount: files.length, totalBytes: files.reduce((n, f) => n + f.data.length, 0),
     archiveBytes: files.reduce((n, f) => n + f.data.length, 0), checksum: createHash("sha256").update(Buffer.concat(files.map((f) => f.data))).digest("hex"), createdById: participantIds[0], createdAt: at(-384),
   } });
-  const target = path.join(path.resolve(process.env.STORAGE_DIR ?? "storage"), "games", version.id);
-  await mkdir(target, { recursive: true });
-  for (const f of files) await writeFile(path.join(target, f.name), f.data);
+  for (const f of files) await storage().put(`games/${version.id}/${f.name}`, f.data);
   await db.game.update({ where: { id: game.id }, data: { finalVersionId: version.id, submittedAt: at(-383), submittedById: participantIds[0], publishStatus: "APPROVED", publishedAt: at(-381), reviewedById: organizerId } });
 }
 
@@ -415,13 +410,11 @@ async function seedOpenApplications(event: { id: string; slug: string }) {
   const fallback = await db.faculty.findFirstOrThrow({ orderBy: { name: "asc" }, select: { id: true } });
   if (!(await db.application.count({ where: { eventId: event.id } }))) {
     const pdf = demoTranscriptPdf();
-    const root = path.resolve(process.env.STORAGE_DIR ?? "storage");
-    await mkdir(root, { recursive: true });
     for (const [i, [name, no, category, grade, gpa]] of people.entries()) {
       const departmentName = category === "DESIGNER" ? "Grafik Tasarımı" : "Bilgisayar Mühendisliği";
       const department = departments.find((d) => d.name === departmentName);
       const storageKey = randomUUID() + ".pdf";
-      await writeFile(path.join(root, storageKey), pdf, { mode: 0o600 });
+      await storage().put(storageKey, pdf);
       await db.application.create({ data: {
         eventId: event.id, email: email(no), emailVerifiedAt: at(-3), fullName: name, studentNumber: String(20990000 + no), phone: "0555000" + String(1000 + no),
         facultyId: department?.facultyId ?? fallback.id, departmentId: department?.id, departmentName, grade, gpa, category,

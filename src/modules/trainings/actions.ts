@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { formFile, runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
+import { receiveUploads } from "@/modules/direct-uploads/service";
 import { addMaterial, answerQuestion, askQuestion, cancelTraining, completeTraining, createTraining, hideQuestion, saveFeedback, setMaterialActive, updateTraining } from "./service";
 
 const id = (v: string) => z.uuid().parse(v);
@@ -25,8 +26,8 @@ export async function cancelTrainingAction(eventId: string, trainingId: string, 
 export async function completeTrainingAction(trainingId: string) {
   return runAction(async () => { await completeTraining(await requireActor(), id(trainingId)); refresh(trainingId); }, "Eğitim tamamlandı olarak işaretlendi.");
 }
-export async function addMaterialAction(trainingId: string, form: FormData) {
-  return runAction(async () => { await addMaterial(await requireActor(), id(trainingId), { title: form.get("title") ?? "", url: form.get("url") ?? "" }, formFile(form, "file")); refresh(trainingId); }, "Materyal eklendi.");
+export async function addMaterialAction(trainingId: string, raw: FormData) {
+  return runAction(async () => { const actor = await requireActor(); const form = await receiveUploads(raw, "material"); await addMaterial(actor, id(trainingId), { title: form.get("title") ?? "", url: form.get("url") ?? "" }, formFile(form, "file")); refresh(trainingId); }, "Materyal eklendi.");
 }
 export async function setMaterialActiveAction(trainingId: string, materialId: string, active: boolean) {
   return runAction(async () => { await setMaterialActive(await requireActor(), id(materialId), active); refresh(trainingId); });

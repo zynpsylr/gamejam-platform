@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ImageUp, Trash2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { UploadError, withDirectUpload } from "@/lib/direct-upload";
 import { Button } from "@/components/ui/button";
 import { IMAGE_ACCEPT } from "@/config/uploads";
 
@@ -32,14 +33,14 @@ export function ImageUpload({ id, label, hint, value, disabled, action, onChange
     const form = new FormData();
     if (file) form.set("image", file);
     try {
-      const response = await action(form);
+      const response = await action(await withDirectUpload(form, { purpose: "image" }));
       setResult(response);
       if (response.ok) {
         onChange?.(response.data.url);
         router.refresh();
       }
-    } catch {
-      setResult({ ok: false, error: "Görsel yüklenemedi. Bağlantını kontrol edip yeniden dene." });
+    } catch (error) {
+      setResult({ ok: false, error: error instanceof UploadError ? error.message : "Görsel yüklenemedi. Bağlantını kontrol edip yeniden dene." });
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";

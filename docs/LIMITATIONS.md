@@ -11,6 +11,7 @@ Bu liste 26 Aralık 2026 itibarıyla dürüst durumu gösterir. "Yapılmadı" ya
 | HTML5 oyunlar için ayrı alan adı | Kod ve testler hazır; geliştirmede opak origin (sandbox) ile çalışıyor | Üretimde ikinci alan adı (`GAMES_ORIGIN`) |
 | Yedekleme | Betik ve prosedür yazıldı, kurulmadı | Yedek sunucusu ve zamanlayıcı (BACKUP.md) |
 | S3 uyumlu depolama | İsteğe bağlı sürücü hazır (`STORAGE_DRIVER=s3`); yerel bir S3 taklidiyle (moto) denendi, gerçek bir sağlayıcıyla **denenmedi**. Mevcut yerel dosyaları taşıyan komut yok. | Özel kova ve erişim anahtarı (DEPLOYMENT.md) |
+| Vercel'de yayınlama | Üretim derlemesi taklit bir Blob deposuyla tarayıcıda denendi (6 MB materyal ve transkript, e-posta, zamanlanmış çağrı); gerçek Vercel ve Neon hesabıyla **henüz denenmedi**. Virüs taraması bu ortamda yoktur, zamanlanmış işler 45 dakikaya kadar gecikebilir. | Vercel hesabı (docs/DEPLOYMENT.md) |
 | Kişisel verilerin otomatik silinmesi | Hazır ama **kapalı**; süre yazılmadan hiçbir şey silinmez | Kurumun saklama süresi (`DATA_RETENTION_MONTHS`) |
 
 ## Kısmen karşılanan gereksinimler
