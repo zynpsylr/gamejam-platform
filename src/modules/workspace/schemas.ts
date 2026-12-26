@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { parseLocalDateTime } from "@/utils/datetime";
 
+/** Sunucu sayfaları da kullanır: "use client" dosyasından alınan sabit sunucuda boş görünür. */
+export const TASK_STATUS_LABELS = { TODO: "Yapılacak", IN_PROGRESS: "Devam ediyor", DONE: "Tamamlandı" } as const;
+
 const optionalDate = z.string().default("").transform((value, ctx) => {
   if (!value) return null;
   const date = parseLocalDateTime(value);

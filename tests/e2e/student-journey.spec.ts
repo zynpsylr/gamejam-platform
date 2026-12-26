@@ -104,6 +104,12 @@ test("kabul edilen öğrenci daveti onaylar, şifresini belirler, yaratıcı gir
   await expect(page.getByRole("heading", { name: "Takımlar (1)" }).filter({ visible: true })).toBeVisible();
   await mate.reload();
   expect(await mate.content()).not.toContain("Okyanus");
+
+  // Son tarih geçti, takımlar henüz açıklanmadı: form yerine kısa bilgi.
+  await testDbQuery(`UPDATE events SET "creativeInputDeadline" = now() - interval '1 minute' WHERE id = $1`, [eventId]);
+  await student.goto("/team");
+  await expect(visible(student, /Girdi süresi sona erdi\. Takımlar açıklanınca/)).toBeVisible();
+  await expect(student.getByRole("button", { name: "Girdilerimi kaydet" })).toHaveCount(0);
   await page.getByRole("button", { name: "Takımları katılımcılara yayınla" }).click();
   await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button").last().click();
   await expect(visible(page, /Yayınlandı ·/)).toBeVisible();
@@ -113,8 +119,9 @@ test("kabul edilen öğrenci daveti onaylar, şifresini belirler, yaratıcı gir
   // Takım: otomatik ad → öğrencinin verdiği ad, logo, tanıtım, GitHub.
   await student.goto("/team");
   await expect(student.getByRole("heading", { name: /Takım 1/ }).filter({ visible: true })).toBeVisible();
-  await expect(visible(student, /girdilerini takım arkadaşların da görür/)).toBeVisible();
-  await expect(student.getByRole("button", { name: "Girdilerimi kaydet" })).toBeDisabled();
+  // Girdiler artık takım kartında; kilitli form gösterilmez.
+  await expect(visible(student, "Okyanus")).toBeVisible();
+  await expect(student.getByRole("button", { name: "Girdilerimi kaydet" })).toHaveCount(0);
   await shot(student, "3-takim-yayinlandi");
   await student.getByRole("link", { name: "Takım adını ve logosunu düzenle" }).filter({ visible: true }).first().click();
   await expect(student.getByLabel("Takım adı")).toBeInViewport();
@@ -134,6 +141,7 @@ test("kabul edilen öğrenci daveti onaylar, şifresini belirler, yaratıcı gir
   await student.getByLabel("Sorumlu").last().selectOption({ index: 1 });
   await student.getByRole("button", { name: "Görev ekle" }).click();
   await expect(visible(student, "Görev eklendi.")).toBeVisible();
+  await expect(student.locator("[data-slot=badge]", { hasText: "Yapılacak" }).filter({ visible: true })).toBeVisible();
   await student.getByLabel("Başlık", { exact: true }).fill("İlk gün");
   await student.getByLabel("Neler yaptınız?").fill("Harita ekranının ilk taslağı hazır.");
   await student.getByRole("button", { name: "Devlog paylaş" }).click();
@@ -153,5 +161,6 @@ test("kabul edilen öğrenci daveti onaylar, şifresini belirler, yaratıcı gir
   }
   await student.getByRole("button", { name: "Nihai teslim olarak gönder" }).filter({ visible: true }).first().click();
   await expect(visible(student, /Teslim edildi · 2\. sürüm/)).toBeVisible();
+  await expect(student.locator("[data-slot=badge]", { hasText: "Yayın onayı bekliyor" }).filter({ visible: true })).toBeVisible();
   await shot(student, "5-oyun-teslimi");
 });

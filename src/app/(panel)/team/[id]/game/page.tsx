@@ -3,12 +3,13 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { CoverForm, GameInfoForm, GameRolesForm, LinkVersionForm, PUBLISH_LABELS, PUBLISH_TONES, RemoveScreenshotButton, ScreenshotForm, SubmitFinalButton, VersionUploadForm } from "@/components/forms/game-forms";
+import { CoverForm, GameInfoForm, GameRolesForm, LinkVersionForm, RemoveScreenshotButton, ScreenshotForm, SubmitFinalButton, VersionUploadForm } from "@/components/forms/game-forms";
 import { ExternalGame } from "@/components/game/external-game";
 import { GameFrame } from "@/components/game/game-frame";
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getTeamGame } from "@/modules/games/queries";
+import { PUBLISH_LABELS, PUBLISH_TONES } from "@/modules/games/schemas";
 import { formatBytes, formatDateTime } from "@/utils/format";
 
 export const metadata: Metadata = { title: "Oyun teslimi" };

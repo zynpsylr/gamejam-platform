@@ -1,15 +1,16 @@
 import { Badge } from "@/components/ui/badge";
 import { CATEGORY_LABELS } from "@/config/application-fields";
+import { cn } from "@/utils/cn";
 
 type Member = { id: string; category: "PROGRAMMER" | "DESIGNER"; leftAt: Date | null; user: { id: string; name: string; githubUrl: string | null; portfolioUrl: string | null } };
 type Input = { value: string; userId: string; field: { label: string; type: "TEXT" | "COLOR" | "SENTENCE" } };
 
-/** Takım üyeleri ve takım içi yaratıcı girdiler (renkler kare örnekle gösterilir). */
+/** Takım üyeleri ve takım içi yaratıcı girdiler (renkler kare örnekle gösterilir). Üç kişilik takım masaüstünde tek satıra sığar. */
 export function TeamOverview({ members, inputs }: { members: Member[]; inputs: Input[] }) {
   const byUser = new Map<string, Input[]>();
   for (const i of inputs) byUser.set(i.userId, [...(byUser.get(i.userId) ?? []), i]);
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className={cn("grid gap-3 md:grid-cols-2", members.length !== 2 && members.length !== 4 && "lg:grid-cols-3")}>
       {members.map((m) => (
         <li key={m.id} className="border bg-card p-4 text-sm">
           <p className="flex flex-wrap items-center gap-2 font-semibold">{m.user.name}<Badge>{CATEGORY_LABELS[m.category]}</Badge>{m.leftAt ? <Badge tone="danger">Ayrıldı</Badge> : null}</p>

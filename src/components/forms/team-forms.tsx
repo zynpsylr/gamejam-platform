@@ -69,10 +69,10 @@ export function DefaultCreativeFieldsButton({ eventId }: { eventId: string }) {
   return <ActionButton action={() => addDefaultCreativeFieldsAction(eventId)} label="Varsayılan alanları ekle (2 kavram, 2 renk, 1 cümle)" />;
 }
 
-export function CreativeInputsForm({ eventId, fields, open }: { eventId: string; fields: { id: string; label: string; type: "TEXT" | "COLOR" | "SENTENCE"; required: boolean; value: string }[]; open: boolean }) {
+export function CreativeInputsForm({ eventId, fields }: { eventId: string; fields: { id: string; label: string; type: "TEXT" | "COLOR" | "SENTENCE"; required: boolean; value: string }[] }) {
   const [colors, setColors] = useState<Record<string, string>>(() => Object.fromEntries(fields.filter((f) => f.type === "COLOR").map((f) => [f.id, f.value || "#3A86FF"])));
   return (
-    <AdminForm disabled={!open} label="Girdilerimi kaydet" submit={(d) => saveMyCreativeInputsAction(eventId, { values: Object.fromEntries(fields.map((f) => [f.id, String(d.get("f_" + f.id) ?? "")])) })}>
+    <AdminForm label="Girdilerimi kaydet" submit={(d) => saveMyCreativeInputsAction(eventId, { values: Object.fromEntries(fields.map((f) => [f.id, String(d.get("f_" + f.id) ?? "")])) })}>
       <div className="grid gap-4 md:grid-cols-2">
         {fields.map((f) => (
           <FormField key={f.id} id={"ci-" + f.id} label={f.label + (f.required ? "" : " (isteğe bağlı)")}>

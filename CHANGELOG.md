@@ -8,7 +8,7 @@
 - Teslim/demo sunucusunda açık izinle demo verisi (`ALLOW_DEMO_SEED`), yönetici şifresinden ayrı demo şifresi.
 - Katılımcı panelinde yaratıcı girdi hatırlatması: eksik zorunlu girdi sayısı, son tarih ve forma bağlantı.
 - "Takımım ve Game Jam" sayfasından ve çalışma alanından takım adı ve logosu düzenleme bölümüne doğrudan bağlantı.
-- Takımlar açıklandıktan sonra girdilerin kime göründüğü doğru yazılır.
+- Yaratıcı girdi formu yalnızca girdi süresi açıkken gösterilir; takımlar açıklanınca girdiler takım kartlarında görünür.
 - Davetten oyun teslimine kadar öğrenci akışını deneyen uçtan uca test.
 - `npm run db:catalog` üretimde de çalışır; önceden canlı kurulum adımlarında hata veriyordu.
 - Kullanılmayan bileşenler, kapalı sayfalar için "Yakında" menü düzeni ve ikinci bölüm giriş animasyonu kaldırıldı.
