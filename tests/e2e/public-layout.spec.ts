@@ -27,6 +27,27 @@ test.describe("public layout", () => {
     await expect(page.locator("html")).toHaveClass(/\blight\b/);
   });
 
+  test("paneller açık temayla başlar; paneldeki seçim siteyi etkilemez", async ({ page }) => {
+    await login(page, ADMIN_EMAIL);
+    const html = page.locator("html");
+    for (const path of ["/dashboard", "/admin"]) {
+      await page.goto(path);
+      await expect(html).toHaveClass(/\blight\b/);
+    }
+    await page.goto("/");
+    await expect(html).toHaveClass(/\bdark\b/);
+    // Tam yenileme olmadan geçişte de tema alanla birlikte değişir.
+    await page.getByRole("banner").getByRole("button", { name: "Kullanıcı menüsü" }).click();
+    await page.getByRole("menuitem", { name: "Yönetim paneli" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(html).toHaveClass(/\blight\b/);
+    await page.getByRole("button", { name: "Tema seç" }).click();
+    await page.getByRole("menuitem", { name: "Koyu" }).click();
+    await expect(html).toHaveClass(/\bdark\b/);
+    await page.reload();
+    await expect(html).toHaveClass(/\bdark\b/);
+  });
+
   test("ziyaretçi Giriş Yap görür; giriş yapan kullanıcı profil menüsü ve panel bağlantısı görür", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("banner").getByRole("link", { name: "Giriş Yap" })).toBeVisible();

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppShell, type NavSection } from "@/components/layout/app-shell";
+import { ThemeProvider } from "@/components/layout/theme-provider";
 import { LoadingState } from "@/components/shared/states";
 import { canAccessAdmin, getCurrentActor } from "@/lib/authorization";
 import { listMyMemberships } from "@/modules/events/queries";
@@ -30,8 +31,10 @@ async function PanelGate({ children }: { children: React.ReactNode }) {
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<LoadingState />}>
-      <PanelGate>{children}</PanelGate>
-    </Suspense>
+    <ThemeProvider area="panel">
+      <Suspense fallback={<LoadingState />}>
+        <PanelGate>{children}</PanelGate>
+      </Suspense>
+    </ThemeProvider>
   );
 }

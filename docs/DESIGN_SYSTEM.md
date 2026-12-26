@@ -76,7 +76,7 @@ Durum hiçbir zaman yalnızca renkle anlatılmaz; ikon veya metin eşlik eder.
 
 ### 3.4 Açık tema türetimi
 
-Varsayılan marka görünümü koyudur; kullanıcı açık, koyu veya sistem temasını seçebilir ve seçimi tarayıcıda saklanır (üç arayüzde ortak). Açık temada neon tonlar beyaz üzerinde metin olarak okunmadığı için **metin-güvenli** karşılıkları kullanılır:
+Herkese açık site koyu, kullanıcı ve yönetim panelleri açık temayla başlar (26 Aralık 2026, proje sahibi panelleri karanlık buldu). Kullanıcı açık, koyu veya sistem temasını seçebilir; seçim tarayıcıda site ve paneller için ayrı saklanır. Açık temada neon tonlar beyaz üzerinde metin olarak okunmadığı için **metin-güvenli** karşılıkları kullanılır:
 
 | Token | Açık tema değeri | Not |
 |---|---|---|
@@ -84,7 +84,7 @@ Varsayılan marka görünümü koyudur; kullanıcı açık, koyu veya sistem tem
 | `surface` | `#FFFFFF` | |
 | `text` | `#0E1B33` | beyaz üzerinde 17.2 |
 | `muted` | `#52647F` | beyaz üzerinde 6.0; `dusk` zemininde ≥ 4.5 |
-| `primary` (metin/bağlantı) | `#0B7C80` | beyaz üzerinde 5.0; dolgu olarak `#12DDE3` + koyu yazı korunur |
+| `primary` (metin/bağlantı) | `#086C70` | beyaz üzerinde 6.2, `dusk` zemininde 5.0; dolgu olarak `#12DDE3` + koyu yazı korunur |
 | `secondary` | `#0957B8` | metin olarak kullanılabilir |
 | `accent` | yalnızca dolgu (`#A3F34B` + koyu yazı); metin olarak kullanılmaz | |
 
@@ -143,7 +143,7 @@ Sitede tek dinozor çizimi vardır: `public/images/dino-sheet.webp` (dört kare)
 | Amaç | Etkinliği tanıtmak, başvuru almak, sonuçları göstermek | Katılımcının/eğitmenin/jürinin yapacağı işi göstermek | Organizasyonu hızlı ve hatasız yönetmek |
 | Oyun yoğunluğu | Yüksek | Orta | Düşük |
 | Gece sahnesi ve lamba rengi (§16) | Var | Yok | Yok |
-| Tema | Koyu varsayılan, kullanıcı seçimi korunur | Aynı tercih | Aynı tercih |
+| Tema | Koyu varsayılan, kullanıcı seçimi korunur | Açık varsayılan, siteden ayrı tercih | Kullanıcı paneliyle aynı tercih |
 | Piksel font | Başlıklar, geri sayım, aşama haritası | Yalnızca etkinlik başlığı ve ilerleme sayıları | Yok (yalnızca logo) |
 | Etkinlik teması | Tam (renk, kapak, maskot) | Etkinlik şeridi ve vurgu rengi | Yalnızca etkinlik seçicide renk noktası |
 | Köşe / gölge | Piksel köşe, sert gölge | Hafif yuvarlak, gölgesiz | Hafif yuvarlak, ince kenarlık |
@@ -211,7 +211,7 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 |---|---|---|
 | Zemin / metin | `--background`, `--foreground` | `bg-background`, `text-foreground` |
 | Yüzey | `--surface`, `--surface-foreground` (shadcn uyumluluğu için `card`, `popover` aynı değere bağlı) | `bg-surface`, `bg-card` |
-| Ana renk | `--primary` (dolgu), `--primary-foreground`, `--link` (metin olarak primary; açık temada `#0B7C80`) | `bg-primary`, `text-link` |
+| Ana renk | `--primary` (dolgu), `--primary-foreground`, `--link` (metin olarak primary; açık temada `#086C70`) | `bg-primary`, `text-link` |
 | İkincil | `--secondary`, `--secondary-foreground` | `bg-secondary`, `border-secondary` |
 | Vurgu | `--accent`, `--accent-foreground` | `bg-accent` |
 | Sakin | `--muted` (hover/ikincil zemin), `--muted-foreground` | `bg-muted`, `text-muted-foreground` |
@@ -222,7 +222,7 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 | Tipografi | `--font-pixel` → `font-display`, `--font-body` → `font-sans` | `font-display`, `font-sans` |
 | Boşluk | Tailwind 4 varsayılan ölçeği (4px taban, `--spacing: 0.25rem`) | `p-4`, `gap-6` … |
 
-- `:root` koyu temadır; açık tema `.light` sınıfıyla gelir. `next-themes` sınıfı `<html>`'e yazar, seçim `localStorage`'da korunur (`defaultTheme="dark"`).
+- `:root` koyu temadır; açık tema `.light` sınıfıyla gelir. `next-themes` sınıfı `<html>`'e yazar, seçim `localStorage`'da korunur. `ThemeProvider` alan layout'larındadır: `area="public"` (`theme`, koyu) ve `area="panel"` (`theme-panel`, açık).
 - **Etkinlik teması:** `EventThemeScope` kapsayıcısı aynı değişkenleri `style` ile ezer (bkz. §14). Bileşenler hex içermediği için ek değişiklik gerekmez.
 
 ### Fontlar
