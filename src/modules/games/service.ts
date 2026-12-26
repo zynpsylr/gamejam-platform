@@ -13,7 +13,7 @@ import { getTeamAccess } from "@/modules/teams/access";
 import { requireGameOrganizer } from "./access";
 import { GAME_LIMITS, GameArchiveError, inspectGameArchive } from "./build";
 import { PUBLISH_TRANSITIONS, submissionWindow } from "./rules";
-import { finalVersionSchema, gameInfoSchema, gameRolesSchema, overrideFinalSchema, publicationSchema, screenshotSchema, versionNotesSchema } from "./schemas";
+import { finalVersionSchema, gameInfoSchema, gameRolesSchema, linkVersionSchema, overrideFinalSchema, publicationSchema, screenshotSchema, versionNotesSchema } from "./schemas";
 
 export const MAX_SCREENSHOTS = 6;
 
@@ -31,6 +31,13 @@ async function teamGame(tx: DbTx, teamId: string) {
   const game = await tx.game.findUnique({ where: { teamId } });
   if (!game) throw new ConflictError("Önce oyun bilgilerini kaydedin.");
   return game;
+}
+
+/** Sıradaki sürüm numarası; sürüm sınırı dolduysa hata. Etkinlik satırı kilitliyken çağrılır. */
+async function nextVersionNumber(tx: DbTx, gameId: string) {
+  const last = await tx.gameVersion.aggregate({ where: { gameId }, _max: { number: true }, _count: true });
+  if (last._count >= GAME_LIMITS.versionsPerGame) throw new ConflictError(`Bir oyun için en fazla ${GAME_LIMITS.versionsPerGame} sürüm eklenebilir.`);
+  return (last._max.number ?? 0) + 1;
 }
 
 export async function saveGameInfo(actor: Actor, teamId: string, raw: unknown) {
@@ -88,11 +95,9 @@ export async function uploadGameVersion(actor: Actor, teamId: string, file: File
     return await db.$transaction(async (tx) => {
       const { access } = await lockTeamWindow(tx, actor, teamId);
       const game = await teamGame(tx, teamId);
-      const last = await tx.gameVersion.aggregate({ where: { gameId: game.id }, _max: { number: true }, _count: true });
-      if (last._count >= GAME_LIMITS.versionsPerGame) throw new ConflictError(`Bir oyun için en fazla ${GAME_LIMITS.versionsPerGame} sürüm yüklenebilir.`);
       const created = await tx.gameVersion.create({
         data: {
-          id: versionId, gameId: game.id, number: (last._max.number ?? 0) + 1, notes, entryPath: build.entryPath, fileCount: build.fileCount,
+          id: versionId, gameId: game.id, number: await nextVersionNumber(tx, game.id), notes, entryPath: build.entryPath, fileCount: build.fileCount,
           totalBytes: build.totalBytes, archiveBytes: bytes.length, checksum: createHash("sha256").update(bytes).digest("hex"), createdById: actor.id,
         },
       });
@@ -103,6 +108,18 @@ export async function uploadGameVersion(actor: Actor, teamId: string, file: File
     await discardGameBuild(versionId);
     throw error;
   }
+}
+
+/** Unity, Godot gibi motorlarla yapılıp itch.io veya GitHub Releases'te yayınlanan oyun: sürüm, dosya yerine harici sayfanın adresini taşır. */
+export async function addLinkVersion(actor: Actor, teamId: string, raw: unknown) {
+  const { externalUrl, notes } = linkVersionSchema.parse(raw);
+  return db.$transaction(async (tx) => {
+    const { access } = await lockTeamWindow(tx, actor, teamId);
+    const game = await teamGame(tx, teamId);
+    const created = await tx.gameVersion.create({ data: { gameId: game.id, number: await nextVersionNumber(tx, game.id), notes, externalUrl, createdById: actor.id } });
+    await writeAudit(tx, { actorId: actor.id, eventId: access.team.eventId, action: "game.version_linked", entityType: "GameVersion", entityId: created.id, metadata: { number: created.number, externalUrl } });
+    return created;
+  });
 }
 
 /** Nihai teslim: takım bir sürümü jüriye gidecek sürüm olarak seçer. Son tarihe kadar değiştirilebilir; değişiklik yayın onayını sıfırlar. */

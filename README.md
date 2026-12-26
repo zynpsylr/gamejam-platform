@@ -101,7 +101,7 @@ Demo etkinlikleri:
 
 - **Oyun Geliştirme Kampı 2027:** başvurular açık. Başvuru formunu `@baun.edu.tr` biçiminde bir adresle deneyebilirsiniz; SMTP tanımlı değilse takip bağlantısı e-posta işçisinin (`npm run mail:worker`) günlüğüne yazılır. Demo transkriptli altı sentetik başvuru vardır; ikisi önceki etkinlikte kabul edilmemiş adaydır.
 - **Kış Game Jam 2026:** eğitim aşamasında. Eğitimler, QR ve elle yoklama, onaylı ve bekleyen hakediş, iki takım, yaratıcı girdiler, takım görevleri ve Devlog, sponsorlar, bütçe, ekipman, ikram, organizasyon görevleri, onay bekleyen bir fotoğraf ve 18 sentetik başvuruyla raporlar.
-- **Oyun Geliştirme Kampı 2025:** arşivlenmiş. Dört takım, dört oynanabilir oyun, üç jürinin puanları, ödüller, halk oyu, eğitim programı, sponsorlar, galeri, sertifikalar (biri iptal edilmiş) ve önceki yıl başvuruları.
+- **Oyun Geliştirme Kampı 2025:** arşivlenmiş. Dört takım, dört oyun (biri sitede yalıtılmış çerçevede oynanan HTML5 örneği, üçü Unity/Godot ile yapılmış gibi harici sayfaya bağlanan örnek kayıt; bağlantılar bilerek `example.com` adresidir), üç jürinin puanları, ödüller, halk oyu, eğitim programı, sponsorlar, galeri, sertifikalar (biri iptal edilmiş) ve önceki yıl başvuruları.
 
 Belge doğrulamayı denemek için `/verify` sayfasına katılımcı hesabıyla girip **Belgelerim**'deki numarayı yazın.
 

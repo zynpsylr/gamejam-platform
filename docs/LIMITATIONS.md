@@ -17,7 +17,7 @@ Bu liste 26 Aralık 2026 itibarıyla dürüst durumu gösterir. "Yapılmadı" ya
 
 | Gereksinim | Mevcut durum |
 | --- | --- |
-| Oyun indirme | HTML5 derleme sitede oynatılır; masaüstü sürümü harici bağlantıyla verilir, sunucuda çalıştırılabilir dosya barındırılmaz (güvenlik gereği). |
+| Oyun indirme | HTML5 derleme sitede oynatılır; diğer oyunlar (Unity, Godot…) itch.io veya GitHub Releases gibi harici sayfa bağlantısıyla teslim edilir. Harici sayfanın teslimden sonra değişmediği denetlenmez. Sunucuda çalıştırılabilir dosya barındırılmaz (güvenlik gereği). |
 | Zararlı dosya kontrolü | Uzantı, gerçek içerik (sihirli bayt), boyut, ZIP yol/bomba denetimi, Office/ZIP materyallerinde makro ve çalıştırılabilir dosya kontrolü (yalnızca dosya adlarına bakar) ve görsellerin yeniden kodlanması var. ClamAV taraması isteğe bağlıdır (`CLAMAV_HOST`); boşken tarama yapılmaz. Tanımlı ama ulaşılamıyorsa yükleme reddedilir. Protokol sahte bir sunucuyla test edildi, gerçek bir clamd ile **denenmedi**. clamd `StreamMaxLength` en az 80 MB olmalıdır. |
 | Medya kotası | Kota özelliğinden önce yüklenmiş içerikler 0 bayt sayılır. |
 | Büyük aday listesi | Sıralama ekranı kategori başına ilk 200 adayı çizer; tam liste dışa aktarımdadır. |

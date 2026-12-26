@@ -1,9 +1,9 @@
 /**
- * Arşivlenmiş 2025 etkinliğinin tam içeriği: ek takımlar ve oynanabilir oyunlar, jüri puanları, ödüller, halk oyları, eğitim programı,
+ * Arşivlenmiş 2025 etkinliğinin tam içeriği: ek takımlar ve harici sayfaya bağlanan oyunları (Unity, Godot), jüri puanları, ödüller, halk oyları, eğitim programı,
  * yarışma teması, sponsorlar ve galeri. Kişiler ve kurumlar kurgusaldır. Tekrar çalıştırılabilir (2. takım varsa dokunmaz).
  */
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PrismaClient } from "../src/generated/prisma/client";
 
@@ -21,31 +21,49 @@ async function storeImage(source: string, width: number, height: number) {
 
 /** Galeri için örnek görsel: projenin kendi piksel çizimlerinden biri (gerçek kişi fotoğrafı kullanılmaz). */
 export const writeArtworkPhoto = (file: string) => storeImage(path.join(import.meta.dirname, "..", "public", "images", file), 1200, 900);
-/** Demo oyunların kapakları, oyunların kendi ekran görüntüleridir. */
-const writeGameCover = (name: string) => storeImage(path.join(import.meta.dirname, "demo-games", "covers", name + ".webp"), 1280, 720);
+/** Örnek oyunların kapakları: ilk oyununki kendi ekran görüntüsü, harici bağlantılı örneklerinki projenin piksel çizimlerinden kesitlerdir. */
+const writeGameCover = (name: string) => storeImage(path.join(import.meta.dirname, "demo-covers", name + ".webp"), 1280, 720);
 
 const ENTRIES = [
   {
     team: "Gece Bekçileri", bio: "Karanlıktan korkmayan üç kişilik ekip.", people: [["Umut Demo", "PROGRAMMER", "Oynanış programlama"], ["Yaprak Demo", "DESIGNER", "Çizim ve arayüz"], ["Sarp Demo", "PROGRAMMER", "Bölüm tasarımı, ses"]],
-    dir: "golge-gecidi", title: "Gölge Geçidi", genre: "Bulmaca", summary: "Taşları doğru sırayla yakıp karanlık geçidi aydınlat.", description: "Durmuş bir saatin içindeki geçitte her taş komşularını da etkiler. Bütün taşları aynı anda yakmayı başar; her bölüm biraz daha karışır.\n\nBu oyun demo verisidir.",
-    controls: "Ok tuşları: seç · Boşluk/Enter veya dokunma: bas · R: bölümü yeniden başlat", scores: [[8, 9, 9, 8, 8], [8, 9, 8, 9, 8], [9, 8, 9, 8, 7]],
+    slug: "golge-gecidi", title: "Gölge Geçidi", engine: "Unity", technologies: ["C#", "Aseprite"], genre: "Bulmaca", summary: "Taşları doğru sırayla yakıp karanlık geçidi aydınlat.", description: "Durmuş bir saatin içindeki geçitte her taş komşularını da etkiler. Bütün taşları aynı anda yakmayı başar; her bölüm biraz daha karışır.\n\nÖrnek kayıttır; oyun bağlantısı gerçek bir oyuna gitmez.",
+    controls: "Ok tuşları: seç · Boşluk/Enter: bas · R: bölümü yeniden başlat", scores: [[8, 9, 9, 8, 8], [8, 9, 8, 9, 8], [9, 8, 9, 8, 7]],
   },
   {
     team: "Ahşap Kule", bio: "Basit fikir, sağlam denge.", people: [["Efe Demo", "PROGRAMMER", "Fizik ve kontroller"], ["Nil Demo", "DESIGNER", "Görsel tasarım"], ["Toprak Demo", "PROGRAMMER", "Oyun döngüsü"]],
-    dir: "kopru-ustasi", title: "Köprü Ustası", genre: "Arcade", summary: "Kalasları tam zamanında bırak, köprünün kulesini göğe yükselt.", description: "Saat durmadan önce köprüyü bitirmen gerekiyor. Kaçırdığın her santim kalası kısaltır; dikkatin dağılırsa kule çöker.\n\nBu oyun demo verisidir.",
-    controls: "Boşluk veya dokunma: kalası bırak", scores: [[8, 7, 7, 7, 9], [7, 7, 7, 8, 9], [8, 6, 7, 7, 8]],
+    slug: "kopru-ustasi", title: "Köprü Ustası", engine: "Godot", technologies: ["GDScript", "Blender"], genre: "Arcade", summary: "Kalasları tam zamanında bırak, köprünün kulesini göğe yükselt.", description: "Saat durmadan önce köprüyü bitirmen gerekiyor. Kaçırdığın her santim kalası kısaltır; dikkatin dağılırsa kule çöker.\n\nÖrnek kayıttır; oyun bağlantısı gerçek bir oyuna gitmez.",
+    controls: "Boşluk: kalası bırak", scores: [[8, 7, 7, 7, 9], [7, 7, 7, 8, 9], [8, 6, 7, 7, 8]],
   },
   {
     team: "Uçan Zarflar", bio: "Rüzgârın götürdüğü yere mektup taşır.", people: [["Alya Demo", "PROGRAMMER", "Oynanış programlama"], ["Çınar Demo", "DESIGNER", "Karakter ve animasyon"], ["Mina Demo", "DESIGNER", "Arka planlar, ses"]],
-    dir: "ruzgar-postasi", title: "Rüzgâr Postası", genre: "Aksiyon", summary: "Posta kuşuyla kulelerin arasından süzül, mektupları yetiştir.", description: "Zaman durduğunda yalnızca rüzgâr esmeye devam eder. Kulelerin arasından geçerek kasabanın mektuplarını topla.\n\nBu oyun demo verisidir.",
-    controls: "Boşluk, yukarı ok veya dokunma: yüksel", scores: [[7, 8, 7, 9, 7], [8, 7, 6, 9, 7], [7, 8, 7, 9, 6]],
+    slug: "ruzgar-postasi", title: "Rüzgâr Postası", engine: "Unity", technologies: ["C#", "Photoshop", "FMOD"], genre: "Aksiyon", summary: "Posta kuşuyla kulelerin arasından süzül, mektupları yetiştir.", description: "Zaman durduğunda yalnızca rüzgâr esmeye devam eder. Kulelerin arasından geçerek kasabanın mektuplarını topla.\n\nÖrnek kayıttır; oyun bağlantısı gerçek bir oyuna gitmez.",
+    controls: "Boşluk veya yukarı ok: yüksel", scores: [[7, 8, 7, 9, 7], [8, 7, 6, 9, 7], [7, 8, 7, 9, 6]],
   },
 ] as const;
+
+/** Gerçek bir kişinin itch.io sayfasına gitmemek için örnek amaçlı ayrılmış example.com adresi kullanılır. */
+const exampleUrl = (slug: string) => `https://example.com/itch-io/${slug}`;
+const gameDetails = (e: (typeof ENTRIES)[number]) => ({ summary: e.summary, description: e.description, controls: e.controls, engine: e.engine, technologies: [...e.technologies] });
+
+/** Eski seed bu oyunları sitede oynanan küçük HTML5 oyunları olarak ekliyordu; önceden doldurulmuş veritabanında harici bağlantıya çevirir. */
+async function convertBundledGames(db: PrismaClient, eventId: string) {
+  for (const entry of ENTRIES) {
+    const game = await db.game.findFirst({ where: { eventId, title: entry.title, engine: "HTML5 Canvas" }, select: { id: true, finalVersionId: true } });
+    if (!game?.finalVersionId) continue;
+    const cover = await writeGameCover(entry.slug);
+    await db.$transaction([
+      db.gameVersion.update({ where: { id: game.finalVersionId }, data: { entryPath: null, checksum: null, fileCount: 0, totalBytes: 0, archiveBytes: 0, externalUrl: exampleUrl(entry.slug) } }),
+      db.game.update({ where: { id: game.id }, data: { ...gameDetails(entry), coverKey: cover.key } }),
+    ]);
+    await rm(storageDir("games", game.finalVersionId), { recursive: true, force: true });
+  }
+}
 
 type Input = { eventId: string; organizerId: string; instructorId: string; assistantId: string; juryIds: string[]; at: (days: number, hourUtc?: number) => Date };
 
 export async function seedArchiveContent(db: PrismaClient, { eventId, organizerId, instructorId, assistantId, juryIds, at }: Input) {
-  if (await db.team.findFirst({ where: { eventId, number: 2 }, select: { id: true } })) return;
+  if (await db.team.findFirst({ where: { eventId, number: 2 }, select: { id: true } })) return convertBundledGames(db, eventId);
   const criteria = await db.evaluationCriterion.findMany({ where: { eventId }, orderBy: { sortOrder: "asc" }, select: { id: true } });
   const score = async (gameId: string, versionId: string, juryId: string, values: readonly number[], comment: string) => {
     const assignment = await db.juryAssignment.create({ data: { eventId, juryId, gameId } });
@@ -72,14 +90,9 @@ export async function seedArchiveContent(db: PrismaClient, { eventId, organizerI
       people.push({ id: user.id, gameIndex: i + 1 });
     }
     const team = await db.team.create({ data: { eventId, number: i + 2, name: entry.team, bio: entry.bio, members: { create: members } } });
-    const dir = path.join(import.meta.dirname, "demo-games", entry.dir);
-    const files = await Promise.all((await readdir(dir)).map(async (name) => ({ name, data: await readFile(path.join(dir, name)) })));
-    const bytes = files.reduce((n, f) => n + f.data.length, 0);
-    const image = await writeGameCover(entry.dir);
-    const game = await db.game.create({ data: { eventId, teamId: team.id, title: entry.title, genre: entry.genre, summary: entry.summary, description: entry.description, controls: entry.controls, engine: "HTML5 Canvas", technologies: ["JavaScript", "Canvas 2D"], coverKey: image.key } });
-    const version = await db.gameVersion.create({ data: { gameId: game.id, number: 1, notes: "Game Jam teslimi", entryPath: "index.html", fileCount: files.length, totalBytes: bytes, archiveBytes: bytes, checksum: createHash("sha256").update(Buffer.concat(files.map((f) => f.data))).digest("hex"), createdById: members[0].userId, createdAt: at(-384) } });
-    await mkdir(storageDir("games", version.id), { recursive: true });
-    for (const f of files) await writeFile(storageDir("games", version.id, f.name), f.data);
+    const image = await writeGameCover(entry.slug);
+    const game = await db.game.create({ data: { eventId, teamId: team.id, title: entry.title, genre: entry.genre, coverKey: image.key, ...gameDetails(entry) } });
+    const version = await db.gameVersion.create({ data: { gameId: game.id, number: 1, notes: "Game Jam teslimi", externalUrl: exampleUrl(entry.slug), createdById: members[0].userId, createdAt: at(-384) } });
     await db.game.update({ where: { id: game.id }, data: { finalVersionId: version.id, submittedAt: at(-383, 6), submittedById: members[0].userId, publishStatus: "APPROVED", publishedAt: at(-382, 7 + i), reviewedById: organizerId } });
     for (const [j, values] of entry.scores.entries()) await score(game.id, version.id, juryIds[j], values, "Süreye göre tamamlanmış, oynanabilir bir prototip.");
     games.push(game.id);

@@ -1223,18 +1223,20 @@ model Game {
   @@map("games")
 }
 
-/// Yüklenen HTML5 derlemesi. Sürümler silinmez ve değiştirilmez; dosyalar STORAGE_DIR/games/<id>/ altında, yalnızca oyun origin'inden sunulur.
+/// Teslim sürümü: ya yüklenen HTML5 derlemesi (`entryPath`) ya da oyunun yayınlandığı harici sayfa (`externalUrl`: itch.io, GitHub Releases…); CHECK kısıtı ikisinden tam birini ister.
+/// Sürümler silinmez ve değiştirilmez; derleme dosyaları STORAGE_DIR/games/<id>/ altında, yalnızca oyun origin'inden sunulur.
 model GameVersion {
   id           String       @id @default(uuid()) @db.Uuid
   gameId       String       @db.Uuid
   game         Game         @relation("GameVersions", fields: [gameId], references: [id], onDelete: Restrict)
   number       Int
   notes        String?
-  entryPath    String
-  fileCount    Int
-  totalBytes   Int
-  archiveBytes Int
-  checksum     String
+  entryPath    String?
+  externalUrl  String?
+  fileCount    Int          @default(0)
+  totalBytes   Int          @default(0)
+  archiveBytes Int          @default(0)
+  checksum     String?
   createdById  String?      @db.Uuid
   createdBy    User?        @relation("GameVersionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
   finalFor     Game?        @relation("GameFinalVersion")

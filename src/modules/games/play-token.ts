@@ -34,7 +34,9 @@ export function hasSeparateGamesOrigin() {
   return !!env().GAMES_ORIGIN && new URL(env().GAMES_ORIGIN!).host !== new URL(env().APP_URL).host;
 }
 
-export function playUrl(version: { id: string; entryPath: string }, ttlSeconds: number) {
+/** Sitede oynatma adresi. Harici bağlantıyla teslim edilen sürümün sitede dosyası yoktur; null döner. */
+export function playUrl(version: { id: string; entryPath: string | null }, ttlSeconds: number) {
+  if (!version.entryPath) return null;
   const entry = version.entryPath.split("/").map(encodeURIComponent).join("/");
   return `${gamesOrigin()}/play/${version.id}/${createPlayToken(version.id, ttlSeconds)}/${entry}`;
 }

@@ -10,7 +10,7 @@ import { FormField } from "@/components/shared/form-field";
 import { AdminForm } from "@/components/forms/application-admin-forms";
 import { ActionButton, selectClass } from "@/components/forms/training-forms";
 import {
-  addScreenshotAction, overrideFinalVersionAction, removeScreenshotAction, reviewPublicationAction, saveGameInfoAction, saveGameRolesAction, setGameCoverAction, submitFinalVersionAction,
+  addLinkVersionAction, addScreenshotAction, overrideFinalVersionAction, removeScreenshotAction, reviewPublicationAction, saveGameInfoAction, saveGameRolesAction, setGameCoverAction, submitFinalVersionAction,
 } from "@/modules/games/actions";
 
 export const PUBLISH_LABELS = { PENDING: "Yayın onayı bekliyor", APPROVED: "Yayında", REJECTED: "Reddedildi", HIDDEN: "Gizlendi" } as const;
@@ -102,6 +102,16 @@ export function VersionUploadForm({ teamId, disabled }: { teamId: string; disabl
       </fieldset>
       {notice ? <Alert tone={notice.ok ? "success" : "danger"}>{notice.text}</Alert> : null}
     </form>
+  );
+}
+
+/** Harici sayfada yayınlanan oyunun teslimi (Unity, Godot, Unreal…). */
+export function LinkVersionForm({ teamId, disabled }: { teamId: string; disabled: boolean }) {
+  return (
+    <AdminForm disabled={disabled} label="Bağlantıyı ekle" submit={(d) => addLinkVersionAction(teamId, { externalUrl: d.get("externalUrl"), notes: d.get("notes") })}>
+      <FormField id="link-url" label="Oyun sayfası bağlantısı" hint="Unity, Godot veya başka bir motorla yapıp itch.io ya da GitHub Releases'te yayınladığınız oyunun adresi."><Input id="link-url" name="externalUrl" type="url" required maxLength={500} placeholder="https://takim.itch.io/oyun" /></FormField>
+      <FormField id="link-notes" label="Bağlantı notu (isteğe bağlı)"><Input id="link-notes" name="notes" maxLength={1000} placeholder="Windows ve tarayıcı sürümü" /></FormField>
+    </AdminForm>
   );
 }
 
