@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { NotFoundError, ValidationError } from "@/lib/errors";
-import { getHomePageData } from "@/modules/events/queries";
+import { getHomePageData, getPublicEventArchive } from "@/modules/events/queries";
 import { setMemberVisibility } from "@/modules/events/service";
 import { addMembership, createActor, createTestEvent, createTestUser, resetDatabase } from "../helpers/factories";
 
@@ -57,19 +57,26 @@ describe("ana sayfa verisi", () => {
 describe("ekip üyesi görünürlüğü", () => {
   beforeEach(resetDatabase);
 
-  it("organizatör kendi etkinliğinde açar, denetim kaydı yazılır; jüri gösterilemez", async () => {
+  it("organizatör kendi etkinliğinde açar, denetim kaydı yazılır; katılımcı gösterilemez", async () => {
     const event = await createTestEvent({ publishStatus: "PUBLISHED" });
     const organizer = await createActor();
     await addMembership(event.id, organizer.id, "ORGANIZER");
     const instructor = await createTestUser();
     const membership = await addMembership(event.id, instructor.id, "INSTRUCTOR");
     const jury = await addMembership(event.id, (await createTestUser()).id, "JURY");
+    const participant = await addMembership(event.id, (await createTestUser()).id, "PARTICIPANT");
 
     await setMemberVisibility(organizer, membership.id, { isPublic: true });
     expect((await db.eventMembership.findUniqueOrThrow({ where: { id: membership.id } })).isPublic).toBe(true);
     expect(await db.auditLog.count({ where: { action: "event.member_visibility_changed", entityId: membership.id } })).toBe(1);
 
-    await expect(setMemberVisibility(organizer, jury.id, { isPublic: true })).rejects.toBeInstanceOf(ValidationError);
+    await expect(setMemberVisibility(organizer, participant.id, { isPublic: true })).rejects.toBeInstanceOf(ValidationError);
+
+    // Jüri adı yalnızca izin verilmişse ve sonuçlar yayınlandıysa genel sayfada görünür.
+    await setMemberVisibility(organizer, jury.id, { isPublic: true });
+    expect((await getPublicEventArchive(event.id))?.jury).toEqual([]);
+    await db.event.update({ where: { id: event.id }, data: { resultsPublishedAt: new Date() } });
+    expect((await getPublicEventArchive(event.id))?.jury.map((j) => j.id)).toEqual([jury.id]);
   });
 
   it("yetkisiz kullanıcı için kayıt bulunamadı döner", async () => {

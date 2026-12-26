@@ -95,4 +95,28 @@ describe("duyurular ve bildirimler", () => {
     expect(await db.emailOutbox.findFirst({ where: { dedupeKey: { startsWith: "jury-reminder:" } } })).toMatchObject({ to: jury.email });
     expect(await db.notification.count({ where: { userId: jury.id } })).toBe(1);
   });
+
+  it("başvuru, katılım onayı ve eğitim hatırlatmaları yalnızca son 24 saatte ve bir kez gider", async () => {
+    const { event, participant, instructor, jury } = await setup();
+    const now = Date.now();
+    const count = (key: string) => db.emailOutbox.count({ where: { dedupeKey: { startsWith: key } } });
+    const faculty = await db.faculty.create({ data: { name: "Mühendislik Fakültesi" } });
+    const apply = (n: number, status: "SUBMITTED" | "ACCEPTED") => db.application.create({ data: { eventId: event.id, email: `aday${n}@ogr.balikesir.edu.tr`, fullName: "Aday " + n, studentNumber: "20261000" + n, phone: "5550000000", facultyId: faculty.id, departmentName: "Bilgisayar", grade: 2, gpa: "3.10", category: "PROGRAMMER", status } });
+    await apply(1, "SUBMITTED");
+    const accepted = await apply(2, "ACCEPTED");
+    await db.admission.create({ data: { applicationId: accepted.id, eventId: event.id, responseDeadline: new Date(now + 48 * H) } });
+    const training = await db.training.create({ data: { eventId: event.id, title: "Godot", startsAt: new Date(now + 40 * H), endsAt: new Date(now + 42 * H), instructors: { create: { userId: instructor.id, role: "INSTRUCTOR" } } } });
+    await sendScheduledReminders();
+    expect([await count("application-reminder:"), await count("admission-reminder:"), await count("training-reminder:")]).toEqual([0, 0, 0]);
+
+    await db.event.update({ where: { id: event.id }, data: { phase: "APPLICATION", applicationClosesAt: new Date(now + 5 * H), startsAt: new Date(now + 20 * H) } });
+    await db.admission.updateMany({ data: { responseDeadline: new Date(now + 3 * H) } });
+    await db.training.update({ where: { id: training.id }, data: { startsAt: new Date(now + 4 * H), endsAt: new Date(now + 6 * H) } });
+    await sendScheduledReminders();
+    await sendScheduledReminders();
+    expect([await count("application-reminder:"), await count("admission-reminder:"), await count("training-reminder:")]).toEqual([1, 1, 2]);
+    const recipients = (await db.emailOutbox.findMany({ where: { dedupeKey: { startsWith: "training-reminder:" } } })).map((m) => m.to).sort();
+    expect(recipients).toEqual([participant.email, instructor.email].sort());
+    expect(recipients).not.toContain(jury.email);
+  });
 });

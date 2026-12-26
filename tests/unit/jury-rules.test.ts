@@ -36,4 +36,14 @@ describe("jüri puanlama", () => {
     expect(juryWindow({ juryStartsAt: h(-3), juryEndsAt: h(-1) }, now)).toMatchObject({ open: false, ended: true });
     expect(voteWindow({ publicVoteStartsAt: h(-1), publicVoteEndsAt: null }, now).open).toBe(false);
   });
+
+  it("eşit puanda ağırlığı yüksek ölçütün ortalaması öne geçirir", () => {
+    const equal = [{ id: "a", maxScore: 10, weight: 50 }, { id: "b", maxScore: 10, weight: 30 }, { id: "c", maxScore: 10, weight: 20 }];
+    // 5*50+5*30+5*20 = 500 = 2*50+10*30+5*20
+    const rows = computeResults(games.slice(0, 2), equal, [
+      { gameId: "g2", scores: [{ criterionId: "a", score: 2 }, { criterionId: "b", score: 10 }, { criterionId: "c", score: 5 }] },
+      { gameId: "g1", scores: [{ criterionId: "a", score: 5 }, { criterionId: "b", score: 5 }, { criterionId: "c", score: 5 }] },
+    ]);
+    expect(rows.map((r) => [r.game.id, r.rank, r.tieBroken])).toEqual([["g1", 1, true], ["g2", 2, true]]);
+  });
 });

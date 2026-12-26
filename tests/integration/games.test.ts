@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { readGameFile } from "@/lib/storage";
-import { addScreenshot, overrideFinalVersion, reviewPublication, saveGameInfo, setGameCover, submitFinalVersion, uploadGameVersion } from "@/modules/games/service";
+import { addScreenshot, overrideFinalVersion, reviewPublication, saveGameInfo, saveGameRoles, setGameCover, submitFinalVersion, uploadGameVersion } from "@/modules/games/service";
 import { getGameImage, getPublicGame, getPublicGames, getTeamGame } from "@/modules/games/queries";
 import { createPlayToken, verifyPlayToken } from "@/modules/games/play-token";
 import { createActor, createTestEvent, resetDatabase } from "../helpers/factories";
@@ -78,6 +78,21 @@ describe("oyun teslimi", () => {
     expect(await db.gameVersion.count({ where: { gameId: game.id } })).toBe(2);
   });
 
+  it("eşzamanlı yükleme ve teslimde sürüm numarası tekrarlanmaz, tek nihai sürüm kalır", async () => {
+    const { a, b, team } = await setup();
+    await saveGameInfo(a, team.id, { title: "Fener", version: 0 });
+    const uploads = await Promise.allSettled([a, b, a, b].map((actor, i) => uploadGameVersion(actor, team.id, build("v" + i), {})));
+    const versions = uploads.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    expect(versions.map((v) => v.number).sort()).toEqual([1, 2, 3, 4]);
+    const submits = await Promise.allSettled(versions.map((v, i) => submitFinalVersion(i % 2 ? b : a, team.id, { versionId: v.id })));
+    expect(submits.every((r) => r.status === "fulfilled")).toBe(true);
+    const game = await db.game.findUniqueOrThrow({ where: { teamId: team.id } });
+    // Kayıtlı nihai sürüm, denetim kaydındaki teslimlerden biridir ve yarım durum kalmaz.
+    expect(versions.map((v) => v.id)).toContain(game.finalVersionId);
+    expect(game.submittedAt).not.toBeNull();
+    expect(await db.auditLog.count({ where: { action: "game.submitted" } })).toBe(4);
+  });
+
   it("teslim açılmadan yükleme yapılamaz", async () => {
     const { event, a, team } = await setup();
     await db.event.update({ where: { id: event.id }, data: { competitionStartsAt: new Date(Date.now() + H) } });
@@ -122,5 +137,21 @@ describe("oyun teslimi", () => {
     expect(verifyPlayToken(id, token, Date.now() + 61_000)).toBe(false);
     expect(verifyPlayToken(id, token.replace(/.$/, (c) => (c === "A" ? "B" : "A")))).toBe(false);
     expect(verifyPlayToken(id, "../../etc")).toBe(false);
+  });
+
+  it("oyun türü galeride süzülür; üye görevleri yalnızca takımın aktif üyelerine yazılır ve oyun sayfasında görünür", async () => {
+    const { organizer, a, b, outsider, team } = await setup();
+    await saveGameInfo(a, team.id, { title: "Fener", genre: "Bulmaca", version: 0 });
+    await saveGameRoles(b, team.id, { roles: { [a.id]: "Oynanış programlama", [b.id]: " Çizim " } });
+    await expect(saveGameRoles(a, team.id, { roles: { [outsider.id]: "Ses" } })).rejects.toThrow(/üyesi bulunamadı/);
+    await expect(saveGameRoles(organizer, team.id, { roles: { [a.id]: "X" } })).rejects.toThrow(/bulunamadı/);
+    const v = await uploadGameVersion(a, team.id, build("v1"), {});
+    await submitFinalVersion(a, team.id, { versionId: v.id });
+    const game = await db.game.findUniqueOrThrow({ where: { teamId: team.id } });
+    await reviewPublication(organizer, game.id, { status: "APPROVED", version: game.version });
+    expect((await getPublicGame(game.id)).team.members.map((m) => m.gameRole).sort()).toEqual(["Oynanış programlama", "Çizim"].sort());
+    const hit = await getPublicGames({ genre: "bulmaca" });
+    expect([hit.total, hit.genres]).toEqual([1, ["Bulmaca"]]);
+    expect((await getPublicGames({ genre: "Yarış" })).games).toHaveLength(0);
   });
 });

@@ -84,4 +84,29 @@ describe("medya ve galeri", () => {
     await expect(resolveReport(organizer, photoReport.id, { action: "DISMISS" })).rejects.toThrow(/zaten/);
     expect(await db.auditLog.count({ where: { action: "media.report_hide" } })).toBe(2);
   });
+
+  it("depolama kotası eş zamanlı yüklemede de aşılmaz; video kotaya girmez", async () => {
+    const { event, organizer, a } = await setup();
+    const first = await uploadMedia(organizer, event.id, await photo(), { visibility: "PUBLIC" });
+    expect(first.sizeBytes).toBeGreaterThan(0);
+    // 1 MB kotada yalnızca bir fotoğraflık yer bırakılır.
+    await db.eventSettings.update({ where: { eventId: event.id }, data: { mediaQuotaMb: 1 } });
+    await db.mediaItem.update({ where: { id: first.id }, data: { sizeBytes: 1024 * 1024 - first.sizeBytes } });
+    const results = await Promise.allSettled([uploadMedia(organizer, event.id, await photo(), { visibility: "PUBLIC" }), uploadMedia(a, event.id, await photo(), { visibility: "PUBLIC" })]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(String((results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason)).toMatch(/kotası doldu/);
+    await expect(uploadMedia(organizer, event.id, null, { visibility: "PUBLIC", videoUrl: "https://youtu.be/abcdef123" })).resolves.toBeTruthy();
+    expect((await getMediaAdmin(organizer, event.id)).storage).toEqual({ usedBytes: 1024 * 1024, quotaBytes: 1024 * 1024 });
+  });
+
+  it("galeri tarih filtresi Türkiye gününe göre çalışır ve sayfalanır", async () => {
+    const { event } = await setup();
+    // 9 Mayıs 22:30 UTC, Türkiye'de 10 Mayıs 01:30'dur.
+    await db.mediaItem.createMany({ data: Array.from({ length: 30 }, (_, i) => ({ eventId: event.id, videoUrl: "https://youtu.be/video" + i, status: "APPROVED" as const, visibility: "PUBLIC" as const, createdAt: new Date(i < 26 ? "2026-05-09T22:30:00Z" : "2026-05-20T10:00:00Z") })) });
+    const day = await getPublicGallery({ from: "2026-05-10", to: "2026-05-10" });
+    expect([day.total, day.pageCount, day.items.length]).toEqual([26, 2, 24]);
+    expect((await getPublicGallery({ from: "2026-05-10", to: "2026-05-10", page: 2 })).items).toHaveLength(2);
+    expect((await getPublicGallery({ to: "2026-05-09" })).total).toBe(0);
+    expect((await getPublicGallery({ page: 99 })).page).toBe(2);
+  });
 });

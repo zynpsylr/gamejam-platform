@@ -50,7 +50,7 @@ test.describe("ana sayfa", () => {
 
   test("diğer, geçmiş etkinlikler ve SSS; oyun vitrini yalnızca yayınlanmış oyunu, sponsor bölümü sahte kayıt içermez", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("region", { name: "Yayındaki diğer etkinlikler" })).toContainText("Kış Game Jam 2026");
+    await expect(page.getByRole("region", { name: "Devam eden ve yaklaşan etkinlikler" })).toContainText("Kış Game Jam 2026");
     await expect(page.getByRole("region", { name: "Geçmiş etkinlikler" })).toContainText("Oyun Geliştirme Kampı 2025");
     // Oyun vitrini veritabanındaki yayın onaylı oyunu gösterir (seed: arşivlenmiş 2025 kampının demo oyunu); sponsor modülü henüz yok.
     const games = page.getByRole("region", { name: "Oyunlar", exact: true });

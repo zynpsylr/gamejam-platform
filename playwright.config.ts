@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 import { config } from "dotenv";
 
 // E2E testleri ayrı test veritabanını (.env.test) kullanır.
-config({ path: ".env.test", override: true, quiet: true });
+// Paket parçalara bölünüp aynı anda çalıştırılacaksa her parçaya ayrı ortam dosyası (ayrı veritabanı, port, depo) verilir.
+config({ path: process.env.E2E_ENV_FILE ?? ".env.test", override: true, quiet: true });
 
 const port = Number(new URL(process.env.APP_URL ?? "http://localhost:3100").port || 3100);
 

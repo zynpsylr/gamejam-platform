@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getApplicationCta,
-  getCountdownTarget,
+  getCountdownTarget, getPublicPhaseLabel, showsCompetitionContent,
   getJourneyStates,
   isPastEvent,
   selectFeaturedEvent,
@@ -89,5 +89,21 @@ describe("süreç haritası ve geçmiş etkinlik", () => {
     expect(isPastEvent({ ...ev("1", "COMPLETED", [-50, -40, -30, -20]), publishStatus: "ARCHIVED" }, now)).toBe(true);
     expect(isPastEvent({ ...ev("1", "TRAINING", [-50, -40, -30, -1]), publishStatus: "PUBLISHED" }, now)).toBe(true);
     expect(isPastEvent({ ...ev("1", "TRAINING", [-50, -40, -30, 3]), publishStatus: "PUBLISHED" }, now)).toBe(false);
+  });
+});
+
+describe("ziyaretçiye gösterilen aşama", () => {
+  const event = { id: "e", phase: "APPLICATION" as const, applicationOpensAt: new Date("2026-01-10"), applicationClosesAt: new Date("2026-01-20"), startsAt: null, endsAt: null };
+
+  it("başvuru etiketi tarihe göre değişir; diğer aşamalar kendi adını alır", () => {
+    expect(getPublicPhaseLabel(event, new Date("2026-01-05"))).toBe("Başvurular yakında");
+    expect(getPublicPhaseLabel(event, new Date("2026-01-15"))).toBe("Başvurular açık");
+    expect(getPublicPhaseLabel(event, new Date("2026-01-25"))).toBe("Başvurular kapandı");
+    expect(getPublicPhaseLabel({ ...event, phase: "TRAINING" }, new Date("2026-01-25"))).toBe("Eğitimler sürüyor");
+  });
+
+  it("takım, oyun ve galeri yalnızca Game Jam aşamasından itibaren görünür", () => {
+    expect((["APPLICATION", "TRAINING", "TEAM_FORMATION"] as const).map(showsCompetitionContent)).toEqual([false, false, false]);
+    expect((["COMPETITION", "RESULTS", "COMPLETED"] as const).map(showsCompetitionContent)).toEqual([true, true, true]);
   });
 });

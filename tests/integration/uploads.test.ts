@@ -7,6 +7,7 @@ import { createEvent, updateEventTheme, updateEventThemeImage } from "@/modules/
 import { addMaterial, setMaterialActive, createTraining } from "@/modules/trainings/service";
 import { getMaterialFile } from "@/modules/trainings/queries";
 import { getUploadedImage } from "@/modules/uploads/queries";
+import { updateTeamLogo } from "@/modules/teams/service";
 import { updateOwnPhoto } from "@/modules/users/service";
 import { toLocalDateTimeInput } from "@/utils/datetime";
 import { addMembership, createActor, createTestEvent, resetDatabase } from "../helpers/factories";
@@ -14,7 +15,7 @@ import { addMembership, createActor, createTestEvent, resetDatabase } from "../h
 vi.mock("@/lib/mail", () => ({ sendMail: vi.fn(async () => ({ delivered: false, reason: "NOT_CONFIGURED" })) }));
 const png = async () => new File([new Uint8Array(await sharp({ create: { width: 900, height: 300, channels: 3, background: "#ff6fae" } }).png().toBuffer())], "foto.png", { type: "image/png" });
 const key = (url: string | null) => url!.slice(UPLOAD_URL_PREFIX.length);
-const theme = { primaryColor: "#12DDE3", secondaryColor: "#0957B8", accentColor: "#A3F34B", backgroundColor: "#07152F", surfaceColor: "#0C2850", textColor: "#F4F8FF", displayFont: "PIXELIFY_SANS", mascotImageUrl: "", logoUrl: "", coverImageUrl: "" };
+const theme = { primaryColor: "#12DDE3", secondaryColor: "#0957B8", accentColor: "#A3F34B", backgroundColor: "#07152F", surfaceColor: "#0C2850", textColor: "#F4F8FF", displayFont: "PIXELIFY_SANS", mascotImageUrl: "", logoUrl: "", coverImageUrl: "", homeSections: ["ABOUT"] };
 
 describe("görsel ve materyal yükleme", () => {
   beforeEach(resetDatabase);
@@ -85,5 +86,23 @@ describe("görsel ve materyal yükleme", () => {
     await expect(getMaterialFile(instructor, material.id)).resolves.toBeTruthy();
     const link = await addMaterial(instructor, training.id, { title: "Bağlantı", url: "https://example.com/a" });
     await expect(getMaterialFile(instructor, link.id)).rejects.toThrow();
+  });
+
+  it("takım logosunu üye yükler; oyun yayınlanana kadar yalnızca takımı görenlere açıktır", async () => {
+    const event = await createTestEvent({ publishStatus: "PUBLISHED", teamsPublishedAt: new Date() });
+    const [member, outsider] = await Promise.all([createActor(), createActor()]);
+    await addMembership(event.id, member.id, "PARTICIPANT");
+    const team = await db.team.create({ data: { eventId: event.id, number: 1, name: "Takım 1", members: { create: { eventId: event.id, userId: member.id, category: "PROGRAMMER" } } } });
+    await expect(updateTeamLogo(outsider, team.id, await png())).rejects.toThrow(/bulunamadı/);
+    const { url } = await updateTeamLogo(member, team.id, await png());
+    await expect(getUploadedImage(member, key(url))).resolves.toMatchObject({ isPublic: false });
+    await expect(getUploadedImage(outsider, key(url))).rejects.toThrow();
+    await expect(getUploadedImage(null, key(url))).rejects.toThrow();
+    const game = await db.game.create({ data: { eventId: event.id, teamId: team.id, title: "Oyun" } });
+    const version = await db.gameVersion.create({ data: { gameId: game.id, number: 1, entryPath: "index.html", fileCount: 1, totalBytes: 1, archiveBytes: 1, checksum: "x" } });
+    await db.game.update({ where: { id: game.id }, data: { finalVersionId: version.id, submittedAt: new Date(), publishStatus: "APPROVED", publishedAt: new Date() } });
+    await expect(getUploadedImage(null, key(url))).resolves.toMatchObject({ isPublic: true });
+    await updateTeamLogo(member, team.id, null);
+    await expect(readImage(key(url))).rejects.toThrow();
   });
 });
