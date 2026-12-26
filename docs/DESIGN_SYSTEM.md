@@ -152,6 +152,8 @@ Sitede tek dinozor çizimi vardır: `public/images/dino-sheet.webp` (dört kare)
 
 **Herkese açık site:** güçlü kapak (etkinlik adı piksel fontla, tarih, konum, geri sayım, başvuru butonu, maskot), aşama haritası (aşamalar gerçekten sıralı olduğu için numaralı "seviye haritası" uygundur), etkinlik kartları, SSS, ekip ve sponsorlar. Ana sayfanın ayrıntılı gereksinimleri ayrıca verilecek.
 
+**Paneller:** bildirimler sol menüde değil, üst çubukta kullanıcı adının yanındaki zildedir (`NotificationBell`): okunmamış rozeti, son bildirimler, "Tümünü gör".
+
 **Kullanıcı paneli:** role göre sidebar; üstte aktif etkinlik şeridi (etkinlik rengi + aşama). "XP/ilerleme" görselleri yalnızca gerçek veriye dayanır (devam oranı, teslim adımları); sahte puan/rozet yok.
 
 **Yönetim paneli:** Linear'dan ilhamla sakin ve yoğun: nötr yüzeyler, ince kenarlıklar, net tablo, klavyeyle kullanılabilir formlar, anlamsal durum rozetleri. Oyun öğesi yok; marka logoda, renk yalnızca menü ikonlarında ve aşama rozetlerindedir (§16).

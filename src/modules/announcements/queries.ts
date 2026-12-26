@@ -33,8 +33,13 @@ export async function getMyInbox(actor: Actor) {
   return { notifications, unread, announcements };
 }
 
-export async function getUnreadNotificationCount(actor: Actor) {
-  return db.notification.count({ where: { userId: actor.id, readAt: null } });
+/** Üst çubuktaki zil: okunmamış sayısı ve son bildirimler. */
+export async function getNotificationPreview(actor: Actor) {
+  const [unread, items] = await Promise.all([
+    db.notification.count({ where: { userId: actor.id, readAt: null } }),
+    db.notification.findMany({ where: { userId: actor.id }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, title: true, body: true, link: true, readAt: true, createdAt: true } }),
+  ]);
+  return { unread, items };
 }
 
 export async function getPublicAnnouncements(eventId: string) {

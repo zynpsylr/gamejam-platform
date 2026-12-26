@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Award, ChartBar, Package, ScrollText, Images, Bell, Mail, CalendarRange, Gauge, GraduationCap, LayoutDashboard, LifeBuoy, Scale, Menu, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { Award, ChartBar, Package, ScrollText, Images, Mail, CalendarRange, Gauge, GraduationCap, LayoutDashboard, LifeBuoy, Scale, Menu, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { NotificationBell, type BellNotifications } from "@/components/layout/notification-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu, type MenuUser } from "@/components/layout/user-menu";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { cn } from "@/utils/cn";
 
 /** Sunucudan istemciye ikon bileşeni geçirilemediği için ikonlar adla seçilir. */
-const ICONS = { dashboard: LayoutDashboard, gauge: Gauge, events: CalendarRange, users: Users, trainings: GraduationCap, payments: Wallet, profile: UserRound, team: UsersRound, support: LifeBuoy, jury: Scale, bell: Bell, mail: Mail, media: Images, certificate: Award, inventory: Package, reports: ChartBar, audit: ScrollText } satisfies Record<string, LucideIcon>;
+const ICONS = { dashboard: LayoutDashboard, gauge: Gauge, events: CalendarRange, users: Users, trainings: GraduationCap, payments: Wallet, profile: UserRound, team: UsersRound, support: LifeBuoy, jury: Scale, mail: Mail, media: Images, certificate: Award, inventory: Package, reports: ChartBar, audit: ScrollText } satisfies Record<string, LucideIcon>;
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean };
 export type NavSection = { title?: string; items: NavItem[] };
@@ -53,6 +54,7 @@ function Nav({ sections, onNavigate }: { sections: NavSection[]; onNavigate?: ()
 export function AppShell({
   sections,
   user,
+  notifications,
   homeHref,
   topbar,
   sidebarFooter,
@@ -60,6 +62,7 @@ export function AppShell({
 }: {
   sections: NavSection[];
   user: MenuUser;
+  notifications: BellNotifications;
   homeHref: string;
   topbar?: ReactNode;
   sidebarFooter?: ReactNode;
@@ -97,6 +100,7 @@ export function AppShell({
           </Sheet>
           <div className="flex min-w-0 flex-1 items-center gap-3">{topbar}</div>
           <ThemeToggle />
+          <NotificationBell {...notifications} />
           <UserMenu user={user} />
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
