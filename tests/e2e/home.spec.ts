@@ -97,8 +97,8 @@ test.describe("ana sayfa mobil", () => {
 test("hero görseli yüklenir ve beş aşamalı yol haritası gösterilir", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
-  const scene = page.locator(".camp-hero .camp-scene-image");
-  // Wait for the streamed server markup to be reconciled before asserting a unique image.
+  // Akışla gelen içerik önce #main dışında gizli bir kopyada durur, hydration bitene kadar ikisi birlikte bulunabilir.
+  const scene = page.locator("#main .camp-hero .camp-scene-image");
   await expect(scene).toHaveCount(1);
   await expect(scene).toBeVisible();
   await expect.poll(() => scene.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
