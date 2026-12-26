@@ -128,3 +128,18 @@ test("hareket azaltma tercihinde sahne ve bölüm içeriği hareketsiz ve erişi
   expect(await page.locator("#main .camp-scene-image").evaluate(el => getComputedStyle(el).transform)).toBe("none");
   await expect(about).toBeVisible();
 });
+
+test("SSS: görsel ile soru kutuları aynı üst ve alt çizgide", async ({ page }) => {
+  for (const width of [1596, 1280, 1024, 820]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const desk = page.locator(".camp-desk").filter({ visible: true }).first();
+    const list = page.locator(".camp-faq-layout > div").filter({ visible: true }).nth(1).locator("> div");
+    await expect(async () => {
+      const [a, b] = [(await desk.boundingBox())!, (await list.boundingBox())!];
+      expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(1);
+      expect(a.x + a.width).toBeLessThan(b.x);
+      expect(Math.abs(a.y + a.height - (b.y + b.height))).toBeLessThanOrEqual(1);
+    }).toPass({ timeout: 5000 });
+  }
+});
