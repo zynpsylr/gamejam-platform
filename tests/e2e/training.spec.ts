@@ -60,7 +60,7 @@ test("eğitmen QR yoklama açar, katılımcı bağlantıyla yoklamaya katılır"
   await context.close();
 
   await page.reload();
-  await expect(page.getByText("Katılan 1 / 4").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("Katılan 1 / 6").filter({ visible: true }).first()).toBeVisible();
 });
 
 test("eğitmen yalnızca kendi hakedişini görür; organizatör süre bildirimini onaylar", async ({ page }) => {

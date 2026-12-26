@@ -37,7 +37,7 @@ const ENTRIES = [
     controls: "Boşluk: kalası bırak", scores: [[8, 7, 7, 7, 9], [7, 7, 7, 8, 9], [8, 6, 7, 7, 8]],
   },
   {
-    team: "Uçan Zarflar", bio: "Rüzgârın götürdüğü yere mektup taşır.", people: [["Alya Demo", "PROGRAMMER", "Oynanış programlama"], ["Çınar Demo", "DESIGNER", "Karakter ve animasyon"], ["Mina Demo", "DESIGNER", "Arka planlar, ses"]],
+    team: "Uçan Zarflar", bio: "Rüzgârın götürdüğü yere mektup taşır.", people: [["Alya Demo", "PROGRAMMER", "Oynanış programlama"], ["Çınar Demo", "DESIGNER", "Karakter ve animasyon"], ["Mina Demo", "PROGRAMMER", "Bölüm programlama, ses"]],
     slug: "ruzgar-postasi", title: "Rüzgâr Postası", engine: "Unity", technologies: ["C#", "Photoshop", "FMOD"], genre: "Aksiyon", summary: "Posta kuşuyla kulelerin arasından süzül, mektupları yetiştir.", description: "Zaman durduğunda yalnızca rüzgâr esmeye devam eder. Kulelerin arasından geçerek kasabanın mektuplarını topla.\n\nÖrnek kayıttır; oyun bağlantısı gerçek bir oyuna gitmez.",
     controls: "Boşluk veya yukarı ok: yüksel", scores: [[7, 8, 7, 9, 7], [8, 7, 6, 9, 7], [7, 8, 7, 9, 6]],
   },
@@ -52,6 +52,10 @@ const gameDetails = (e: (typeof ENTRIES)[number]) => ({ summary: e.summary, desc
  * harici bağlantılı örnek oyunların kapağını depodaki güncel çizimle değiştirir.
  */
 async function updateSeededGames(db: PrismaClient, eventId: string) {
+  // Takımlar 2 programcı + 1 tasarımcıdır; eski seed Uçan Zarflar'ı 1 + 2 kuruyordu.
+  const mina = { eventId, user: { email: "arsiv.uye9@kamp.test" }, category: "DESIGNER" as const };
+  await db.teamMember.updateMany({ where: mina, data: { category: "PROGRAMMER", gameRole: "Bölüm programlama, ses" } });
+  await db.eventMembership.updateMany({ where: { ...mina, role: "PARTICIPANT" }, data: { category: "PROGRAMMER" } });
   for (const entry of ENTRIES) {
     const game = await db.game.findFirst({ where: { eventId, title: entry.title }, select: { id: true, engine: true, coverKey: true, finalVersionId: true } });
     if (!game?.finalVersionId) continue;
@@ -81,6 +85,7 @@ export async function seedArchiveContent(db: PrismaClient, { eventId, organizerI
   const cover = await writeGameCover("kum-saati-feneri");
   await db.game.update({ where: { id: first.id }, data: { genre: "Arcade", coverKey: cover.key } });
   for (const [category, gameRole] of [["PROGRAMMER", "Oynanış programlama"], ["DESIGNER", "Çizim, ışık ve ses"]] as const) await db.teamMember.updateMany({ where: { teamId: first.teamId, category }, data: { gameRole } });
+  await db.teamMember.updateMany({ where: { teamId: first.teamId, user: { email: "katilimci5@kamp.test" } }, data: { gameRole: "Bölüm tasarımı" } });
   await score(first.id, first.finalVersionId!, juryIds[1], [9, 9, 8, 8, 9], "Işık ve zorluk birlikte büyüyor; denge çok iyi.");
   await score(first.id, first.finalVersionId!, juryIds[2], [9, 9, 9, 8, 8], "Temayı mekaniğin içine yerleştirmiş.");
 
