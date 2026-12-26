@@ -18,8 +18,9 @@ const SUPPORT_LABELS = { OPEN: "Açık", ANSWERED: "Yanıtlandı", CLOSED: "Kapa
 const SUPPORT_TONES = { OPEN: "warning", ANSWERED: "success", CLOSED: "neutral" } as const;
 const TASK_TONES = { TODO: "neutral", IN_PROGRESS: "primary", DONE: "success" } as const;
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return <section aria-labelledby={id} className="mb-10"><h2 id={id} className="mb-3 scroll-mt-20 text-lg font-semibold">{title}</h2>{children}</section>;
+/** fill: yan yana duran kutular aynı yükseklikte olur. */
+function Section({ id, title, fill = false, children }: { id: string; title: string; fill?: boolean; children: React.ReactNode }) {
+  return <section aria-labelledby={id} className={fill ? "mb-10 grid grid-rows-[auto_1fr]" : "mb-10"}><h2 id={id} className="mb-3 scroll-mt-20 text-lg font-semibold">{title}</h2>{children}</section>;
 }
 
 export default async function TeamWorkspacePage({ params }: PageProps<"/team/[id]">) {
@@ -30,6 +31,7 @@ export default async function TeamWorkspacePage({ params }: PageProps<"/team/[id
   const { access, team, inputs, competition, event, canWrite } = ws;
   const members = team.members.filter((m) => !m.leftAt).map((m) => ({ id: m.user.id, name: m.user.name }));
   const running = event.competitionStartsAt && event.competitionEndsAt && event.competitionStartsAt <= now && now < event.competitionEndsAt;
+  const hasResources = !!ws.resources.workspace || ws.resources.equipment.length > 0;
   return (
     <>
       <PageHeader
@@ -40,27 +42,29 @@ export default async function TeamWorkspacePage({ params }: PageProps<"/team/[id
       {/* eslint-disable-next-line @next/next/no-img-element -- yetki kontrollü görsel rotası */}
       {team.logoUrl ? <img src={team.logoUrl} alt={team.name + " logosu"} className="mb-6 size-24 border object-cover" /> : null}
 
-      <Section id="yarisma" title="Yarışma">
-        <div className="grid gap-4 border bg-card p-4 text-sm md:grid-cols-2">
-          <div>
-            {competition.theme ? (
-              <><p className="text-muted-foreground">Tema{!competition.revealed ? " (henüz açıklanmadı; yalnızca organizatör görüyor)" : ""}</p><p className="font-display text-2xl">{competition.theme}</p>{competition.themeDescription ? <p className="mt-1 whitespace-pre-line">{competition.themeDescription}</p> : null}</>
-            ) : <p>{competition.revealAt ? "Tema " + formatDateTime(competition.revealAt) + " tarihinde açıklanacak." : "Tema henüz planlanmadı."}</p>}
-            {event.submissionDeadline ? <p className="mt-3">Oyun teslim son tarihi: <strong>{formatDateTime(event.submissionDeadline)}</strong></p> : null}
-          </div>
-          {running && event.competitionEndsAt ? <Countdown targetIso={event.competitionEndsAt.toISOString()} fromIso={event.competitionStartsAt!.toISOString()} periodLabel="Yarışma" label="Yarışmanın bitmesine" targetText={formatDateTime(event.competitionEndsAt)} /> : null}
-          {competition.rules ? <details className="md:col-span-2"><summary className="cursor-pointer font-semibold">Yarışma kuralları</summary><p className="mt-2 whitespace-pre-line">{competition.rules}</p></details> : null}
-        </div>
-      </Section>
-
-      {ws.resources.workspace || ws.resources.equipment.length ? (
-        <Section id="calisma-alani" title="Çalışma alanı ve ekipman">
-          <div className="grid gap-2 border bg-card p-4 text-sm">
-            {ws.resources.workspace ? <p>Çalışma alanı: <strong>{ws.resources.workspace.location}</strong>{ws.resources.workspace.notes ? " · " + ws.resources.workspace.notes : ""}</p> : null}
-            {ws.resources.equipment.length ? <ul className="list-inside list-disc">{ws.resources.equipment.map((e) => <li key={e.id}>{e.equipment.name} × {e.quantity}{e.dueAt ? " · iade: " + formatDateTime(e.dueAt) : ""}</li>)}</ul> : null}
+      <div className={hasResources ? "grid gap-x-3 lg:grid-cols-2" : undefined}>
+        <Section id="yarisma" title="Yarışma" fill>
+          <div className="grid content-start gap-4 border bg-card p-4 text-sm [&_.camp-countdown]:flex-col [&_.camp-countdown]:items-start">
+            <div>
+              {competition.theme ? (
+                <><p className="text-muted-foreground">Tema{!competition.revealed ? " (henüz açıklanmadı; yalnızca organizatör görüyor)" : ""}</p><p className="font-display text-2xl">{competition.theme}</p>{competition.themeDescription ? <p className="mt-1 whitespace-pre-line">{competition.themeDescription}</p> : null}</>
+              ) : <p>{competition.revealAt ? "Tema " + formatDateTime(competition.revealAt) + " tarihinde açıklanacak." : "Tema henüz planlanmadı."}</p>}
+              {event.submissionDeadline ? <p className="mt-3">Oyun teslim son tarihi: <strong>{formatDateTime(event.submissionDeadline)}</strong></p> : null}
+            </div>
+            {running && event.competitionEndsAt ? <Countdown targetIso={event.competitionEndsAt.toISOString()} fromIso={event.competitionStartsAt!.toISOString()} periodLabel="Yarışma" label="Yarışmanın bitmesine" targetText={formatDateTime(event.competitionEndsAt)} /> : null}
+            {competition.rules ? <details><summary className="cursor-pointer font-semibold">Yarışma kuralları</summary><p className="mt-2 whitespace-pre-line">{competition.rules}</p></details> : null}
           </div>
         </Section>
-      ) : null}
+
+        {hasResources ? (
+          <Section id="calisma-alani" title="Çalışma alanı ve ekipman" fill>
+            <div className="grid content-start gap-2 border bg-card p-4 text-sm">
+              {ws.resources.workspace ? <p>Çalışma alanı: <strong>{ws.resources.workspace.location}</strong>{ws.resources.workspace.notes ? " · " + ws.resources.workspace.notes : ""}</p> : null}
+              {ws.resources.equipment.length ? <ul className="list-inside list-disc">{ws.resources.equipment.map((e) => <li key={e.id}>{e.equipment.name} × {e.quantity}{e.dueAt ? " · iade: " + formatDateTime(e.dueAt) : ""}</li>)}</ul> : null}
+            </div>
+          </Section>
+        ) : null}
+      </div>
 
       <Section id="uyeler" title="Üyeler ve yaratıcı girdiler"><TeamOverview members={team.members} inputs={inputs} /></Section>
 
