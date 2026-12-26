@@ -365,4 +365,4 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - **Zamanlanmış sonuç**: e-posta işçisi `publishDueResults` ile yayınlar; koşullar elle yayınla aynıdır.
 - **Virüs taraması**: `lib/virus-scan.ts` clamd INSTREAM protokolünü kullanır, yapılandırılmışsa kapalı hata verir.
 - **Medya kotası** etkinlik satırı kilitlenerek kontrol edilir; eş zamanlı yükleme aşamaz.
-- **Örnek veri** iki dosyadadır: `prisma/seed.ts` ve arşiv içeriği `prisma/seed-archive.ts`. Sitede oynanan tek örnek oyun `prisma/demo-game`dir; diğer üç arşiv oyunu harici bağlantılı örnek kayıttır (`example.com`), kapakları (`prisma/demo-covers`) projenin piksel çizimlerinden kesitlerdir.
+- **Örnek veri** iki dosyadadır: `prisma/seed.ts` ve arşiv içeriği `prisma/seed-archive.ts`. Sitede oynanan tek örnek oyun `prisma/demo-game`dir; diğer üç arşiv oyunu harici bağlantılı örnek kayıttır (`example.com`), kapakları (`prisma/demo-covers`) oyunun içeriğini gösteren, proje için çizilmiş piksel sahnelerdir; oyun sayfasında küçük gösterilir.

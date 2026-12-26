@@ -2,18 +2,19 @@
  * Arşivlenmiş 2025 etkinliğinin tam içeriği: ek takımlar ve harici sayfaya bağlanan oyunları (Unity, Godot), jüri puanları, ödüller, halk oyları, eğitim programı,
  * yarışma teması, sponsorlar ve galeri. Kişiler ve kurumlar kurgusaldır. Tekrar çalıştırılabilir (2. takım varsa dokunmaz).
  */
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PrismaClient } from "../src/generated/prisma/client";
 
 const storageDir = (...parts: string[]) => path.join(path.resolve(process.env.STORAGE_DIR ?? "storage"), ...parts);
 
-/** Depodaki örnek bir görseli küçültüp uygulamanın dosya deposuna yazar. */
-async function storeImage(source: string, width: number, height: number) {
+/** Depodaki örnek bir görseli küçültüp uygulamanın dosya deposuna yazar. `stableKey`: anahtar içerikten türetilir; aynı görsel yeniden yazılınca aynı kalır. */
+async function storeImage(source: string, width: number, height: number, stableKey = false) {
   const { default: sharp } = await import("sharp");
   const data = await sharp(source).resize(width, height, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
-  const key = randomUUID() + ".webp";
+  const hash = createHash("sha256").update(data).digest("hex");
+  const key = (stableKey ? hash.replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, "$1-$2-4$3-8$4-$5") : randomUUID()) + ".webp";
   await mkdir(storageDir("images"), { recursive: true });
   await writeFile(storageDir("images", key), data);
   return { key, size: data.length };
@@ -21,8 +22,8 @@ async function storeImage(source: string, width: number, height: number) {
 
 /** Galeri için örnek görsel: projenin kendi piksel çizimlerinden biri (gerçek kişi fotoğrafı kullanılmaz). */
 export const writeArtworkPhoto = (file: string) => storeImage(path.join(import.meta.dirname, "..", "public", "images", file), 1200, 900);
-/** Örnek oyunların kapakları: ilk oyununki kendi ekran görüntüsü, harici bağlantılı örneklerinki projenin piksel çizimlerinden kesitlerdir. */
-const writeGameCover = (name: string) => storeImage(path.join(import.meta.dirname, "demo-covers", name + ".webp"), 1280, 720);
+/** Örnek oyunların kapakları: ilk oyununki kendi ekran görüntüsü, harici bağlantılı örneklerinki oyunun içeriğini gösteren, bu proje için çizilmiş piksel sahnelerdir. */
+const writeGameCover = (name: string) => storeImage(path.join(import.meta.dirname, "demo-covers", name + ".webp"), 1280, 720, true);
 
 const ENTRIES = [
   {
@@ -46,15 +47,20 @@ const ENTRIES = [
 const exampleUrl = (slug: string) => `https://example.com/itch-io/${slug}`;
 const gameDetails = (e: (typeof ENTRIES)[number]) => ({ summary: e.summary, description: e.description, controls: e.controls, engine: e.engine, technologies: [...e.technologies] });
 
-/** Eski seed bu oyunları sitede oynanan küçük HTML5 oyunları olarak ekliyordu; önceden doldurulmuş veritabanında harici bağlantıya çevirir. */
-async function convertBundledGames(db: PrismaClient, eventId: string) {
+/**
+ * Önceden doldurulmuş veritabanını günceller: eski seed'in sitede oynanan küçük HTML5 oyunlarını harici bağlantıya çevirir,
+ * harici bağlantılı örnek oyunların kapağını depodaki güncel çizimle değiştirir.
+ */
+async function updateSeededGames(db: PrismaClient, eventId: string) {
   for (const entry of ENTRIES) {
-    const game = await db.game.findFirst({ where: { eventId, title: entry.title, engine: "HTML5 Canvas" }, select: { id: true, finalVersionId: true } });
+    const game = await db.game.findFirst({ where: { eventId, title: entry.title }, select: { id: true, engine: true, coverKey: true, finalVersionId: true } });
     if (!game?.finalVersionId) continue;
     const cover = await writeGameCover(entry.slug);
+    if (game.coverKey !== cover.key) await db.game.update({ where: { id: game.id }, data: { coverKey: cover.key } });
+    if (game.engine !== "HTML5 Canvas") continue;
     await db.$transaction([
       db.gameVersion.update({ where: { id: game.finalVersionId }, data: { entryPath: null, checksum: null, fileCount: 0, totalBytes: 0, archiveBytes: 0, externalUrl: exampleUrl(entry.slug) } }),
-      db.game.update({ where: { id: game.id }, data: { ...gameDetails(entry), coverKey: cover.key } }),
+      db.game.update({ where: { id: game.id }, data: gameDetails(entry) }),
     ]);
     await rm(storageDir("games", game.finalVersionId), { recursive: true, force: true });
   }
@@ -63,7 +69,7 @@ async function convertBundledGames(db: PrismaClient, eventId: string) {
 type Input = { eventId: string; organizerId: string; instructorId: string; assistantId: string; juryIds: string[]; at: (days: number, hourUtc?: number) => Date };
 
 export async function seedArchiveContent(db: PrismaClient, { eventId, organizerId, instructorId, assistantId, juryIds, at }: Input) {
-  if (await db.team.findFirst({ where: { eventId, number: 2 }, select: { id: true } })) return convertBundledGames(db, eventId);
+  if (await db.team.findFirst({ where: { eventId, number: 2 }, select: { id: true } })) return updateSeededGames(db, eventId);
   const criteria = await db.evaluationCriterion.findMany({ where: { eventId }, orderBy: { sortOrder: "asc" }, select: { id: true } });
   const score = async (gameId: string, versionId: string, juryId: string, values: readonly number[], comment: string) => {
     const assignment = await db.juryAssignment.create({ data: { eventId, juryId, gameId } });
