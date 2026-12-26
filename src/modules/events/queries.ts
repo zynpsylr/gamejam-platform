@@ -99,27 +99,6 @@ export async function getAdminOverview(actor: Actor) {
   return { counts, upcoming, userCount };
 }
 
-/** Herkese açık: yayındaki etkinlikler (kişisel veri içermez). */
-export async function listPublishedEvents() {
-  return db.event.findMany({
-    where: { publishStatus: "PUBLISHED" },
-    orderBy: [{ startsAt: "asc" }],
-    select: {
-      id: true,
-      name: true,
-      year: true,
-      summary: true,
-      location: true,
-      phase: true,
-      startsAt: true,
-      endsAt: true,
-      applicationOpensAt: true,
-      applicationClosesAt: true,
-      theme: { select: { primaryColor: true, accentColor: true } },
-    },
-  });
-}
-
 /** Kullanıcının kendi etkinlik rolleri (panel). */
 export async function listMyMemberships(actor: Actor) {
   return db.eventMembership.findMany({

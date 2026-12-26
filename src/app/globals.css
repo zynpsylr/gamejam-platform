@@ -216,15 +216,6 @@
   50% { opacity: 0; }
 }
 .blink { animation: blink 1s steps(1, end) infinite; }
-/* Bölüm girişi (Reveal): JS hazır olunca gizlenir, görünüme girince kademeli belirir. */
-.reveal {
-  transition: opacity 0.5s steps(5, end), transform 0.5s steps(5, end);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-.reveal[data-armed]:not([data-shown]) {
-  opacity: 0;
-  transform: translateY(28px);
-}
 
 /* Karakter seçimi kartı: piksel damalı arka plan. */
 .character-bg {

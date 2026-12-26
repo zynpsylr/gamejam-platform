@@ -141,7 +141,7 @@ docs/                gereksinim, mimari, veri modeli, yetki, test, dağıtım be
 
 Başvuru: `/events/[slug]/apply`. Formu etkinlik yönetimindeki **Başvurular ve form ayarları** ekranından açın; yayın durumu, APPLICATION aşaması ve başvuru tarihleri ayrıca kontrol edilir. Öğrencilik transkript üzerinden manuel incelenir; OBS bağlantısı yoktur.
 
-Mevcut geliştirme verisini değiştirmeden başlangıç akademik listesini ve eksik form ayarlarını eklemek için `npm run db:catalog`. Yeni başlangıç ayarlarında yayındaki APPLICATION etkinliklerini açmak için `npm run db:catalog -- --enable-open-events`; bu açık bayrak mevcut kapalı başvuru ayarını da açar, diğer ayarlar korunur. Tam demo seed yalnızca sentetik ortamlar içindir.
+Mevcut geliştirme verisini değiştirmeden başlangıç akademik listesini ve eksik form ayarlarını eklemek için `npm run db:catalog`. Yeni başlangıç ayarlarında yayındaki APPLICATION etkinliklerini açmak için `npm run db:catalog -- --enable-open-events` (üretimde kapalı); bu açık bayrak mevcut kapalı başvuru ayarını da açar, diğer ayarlar korunur. Tam demo seed yalnızca sentetik ortamlar içindir.
 
 Aday değerlendirme: etkinliğin **Başvurular → Değerlendirme ve sıralama** ekranında kriterler, öncelik kuralları ve davet süresi ayarlanır; organizatörler başvuru detayında puan verir, sonuçlar sıralamaya göre toplu yayınlanır. `npm run mail:worker` süresi dolan katılım davetlerini de kapatır; üretimde sürekli çalışmalıdır.
 

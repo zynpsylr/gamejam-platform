@@ -8,7 +8,6 @@ import { EventHero } from "@/components/home/event-hero";
 import { JourneyMap } from "@/components/home/journey-map";
 import { TeamGrid } from "@/components/home/team-grid";
 import { resolveHomeSections, type HomeSection } from "@/config/home-sections";
-import { FEATURES } from "@/config/features";
 import { getApplicationCta, getCountdownTarget } from "@/modules/events/public";
 import type { FeaturedEvent } from "@/modules/events/queries";
 import { formatDate, formatDateTime, formatNumber } from "@/utils/format";
@@ -19,7 +18,7 @@ import { formatDate, formatDateTime, formatNumber } from "@/utils/format";
  * `slots`: ana sayfanın aynı sıraya giren diğer bölümleri. Verilmezse (etkinlik sayfası) yalnızca tanıtım bölümleri çizilir.
  */
 export function EventOverview({ event, now, preview = false, slots }: { event: FeaturedEvent; now: Date; preview?: boolean; slots?: Partial<Record<HomeSection, ReactNode>> }) {
-  const cta = getApplicationCta(event, now, !preview && FEATURES.applications && !!event.applicationSettings?.isEnabled);
+  const cta = getApplicationCta(event, now, !preview && !!event.applicationSettings?.isEnabled);
   const countdown = getCountdownTarget(event, now);
   const sections = resolveHomeSections(event.theme?.homeSections);
   const has = (key: HomeSection) => sections.includes(key);

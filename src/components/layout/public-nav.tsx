@@ -12,20 +12,6 @@ export function PublicNav() {
     <nav aria-label="Ana menü" className="hidden md:block">
       <ul className="flex items-center gap-1">
         {PUBLIC_NAV.map((item) => {
-          if (!item.enabled) {
-            return (
-              <li key={item.href}>
-                <span
-                  aria-disabled="true"
-                  title="Yakında"
-                  className="flex cursor-not-allowed items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground/70"
-                >
-                  {item.label}
-                  <span className="sr-only">(yakında)</span>
-                </span>
-              </li>
-            );
-          }
           const active = isActivePath(pathname, item.href);
           return (
             <li key={item.href}>

@@ -140,7 +140,6 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - `EventTheme` genişletildi (sahne renkleri, `displayFont` enum'u, `mascotImageUrl`); yeni renkler için CHECK kısıtı, maskot adresi için https kısıtı. Var olan satırlar 2026 paletini varsayılan olarak alır.
 - `EventMembership.isPublic` (varsayılan `false`): ekip üyesinin herkese açık sitede gösterilmesi. Değişiklik `event.member_visibility_changed` denetim kaydıyla yapılır.
 - Herkese açık okuma `modules/events/queries.ts` → `getHomePageData(now)`: yalnızca `PUBLISHED`/`ARCHIVED`, yalnızca herkese açık alanlar (`select` ile); öne çıkan etkinlik seçimi saf fonksiyonlarda (`modules/events/public.ts`).
-- Henüz olmayan modüllere bağlanma noktaları `config/features.ts` bayraklarıyla kapalı tutulur.
 
 ## 6. Arayüz yapısı
 

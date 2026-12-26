@@ -37,7 +37,7 @@ git clone https://github.com/zynpsylr/gamejam-platform.git /srv/gamejam/app
 cd /srv/gamejam/app
 npm ci
 npm run db:deploy          # yalnızca migration uygular; veri silmez
-npm run db:catalog         # fakülte/bölüm listesi ve eksik form ayarları (mevcut veriyi değiştirmez)
+npm run db:catalog         # fakülte/bölüm listesi ve eksik form ayarları (mevcut veriyi değiştirmez; üretimde de çalışır)
 npm run build
 ```
 
