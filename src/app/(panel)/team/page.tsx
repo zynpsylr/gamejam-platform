@@ -20,7 +20,10 @@ export default async function MyTeamPage() {
         <section key={team.id} className="mb-10">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-semibold">{team.name} <span className="text-sm font-normal text-muted-foreground">· {team.event.name}</span></h2>
-            <Link href={"/team/" + team.id} className="text-sm underline">Takım çalışma alanı</Link>
+            <p className="flex flex-wrap gap-4 text-sm">
+              {team.event.publishStatus !== "ARCHIVED" ? <Link href={"/team/" + team.id + "#profil"} className="underline">Takım adını ve logosunu düzenle</Link> : null}
+              <Link href={"/team/" + team.id} className="underline">Takım çalışma alanı</Link>
+            </p>
           </div>
           <TeamOverview members={team.members} inputs={inputs} />
         </section>
@@ -31,7 +34,8 @@ export default async function MyTeamPage() {
           <p className="mb-3 text-sm text-muted-foreground">
             {f.open
               ? f.event.creativeInputDeadline ? "Son tarih: " + formatDateTime(f.event.creativeInputDeadline) + ". O zamana kadar değiştirebilirsin." : "Takımlar açıklanana kadar değiştirebilirsin."
-              : "Girdi süresi sona erdi."}{" "}Takımlar açıklanana kadar girdilerini kimse göremez.
+              : "Girdi süresi sona erdi; girdilerin artık değiştirilemez."}{" "}
+            {f.event.teamsPublishedAt ? "Takımlar açıklandı: girdilerini takım arkadaşların da görür." : "Takımlar açıklanana kadar diğer katılımcılar girdilerini göremez."}
           </p>
           {f.fields.length ? <CreativeInputsForm eventId={f.event.id} fields={f.fields} open={f.open} /> : <p className="text-sm text-muted-foreground">Organizasyon ekibi henüz yaratıcı girdi alanı tanımlamadı.</p>}
         </section>
