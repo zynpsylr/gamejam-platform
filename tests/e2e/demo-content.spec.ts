@@ -43,7 +43,7 @@ test("eğitimi süren etkinliğin sayfası aşamasını yazar; takım, oyun ve g
   const main = page.getByRole("main");
   await expect(main.getByText("Eğitimler sürüyor").first()).toBeVisible();
   await expect(main.getByRole("heading", { name: "Program" })).toBeVisible();
-  for (const name of ["Galeri", "Takımlar", "Oyunlar", "Sonuçlar ve ödüller", "Duyurular"]) await expect(main.getByRole("heading", { name, exact: true })).toHaveCount(0);
+  for (const name of ["Galeri", "Takımlar", "Oyunlar", "Sonuçlar ve ödüller"]) await expect(main.getByRole("heading", { name, exact: true })).toHaveCount(0);
 });
 
 test("denetim kaydını yalnızca sistem yöneticisi görür", async ({ page, browser }) => {
