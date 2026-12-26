@@ -24,7 +24,9 @@ export const trainingSchema = z
   .refine((v) => new Set(v.instructors.map((i) => i.userId)).size === v.instructors.length, { path: ["instructors"], message: "Aynı kişi iki kez eklenemez." });
 export type TrainingInput = z.input<typeof trainingSchema>;
 
-export const materialSchema = z.object({ title: z.string().trim().min(2, "Materyal adını girin.").max(150), url: httpsUrl });
+const materialTitle = z.string().trim().min(2, "Materyal adını girin.").max(150);
+export const materialSchema = z.object({ title: materialTitle, url: httpsUrl });
+export const materialFileSchema = z.object({ title: materialTitle });
 export const questionSchema = z.object({ body: z.string().trim().min(5, "Sorunu en az 5 karakterle yaz.").max(2000) });
 export const answerSchema = z.object({ body: z.string().trim().min(2, "Yanıtı yazın.").max(4000) });
 export const feedbackSchema = z.object({ rating: z.coerce.number().int().min(1, "1–5 arası puan verin.").max(5, "1–5 arası puan verin."), comment: optional(2000) });

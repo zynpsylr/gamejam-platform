@@ -45,7 +45,8 @@ async function apply(eventId: string, facultyId: string, o: { category?: Applica
 }
 async function accessFor(eventId: string, email: string) {
   const token = randomBytes(32).toString("base64url");
-  await db.applicationAccess.create({ data: { eventId, email, sessionHash: hashCredential(token), sessionExpiresAt: new Date(Date.now() + 3_600_000), emailVerifiedAt: new Date() } });
+  const session = { sessionHash: hashCredential(token), sessionExpiresAt: new Date(Date.now() + 3_600_000) };
+  await db.applicationAccess.upsert({ where: { eventId_email: { eventId, email } }, create: { eventId, email, ...session }, update: session });
   return token;
 }
 

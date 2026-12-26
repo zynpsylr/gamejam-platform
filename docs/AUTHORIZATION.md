@@ -6,7 +6,7 @@ Yetki üç seviyede, her zaman sunucuda kontrol edilir (`src/lib/authorization.t
 2. **Etkinlik rolü** (`event_memberships`): `ORGANIZER`, `INSTRUCTOR`, `ASSISTANT_INSTRUCTOR`, `JURY`, `PARTICIPANT`. Aynı kişi farklı etkinliklerde farklı rollere sahip olabilir.
 3. **Kaynak sahipliği ve atama**: kendi başvurusu, kendi takımı (aktif üyelik), kendisine atanmış eğitim veya oyun, kendi hakedişi.
 
-`APPLICANT` hesap gerektirmez: başvuru sahibi, doğruladığı üniversite e-postasına gelen tek kullanımlık bağlantıyla açılan süreli oturumla yalnızca kendi başvurusunu görür. `VISITOR` oturumu olmayan kişidir.
+`APPLICANT` hesap gerektirmez: başvuru sahibi, başvuruyu gönderdiği tarayıcıda açılan ya da e-postasına gelen kişisel takip bağlantısıyla açılan 24 saatlik oturumla yalnızca kendi başvurusunu görür. `VISITOR` oturumu olmayan kişidir.
 
 Yetkisiz kayıt isteğinde kaydın varlığı sızdırılmaz; "bulunamadı" (404) döner. Menü gizleme yalnızca görünüm içindir. Bu matristeki kuralların testleri: `tests/integration/authorization.test.ts`, her modülün entegrasyon testi ve `tests/e2e/auth-and-access.spec.ts`.
 
@@ -19,20 +19,20 @@ Yetkisiz kayıt isteğinde kaydın varlığı sızdırılmaz; "bulunamadı" (404
 | Yönetim paneli | ✓ | ✓ (yalnızca kendi etkinlikleri) | – | – | – | – | – |
 | Kullanıcı oluşturma, düzenleme, pasifleştirme, sistem yöneticisi rolü | ✓ | – | – | – | – | – | – |
 | Etkinlik oluşturma ve kopyalama | ✓ | – | – | – | – | – | – |
-| Etkinlik bilgisi, tarih, tema, ayar, SSS | ✓ | ✓ | – | – | – | – | – |
+| Etkinlik bilgisi, tarih, tema ve görselleri, ayar, SSS | ✓ | ✓ | – | – | – | – | – |
 | Yayınlama ve arşivleme (arşivden çıkarma yalnızca sistem yön.) | ✓ | ✓ | – | – | – | – | – |
 | Aşama ilerletme / geri alma | ✓ / ✓ | ✓ / – | – | – | – | – | – |
 | Ekip ataması (eğitmen, jüri, katılımcı) / organizatör ataması | ✓ / ✓ | ✓ / – | – | – | – | – | – |
 | E-posta şablonları, gönderim kuyruğu, başarısızları yeniden deneme | ✓ | – | – | – | – | – | – |
 | Ekipman envanteri (etkinlikler arası) | ✓ | – | – | – | – | – | – |
-| Raporlar, CSV/PDF dışa aktarma | ✓ | ✓ | – | – | – | – | – |
+| Raporlar, Excel/CSV/PDF dışa aktarma | ✓ | ✓ | – | – | – | – | – |
 | Yıllık karşılaştırma | ✓ (tüm etkinlikler) | ✓ (yalnızca kendi etkinlikleri) | – | – | – | – | – |
 
 ## Başvuru ve kabul
 
 | İşlem | Sistem yön. | Org. | Eğitmen | Jüri | Katılımcı / başvuru sahibi | Ziyaretçi |
 | --- | --- | --- | --- | --- | --- | --- |
-| Başvuru yapma ve güncelleme (dönem açıkken) | – | – | – | – | ○ (doğrulanmış e-posta oturumu) | e-posta doğrulamasıyla |
+| Başvuru yapma ve güncelleme (dönem açıkken) | – | – | – | – | ○ (kendi başvuru oturumu) | yeni başvuru: herkes; güncelleme: başvuru oturumu |
 | Başvuru durumu ve davete yanıt | – | – | – | – | ○ | – |
 | Başvuru listesi, transkript indirme, öğrencilik kontrolü | ✓ | ✓ | – | – | – | – |
 | Puanlama (her organizatör kendi puanı), sıralama, manuel karar, sonuç yayını, yedek daveti | ✓ | ✓ | – | – | – | – |
@@ -43,7 +43,7 @@ Yetkisiz kayıt isteğinde kaydın varlığı sızdırılmaz; "bulunamadı" (404
 | --- | --- | --- | --- | --- | --- |
 | Eğitim oluşturma, değiştirme, iptal | ✓ | ✓ | – | – | – |
 | Eğitimi görme, materyal | ✓ | ✓ | ○ atandığı | ○ atandığı | ✓ (katılımcısı olduğu etkinlik) |
-| Materyal ekleme, soru yanıtlama, QR açma/kapama, manuel yoklama | ✓ | ✓ | ○ atandığı | ○ atandığı | – |
+| Materyal (dosya/bağlantı) ekleme, soru yanıtlama, QR açma/kapama, manuel yoklama | ✓ | ✓ | ○ atandığı | ○ atandığı | – |
 | QR ile yoklamaya katılma | – | – | – | – | ○ |
 | Gerçekleşen süreyi bildirme | – | – | ○ | ○ | – |
 | Ücret tarifesi, süre onayı, ödeme durumu, dışa aktarma | ✓ | ✓ | – | – | – |

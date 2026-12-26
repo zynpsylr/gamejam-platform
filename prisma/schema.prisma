@@ -483,7 +483,8 @@ model ApplicationFormField {
   @@map("application_form_fields")
 }
 
-/// Mail verification token is single use. The browser session has an independent, hashed credential.
+/// Personal tracking link from application emails (reusable until it expires or a newer email replaces it).
+/// The browser session has an independent, hashed credential. emailVerifiedAt is set when a link is opened.
 model ApplicationAccess {
   id               String    @id @default(uuid()) @db.Uuid
   eventId          String    @db.Uuid
@@ -505,7 +506,8 @@ model Application {
   eventId              String                    @db.Uuid
   event                Event                     @relation(fields: [eventId], references: [id], onDelete: Restrict)
   email                String
-  emailVerifiedAt      DateTime                  @db.Timestamptz(3)
+  /// Başvuru sahibi e-postasındaki takip bağlantısını ilk açtığında dolar; başvuru için ön koşul değildir.
+  emailVerifiedAt      DateTime?                 @db.Timestamptz(3)
   fullName             String
   studentNumber        String
   phone                String
@@ -536,6 +538,8 @@ model Application {
   /// Sonuç yayınlandığı andaki ağırlıklı puan ve kategori içi sıra (dondurulur; yedek daveti bu sırayı izler).
   rankScore            Decimal?                  @db.Decimal(6, 2)
   rankPosition         Int?
+  /// Saklama süresi dolunca kişisel verilerin silindiği an (modules/retention). Satır yalnızca istatistik için kalır.
+  anonymizedAt         DateTime?                 @db.Timestamptz(3)
   version              Int                       @default(1)
   files                StoredFile[]
   answers              ApplicationAnswer[]
@@ -733,15 +737,20 @@ model TrainingInstructor {
 
 /// Materyal bağlantısı (https). Dosya yükleme altyapısı geldiğinde dosya kaydına bağlanacak. Silinmez, gizlenir.
 model TrainingMaterial {
-  id          String   @id @default(uuid()) @db.Uuid
-  trainingId  String   @db.Uuid
-  training    Training @relation(fields: [trainingId], references: [id], onDelete: Restrict)
-  title       String
-  url         String
-  isActive    Boolean  @default(true)
-  createdById String   @db.Uuid
-  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  id           String   @id @default(uuid()) @db.Uuid
+  trainingId   String   @db.Uuid
+  training     Training @relation(fields: [trainingId], references: [id], onDelete: Restrict)
+  title        String
+  /// Materyal ya https bağlantısıdır (url) ya da yüklenen dosyadır (storageKey ve dosya bilgileri); CHECK ile korunur.
+  url          String?
+  storageKey   String?  @unique
+  originalName String?
+  mimeType     String?
+  size         Int?
+  isActive     Boolean  @default(true)
+  createdById  String   @db.Uuid
+  createdBy    User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([trainingId, isActive])
   @@map("training_materials")

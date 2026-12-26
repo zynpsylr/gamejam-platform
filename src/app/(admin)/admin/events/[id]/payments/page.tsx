@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
+import { ExportLinks } from "@/components/shared/export-links";
 import { Badge } from "@/components/ui/badge";
 import { DurationReviewForm, PaymentStatusForm, RateForm } from "@/components/forms/payment-forms";
 import { DURATION_STATUS_LABELS, DURATION_STATUS_TONES, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_TONES } from "@/config/training";
@@ -30,7 +31,7 @@ export default async function EventPaymentsPage({ params }: PageProps<"/admin/ev
   const pendingApprovals = data.approvals.filter((a) => a.status === "REPORTED");
   return (
     <>
-      <PageHeader title="Eğitmen hakedişleri" description={data.event.name} actions={<><Link href={"/admin/events/" + id} className="text-sm underline">Etkinliğe dön</Link><a href={"/admin/events/" + id + "/payments/export"} className="text-sm underline">CSV indir</a></>} />
+      <PageHeader title="Eğitmen hakedişleri" description={data.event.name} actions={<><Link href={"/admin/events/" + id} className="text-sm underline">Etkinliğe dön</Link><ExportLinks href={"/admin/events/" + id + "/payments/export"} /></>} />
       <div className="mb-8 grid gap-3 sm:grid-cols-3">
         {[["Toplam eğitim maliyeti", data.totals.cost], ["Ödeme bekleyen", data.totals.pending], ["Ödenen", data.totals.paid]].map(([label, value]) => (
           <div key={label} className="border bg-card p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-semibold tabular-nums">{formatCurrency(value)}</p></div>

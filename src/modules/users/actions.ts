@@ -6,7 +6,7 @@ import { auth } from "@/lib/auth";
 import { ValidationError } from "@/lib/errors";
 import { passwordChangeSchema } from "@/modules/users/schemas";
 import { z } from "zod";
-import { runAction } from "@/lib/action";
+import { imageOrRemoval, runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
 import * as service from "@/modules/users/service";
 
@@ -64,6 +64,14 @@ export async function updateOwnProfileAction(input: unknown) {
     await service.updateOwnProfile(await requireActor(), input);
     revalidatePath("/profile");
   }, "Profil bilgilerin kaydedildi.");
+}
+
+export async function updateOwnPhotoAction(form: FormData) {
+  return runAction(async () => {
+    const result = await service.updateOwnPhoto(await requireActor(), imageOrRemoval(form));
+    revalidatePath("/profile");
+    return result;
+  }, form.has("image") ? "Profil fotoğrafın güncellendi." : "Profil fotoğrafın kaldırıldı.");
 }
 
 /** Şifre değişikliği Better Auth üzerinden; mevcut şifre doğrulanır, diğer oturumlar kapatılır. */

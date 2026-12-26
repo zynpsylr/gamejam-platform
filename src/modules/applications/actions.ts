@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -8,17 +8,20 @@ import { runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
 import { env } from "@/lib/env";
 import { ValidationError } from "@/lib/errors";
-import { accessCookieName, publicApplicationEvent, requestApplicationAccess, verifyApplicationAccess, revokeApplicationAccess } from "./access";
+import { accessCookieName, openTrackingLink, publicApplicationEvent, requestTrackingLink, revokeApplicationAccess } from "./access";
 import { submitApplication, reviewStudentStatus, publishApplicationResult } from "./service";
 import { saveApplicationSettings, saveApplicationField, saveAcademicCatalog } from "./settings";
 
-export async function requestApplicationAccessAction(slug: string, email: string) {
-  return runAction(async () => { await requestApplicationAccess(slug, email); });
+async function setSessionCookie(event: { id: string; slug: string }, session: { token: string; expires: Date }) {
+  (await cookies()).set(accessCookieName(event.id), session.token, { httpOnly: true, secure: env().APP_URL.startsWith("https://"), sameSite: "lax", path: "/events/" + event.slug, expires: session.expires });
 }
-export async function verifyApplicationAccessAction(slug: string, token: string) {
+export async function requestTrackingLinkAction(slug: string, email: string) {
+  return runAction(async () => { await requestTrackingLink(slug, email); });
+}
+export async function openTrackingLinkAction(slug: string, token: string) {
   const result = await runAction(async () => {
-    const verified = await verifyApplicationAccess(slug, token);
-    (await cookies()).set(accessCookieName(verified.event.id), verified.sessionToken, { httpOnly: true, secure: env().APP_URL.startsWith("https://"), sameSite: "lax", path: "/events/" + verified.event.slug, expires: verified.expires });
+    const { event, session } = await openTrackingLink(slug, token);
+    await setSessionCookie(event, session);
   });
   if (result.ok) redirect("/events/" + slug + "/apply");
   return result;
@@ -30,7 +33,11 @@ export async function submitApplicationAction(slug: string, formData: FormData) 
     let answers;
     try { answers = JSON.parse(String(formData.get("answers") ?? "{}")); } catch { throw new ValidationError("Dinamik alanlar okunamadı."); }
     const transcript = formData.get("transcript");
-    return submitApplication(slug, token, { ...Object.fromEntries(formData), answers }, transcript instanceof File ? transcript : undefined);
+    // Son değer, uygulamanın önündeki ters vekilin eklediği adrestir; öncekileri istemci uydurabilir (docs/DEPLOYMENT.md).
+    const clientIp = (await headers()).get("x-forwarded-for")?.split(",").at(-1)?.trim();
+    const saved = await submitApplication(slug, token, { ...Object.fromEntries(formData), answers }, transcript instanceof File ? transcript : undefined, clientIp);
+    if (saved.session) await setSessionCookie(event, saved.session);
+    return { id: saved.id, version: saved.version };
   });
   if (result.ok) revalidatePath("/events/" + slug + "/apply");
   return result;

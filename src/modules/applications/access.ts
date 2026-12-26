@@ -7,6 +7,11 @@ import { applicationEmailSchema } from "./schemas";
 import { enqueueEmail } from "@/modules/notifications/service";
 import { writeAudit } from "@/modules/audit/service";
 
+const TOKEN = /^[a-zA-Z0-9_-]{43}$/;
+const SESSION_MS = 24 * 60 * 60_000;
+const LINK_MS = 30 * 24 * 60 * 60_000;
+const newToken = () => randomBytes(32).toString("base64url");
+export const applicationUrl = (slug: string) => env().APP_URL + "/events/" + slug + "/apply";
 export const hashCredential = (value: string) => createHash("sha256").update(value).digest("hex");
 export const accessCookieName = (eventId: string) => "gj_application_" + eventId;
 export function isApplicationOpen(event: { publishStatus: string; phase: string; applicationOpensAt: Date | null; applicationClosesAt: Date | null; applicationSettings: { isEnabled: boolean } | null }, now = new Date()) {
@@ -18,53 +23,85 @@ export async function publicApplicationEvent(slug: string, tx: DbTx = db) {
   return event;
 }
 export async function loadApplicationAccess(eventId: string, token: string | undefined, tx: DbTx = db) {
-  if (!token || !/^[a-zA-Z0-9_-]{43}$/.test(token)) return null;
-  return tx.applicationAccess.findFirst({ where: { eventId, sessionHash: hashCredential(token), sessionExpiresAt: { gt: new Date() }, emailVerifiedAt: { not: null } } });
+  if (!token || !TOKEN.test(token)) return null;
+  return tx.applicationAccess.findFirst({ where: { eventId, sessionHash: hashCredential(token), sessionExpiresAt: { gt: new Date() } } });
 }
 export async function requireApplicationAccess(eventId: string, token: string | undefined, tx: DbTx = db) {
   const access = await loadApplicationAccess(eventId, token, tx);
-  if (!access) throw new ValidationError("E-postanızı doğrulayarak başvurunuza erişin.");
+  if (!access) throw new ValidationError("Başvuruna erişmek için e-postandaki takip bağlantısını kullan.");
   return access;
 }
 export async function revokeApplicationAccess(eventId: string, token?: string) {
   if (!token) return;
   await db.applicationAccess.updateMany({ where: { eventId, sessionHash: hashCredential(token) }, data: { sessionHash: null, sessionExpiresAt: null } });
 }
-export async function requestApplicationAccess(slug: string, rawEmail: unknown) {
-  const email = applicationEmailSchema.parse(rawEmail);
-  const event = await publicApplicationEvent(slug);
-  const domains = event.applicationSettings?.allowedEmailDomains ?? [];
-  if (!domains.includes(email.split("@")[1])) throw new ValidationError("Bu etkinlik için izin verilen üniversite e-posta adresinizi kullanın.");
-  const existing = await db.application.findUnique({ where: { eventId_email: { eventId: event.id, email } }, select: { id: true } });
-  if (!isApplicationOpen(event) && !existing) return { queued: true }; // Uniform tracking response; do not enumerate applications.
-  const token = randomBytes(32).toString("base64url");
-  const now = new Date();
+
+/** Başvuru adresinin etkinlikte izin verilen üniversite alanında olduğunu kontrol eder. */
+export function assertAllowedEmail(event: { applicationSettings: { allowedEmailDomains: string[] } | null }, email: string) {
+  if (!event.applicationSettings?.allowedEmailDomains.includes(email.split("@")[1])) throw new ValidationError("Bu etkinlik için izin verilen üniversite e-posta adresini kullan.", { email: ["Üniversite e-posta adresini yaz."] });
+}
+
+/** Veritabanı tabanlı hız sınırı. Çağıranın transaction'ı geri alınsa da sayaç kalır. */
+export async function consumeRateLimit(scope: string, id: string, { max, minGapMs = 0 }: { max: number; minGapMs?: number }) {
+  const key = scope + ":" + hashCredential(id);
+  const now = Date.now();
   await db.$transaction(async tx => {
-    // Namespace the existing DB-backed rate limit table; lock once per event/email.
-    const key = "application-email:" + hashCredential(event.id + ":" + email);
-    await tx.rateLimit.upsert({ where: { key }, create: { key, count: 0, lastRequest: BigInt(0) }, update: {} });
+    await tx.rateLimit.createMany({ data: { key, count: 0, lastRequest: BigInt(0) }, skipDuplicates: true });
     await tx.$queryRaw`SELECT id FROM rate_limits WHERE key = ${key} FOR UPDATE`;
     const rate = await tx.rateLimit.findUniqueOrThrow({ where: { key } });
-    const elapsed = now.getTime() - Number(rate.lastRequest);
-    if (elapsed < 60_000 || (elapsed < 3_600_000 && rate.count >= 5)) throw new ConflictError("Bağlantı isteğini biraz sonra tekrar deneyin.");
-    await tx.rateLimit.update({ where: { key }, data: { count: elapsed >= 3_600_000 ? 1 : rate.count + 1, lastRequest: BigInt(now.getTime()) } });
-    await tx.applicationAccess.upsert({ where: { eventId_email: { eventId: event.id, email } }, create: { eventId: event.id, email, tokenHash: hashCredential(token), tokenExpiresAt: new Date(now.getTime() + 30 * 60_000) }, update: { tokenHash: hashCredential(token), tokenExpiresAt: new Date(now.getTime() + 30 * 60_000) } });
-    const link = env().APP_URL + "/events/" + event.slug + "/apply/verify?token=" + token;
-    await enqueueEmail(tx, { dedupeKey: "application-access:" + hashCredential(token), to: email, subject: event.name + " · E-postanı doğrula", inApp: false, text: "Başvuru ve takip sayfana erişmek için bağlantıyı açıp e-postanı doğrula. Bağlantı 30 dakika geçerlidir ve tek kullanımlıktır.\n\n" + link + "\n\nBu isteği sen yapmadıysan bağlantıyı kullanma." });
+    const elapsed = now - Number(rate.lastRequest);
+    if (elapsed < minGapMs || (elapsed < 3_600_000 && rate.count >= max)) throw new ConflictError("Kısa sürede çok fazla istek geldi. Biraz sonra tekrar dene.");
+    await tx.rateLimit.update({ where: { key }, data: { count: elapsed >= 3_600_000 ? 1 : rate.count + 1, lastRequest: BigInt(now) } });
   });
-  return { queued: true };
 }
-export async function verifyApplicationAccess(slug: string, rawToken: string) {
-  if (!/^[a-zA-Z0-9_-]{43}$/.test(rawToken)) throw new ValidationError("Doğrulama bağlantısı geçersiz veya süresi dolmuş.");
+
+/** Tarayıcı oturumu açar. Aynı başvurunun önceki oturumu kapanır (adres başına tek oturum). */
+export async function startApplicationSession(tx: DbTx, eventId: string, email: string) {
+  const token = newToken();
+  const expires = new Date(Date.now() + SESSION_MS);
+  const data = { sessionHash: hashCredential(token), sessionExpiresAt: expires };
+  await tx.applicationAccess.upsert({ where: { eventId_email: { eventId, email } }, create: { eventId, email, ...data }, update: data });
+  return { token, expires };
+}
+
+/**
+ * Başvuru e-postalarına konan kişisel takip bağlantısı. Yalnızca özeti saklanır; süresi dolana ya da yeni bir
+ * e-posta yeni bağlantı üretene kadar geçerlidir. Bağlantı yalnızca e-postaya yazılır, uygulama içi bildirime konmaz.
+ */
+export async function createTrackingLink(tx: DbTx, event: { id: string; slug: string }, email: string) {
+  const token = newToken();
+  const data = { tokenHash: hashCredential(token), tokenExpiresAt: new Date(Date.now() + LINK_MS) };
+  await tx.applicationAccess.upsert({ where: { eventId_email: { eventId: event.id, email } }, create: { eventId: event.id, email, ...data }, update: data });
+  return applicationUrl(event.slug) + "/track?token=" + token;
+}
+
+/** Daha önce başvurmuş kişi e-postasını kaybettiyse yeni takip bağlantısı ister. Başvurunun var olup olmadığı yanıttan anlaşılmaz. */
+export async function requestTrackingLink(slug: string, rawEmail: unknown) {
+  const email = applicationEmailSchema.parse(rawEmail);
   const event = await publicApplicationEvent(slug);
-  const sessionToken = randomBytes(32).toString("base64url");
-  const expires = new Date(Date.now() + 24 * 60 * 60_000);
+  assertAllowedEmail(event, email);
+  await consumeRateLimit("application-link", event.id + ":" + email, { max: 5, minGapMs: 60_000 });
+  const application = await db.application.findUnique({ where: { eventId_email: { eventId: event.id, email } }, select: { id: true } });
+  if (!application) return;
   await db.$transaction(async tx => {
-    const access = await tx.applicationAccess.findFirst({ where: { eventId: event.id, tokenHash: hashCredential(rawToken), tokenExpiresAt: { gt: new Date() } } });
-    if (!access) throw new ValidationError("Doğrulama bağlantısı geçersiz veya süresi dolmuş.");
-    const changed = await tx.applicationAccess.updateMany({ where: { id: access.id, tokenHash: hashCredential(rawToken), tokenExpiresAt: { gt: new Date() } }, data: { tokenHash: null, tokenExpiresAt: null, sessionHash: hashCredential(sessionToken), sessionExpiresAt: expires, emailVerifiedAt: new Date() } });
-    if (!changed.count) throw new ConflictError("Bu doğrulama bağlantısı zaten kullanıldı.");
-    await writeAudit(tx, { actorId: null, eventId: event.id, action: "application.email_verified", entityType: "ApplicationAccess", entityId: access.id });
+    const link = await createTrackingLink(tx, event, email);
+    await enqueueEmail(tx, { dedupeKey: "application-access:" + hashCredential(link), to: email, subject: event.name + " · Başvuru takip bağlantın", inApp: false, text: "Başvurunu görmek ve sonucunu takip etmek için bağlantıyı aç. Bağlantı 30 gün geçerlidir ve sana özeldir, kimseyle paylaşma.\n\n" + link + "\n\nBu isteği sen yapmadıysan bu e-postayı yok sayabilirsin." });
   });
-  return { event, sessionToken, expires };
+}
+
+/** E-postadaki takip bağlantısını tarayıcı oturumuna çevirir. İlk açılış, e-postanın başvuru sahibine ait olduğunu kanıtlar. */
+export async function openTrackingLink(slug: string, rawToken: string) {
+  const invalid = "Takip bağlantısı geçersiz ya da süresi dolmuş. Sana gelen en son e-postadaki bağlantıyı kullan veya yenisini iste.";
+  if (!TOKEN.test(rawToken)) throw new ValidationError(invalid);
+  const event = await publicApplicationEvent(slug);
+  const session = await db.$transaction(async tx => {
+    const access = await tx.applicationAccess.findFirst({ where: { eventId: event.id, tokenHash: hashCredential(rawToken), tokenExpiresAt: { gt: new Date() } } });
+    if (!access) throw new ValidationError(invalid);
+    const now = new Date();
+    const verified = await tx.application.updateMany({ where: { eventId: event.id, email: access.email, emailVerifiedAt: null }, data: { emailVerifiedAt: now } });
+    if (!access.emailVerifiedAt) await tx.applicationAccess.update({ where: { id: access.id }, data: { emailVerifiedAt: now } });
+    if (verified.count) await writeAudit(tx, { actorId: null, eventId: event.id, action: "application.email_verified", entityType: "ApplicationAccess", entityId: access.id });
+    return startApplicationSession(tx, event.id, access.email);
+  });
+  return { event, session };
 }

@@ -16,8 +16,8 @@ import { formatDate, formatDateTime, formatNumber } from "@/utils/format";
  * Etkinliğin tanıtım bölümleri (hero, geri sayım, hakkında, aşama haritası, ekip). Ana sayfada öne çıkan etkinlik ve
  * etkinlik detay sayfası aynı bileşeni kullanır; her etkinlik kendi temasıyla çizilir.
  */
-export function EventOverview({ event, now }: { event: FeaturedEvent; now: Date }) {
-  const cta = getApplicationCta(event, now, FEATURES.applications && !!event.applicationSettings?.isEnabled);
+export function EventOverview({ event, now, preview = false }: { event: FeaturedEvent; now: Date; preview?: boolean }) {
+  const cta = getApplicationCta(event, now, !preview && FEATURES.applications && !!event.applicationSettings?.isEnabled);
   const countdown = getCountdownTarget(event, now);
   return (
     <EventThemeScope theme={event.theme}>
@@ -33,7 +33,7 @@ export function EventOverview({ event, now }: { event: FeaturedEvent; now: Date 
       </nav>
 
       {countdown ? (
-        <section aria-label="Geri sayım" className="camp-countdown-section">
+        <section aria-label="Geri sayım" className="night camp-countdown-section">
           <Container>
             <Countdown targetIso={countdown.at.toISOString()} fromIso={countdown.from?.toISOString() ?? null} periodLabel={countdown.periodLabel} label={countdown.label} targetText={formatDateTime(countdown.at)} />
           </Container>
@@ -43,7 +43,6 @@ export function EventOverview({ event, now }: { event: FeaturedEvent; now: Date 
       <section id="etkinlik-hakkinda" aria-labelledby="etkinlik-hakkinda-baslik" className="camp-about scroll-mt-20">
         <Container className="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
           <div data-reveal>
-            <span className="camp-section-index">Fikirden ilk oynanışa</span>
             <h2 id="etkinlik-hakkinda-baslik" className="sr-only">Etkinlik hakkında</h2>
             <p className="camp-section-title">Birlikte öğren.<br /><span className="text-link">Kendi oyununu yap.</span></p>
             <p className="max-w-2xl text-lg leading-relaxed whitespace-pre-line text-foreground/90">
@@ -55,9 +54,9 @@ export function EventOverview({ event, now }: { event: FeaturedEvent; now: Date 
         </Container>
       </section>
 
-      <section id="yol-haritasi" aria-labelledby="asamalar" className="camp-journey-section">
+      <section id="yol-haritasi" aria-labelledby="asamalar" className="night camp-journey-section">
         <Container>
-          <div data-reveal className="camp-section-heading"><span className="camp-section-index">Macera nasıl ilerliyor?</span><SectionHeader pixel id="asamalar" title="Etkinlik aşamaları" /><p className="text-muted-foreground">İlk başvurudan son oynanışa, her adımda birlikte.</p></div>
+          <div data-reveal className="camp-section-heading"><SectionHeader pixel id="asamalar" title="Etkinlik aşamaları" /><p className="text-muted-foreground">Yol ilerledikçe lambalar yanar. Dinozor şu anki durakta bekliyor.</p></div>
           <JourneyMap phase={event.phase} />
         </Container>
       </section>
@@ -65,7 +64,6 @@ export function EventOverview({ event, now }: { event: FeaturedEvent; now: Date 
       {event.memberships.length > 0 ? (
         <section aria-labelledby="ekip" className="camp-team-section" data-reveal>
           <Container>
-            <span className="camp-section-index">Birlikte üreten insanlar</span>
             <SectionHeader pixel id="ekip" title="Eğitmenler ve organizasyon ekibi" />
             <TeamGrid members={event.memberships} />
           </Container>
@@ -78,7 +76,7 @@ export function EventOverview({ event, now }: { event: FeaturedEvent; now: Date 
 function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
     <div className="flex gap-4 py-4">
-      <span aria-hidden className="grid size-10 shrink-0 place-items-center bg-secondary text-secondary-foreground [&_svg]:size-5">
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center bg-lamp text-lamp-ink [&_svg]:size-5">
         {icon}
       </span>
       <div>
@@ -117,12 +115,12 @@ function Quota({ icon, label, value }: { icon: ReactNode; label: string; value: 
   return (
     <div>
       <dt className="flex items-center gap-1.5 text-sm text-muted-foreground [&_svg]:size-4">
-        <span aria-hidden className="text-link">
+        <span aria-hidden className="text-lamp-text">
           {icon}
         </span>
         {label}
       </dt>
-      <dd className="mt-1 font-display text-4xl font-semibold">{formatNumber(value)}</dd>
+      <dd className="mt-1 font-display text-4xl font-semibold text-lamp-text">{formatNumber(value)}</dd>
     </div>
   );
 }

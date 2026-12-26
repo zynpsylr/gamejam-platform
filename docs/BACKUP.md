@@ -3,7 +3,7 @@
 Kalıcı veri iki yerdedir ve **birlikte** yedeklenmelidir:
 
 1. PostgreSQL veritabanı (tüm kayıtlar, denetim kaydı, e-posta kuyruğu)
-2. `STORAGE_DIR` (transkriptler, medya, oyun sürümleri, sponsor logoları). Veritabanında yalnızca dosya anahtarı ve SHA-256 özeti tutulur.
+2. `STORAGE_DIR` (transkriptler, medya, oyun sürümleri, logolar, profil ve etkinlik görselleri, eğitim materyalleri). Veritabanında yalnızca dosya anahtarı ve SHA-256 özeti tutulur.
 
 ## Günlük yedek (örnek betik)
 
@@ -40,6 +40,7 @@ Yedeğin işe yaradığı ancak geri yükleyerek anlaşılır. Her dönem başı
 
 ## Bu projede yapılanlar ve yapılmayanlar
 
-- Uygulama veri silmez: kayıtlar pasifleştirilir, iptal edilir veya arşivlenir; demo seed mevcut veriyi silmez.
+- Uygulama kişisel veri saklama süresi dışında veri silmez: kayıtlar pasifleştirilir, iptal edilir veya arşivlenir; demo seed mevcut veriyi silmez.
 - Otomatik yedekleme betiği ve zamanlaması **kurulmadı**; sunucu kurulurken yukarıdaki betik cron/systemd timer ile çalıştırılmalıdır.
-- Kişisel veri saklama süresi (ör. reddedilen başvuruların kaç yıl tutulacağı) kurum politikasıyla belirlenmelidir; uygulamada otomatik silme yoktur (LIMITATIONS.md).
+- Kişisel veri saklama süresi kurum politikasıyla belirlenmelidir (`DATA_RETENTION_MONTHS`, DEPLOYMENT.md). Silinen veriler eski yedeklerde yedek süresi (örnekte 30 gün) dolana kadar kalır; yedekten geri dönülürse `npm run retention -- --apply` yeniden çalıştırılmalıdır.
+- S3 deposu kullanılıyorsa `STORAGE_DIR` yerine kova yedeklenir (sürümleme veya ayrı kovaya eşitleme).

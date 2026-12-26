@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { type Actor, isSystemAdmin } from "@/lib/authorization";
 import { NotFoundError } from "@/lib/errors";
+import { readMaterial } from "@/lib/storage";
 import { getTrainingAccess, requireEventOrganizer } from "./access";
 
 const PERSON = { select: { id: true, name: true } } as const;
@@ -27,7 +28,7 @@ export async function getTrainingDetail(actor: Actor, trainingId: string) {
       id: true, title: true, description: true, location: true, startsAt: true, endsAt: true, status: true, version: true, eventId: true,
       event: { select: { name: true, publishStatus: true } },
       instructors: { orderBy: { role: "asc" }, select: { role: true, user: PERSON } },
-      materials: { where: staff ? {} : { isActive: true }, orderBy: { createdAt: "asc" }, select: { id: true, title: true, url: true, isActive: true, createdAt: true, createdBy: PERSON } },
+      materials: { where: staff ? {} : { isActive: true }, orderBy: { createdAt: "asc" }, select: { id: true, title: true, url: true, originalName: true, size: true, isActive: true, createdAt: true, createdBy: PERSON } },
       questions: {
         where: staff ? {} : { isHidden: false },
         orderBy: { createdAt: "desc" },
@@ -44,6 +45,15 @@ export async function getTrainingDetail(actor: Actor, trainingId: string) {
     access.isInstructor ? db.trainingDurationApproval.findUnique({ where: { trainingId_instructorId: { trainingId, instructorId: actor.id } }, select: { reportedMinutes: true, instructorNote: true, status: true, approvedMinutes: true, reviewNote: true } }) : null,
   ]);
   return { access, training, ownFeedback, feedback, ownAttendance, ownDuration };
+}
+
+/** Yüklenen materyal dosyası: eğitimi görebilenlere; gizlenmiş materyal yalnızca eğitim ekibine. */
+export async function getMaterialFile(actor: Actor, materialId: string) {
+  const material = await db.trainingMaterial.findUnique({ where: { id: materialId }, select: { trainingId: true, isActive: true, storageKey: true, originalName: true, mimeType: true } });
+  if (!material?.storageKey || !material.originalName || !material.mimeType) throw new NotFoundError("Materyal bulunamadı.");
+  const access = await getTrainingAccess(actor, material.trainingId);
+  if (!material.isActive && !access.isOrganizer && !access.isInstructor) throw new NotFoundError("Materyal bulunamadı.");
+  return { bytes: await readMaterial(material.storageKey), originalName: material.originalName, mimeType: material.mimeType };
 }
 
 /** Yönetim: etkinliğin eğitimleri ve form için ekip seçenekleri. */

@@ -54,7 +54,7 @@ Ayrı bir "repository" sınıfı katmanı oluşturulmadı: Prisma zaten tipli bi
 | Vitest | 5 | Birim + entegrasyon (gerçek PostgreSQL test veritabanı). |
 | Playwright | 1.65 | E2E. |
 
-Henüz eklenmeyenler (ilgili aşamada eklenecek): Recharts (raporlar), S3 SDK (dosya yükleme modülü).
+Grafikler sunucuda üretilen HTML/SVG'dir (Recharts eklenmedi). `@aws-sdk/client-s3` yalnızca `STORAGE_DRIVER=s3` iken yüklenir.
 
 ## 3. Kimlik doğrulama
 
@@ -185,7 +185,7 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 ## Başvuru altyapısı — 8 Aralık 2026
 
 - `modules/applications`: paylaşılan Zod şemaları, sunucu sorguları, servislerde iş kuralları ve rol/etkinlik/kaynak kontrolü, ince server action katmanı. UI Prisma istemcisi kullanmaz. Aday erişimi, mevcut personel Better Auth oturumundan bağımsızdır.
-- `ApplicationAccess`: doğrulama bağlantısının SHA-256 özeti (30 dakika), tek kullanımdan sonra farklı rastgele oturumun özeti (24 saat). Cookie HttpOnly, SameSite=Lax, HTTPS'de Secure ve etkinlik yolu kapsamında; çıkış DB oturumunu da iptal eder. Başvuru e-postası cookie'deki doğrulanmış erişimden alınır, form girdisine güvenilmez.
+- `ApplicationAccess`: e-postadaki kişisel takip bağlantısının SHA-256 özeti (30 gün; yeni e-posta eskisini geçersiz kılar) ve ondan bağımsız tarayıcı oturumunun özeti (24 saat, adres başına tek oturum). Başvuru için ön doğrulama gerekmez: ilk gönderim oturumu kendisi açar. `Application.emailVerifiedAt` bağlantı ilk açıldığında dolar. Cookie HttpOnly, SameSite=Lax, HTTPS'de Secure ve etkinlik yolu kapsamında; çıkış DB oturumunu da iptal eder. Güncellenecek başvuru yalnızca cookie'deki oturumdan bulunur; formdaki e-posta var olan bir başvuruyu açmaz. Bağlantı açılana kadar sahibi yanlış yazdığı adresi düzeltebilir.
 - `Application`: `unique(eventId,email)` ve `unique(eventId,studentNumber)`. Başvuru/güncelleme/inceleme/sonuç işlemleri etkinlik satırını kilitler. `version` eski ekranın yeni veriyi ezmesini engeller. Dosya değişimi veya öğrencilik bilgilerindeki değişim manuel öğrencilik kontrolünü tekrar beklemeye alır. E-posta sahipliği aktif öğrencilik kanıtı değildir; OBS entegrasyonu yapılmaz.
 - `Faculty` / `Department`: ortak, yönetilebilir ve pasifleştirilebilir katalog; bölümün fakülteye aidiyeti sunucuda kontrol edilir. Başlangıç kataloğu eksiksiz değildir, aday bölümünü yazabilir; organizatör transkript üzerinden kontrol eder. `ApplicationFormField` etkinlik bazında görünürlük, tür, seçenek, sıra ve zorunluluk tutar. Yanıt alınmış alan türü değiştirilemez. Pasif alan ve dosya geçmişi silinmez.
 - `StoredFile`: yalnızca başvuruya ait özel transkript sürümleri. Rastgele anahtar, SHA-256 checksum, MIME ve boyut DB'de; dosya `STORAGE_DIR` altında, `public` dışında. İlk dilim yerel kalıcı disk kullanır; birden çok sunucuda paylaşılan kalıcı disk gerekir. Dosya + DB yedeği beraber alınmalıdır. Yalnızca transaction başarısızlığında o isteğin yeni geçici dosyası temizlenir. Çökme sonrası yetim dosya temizleme/saklama politikası sonraki iştir. PDF kontrolleri tam parser veya antivirüs değildir; özel indirme `attachment`, `no-store`, `nosniff`, CSP sandbox ile yapılır.
@@ -348,3 +348,11 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - Rapor yalnızca toplam döndürür; organizatör yetkisi `requireEventOrganizer` ile, yıllık karşılaştırma yönetilen etkinliklerle sınırlıdır. Para toplamları Decimal.
 - Grafik bileşeni `components/reports/bar-list.tsx`: tek seri, `--link` tokenı, değer metni metin renginde, tablo semantiği (ayrı tablo görünümü gerekmez).
 
+## Dosya yükleme, depolama ve veri saklama — 23 Aralık 2026
+
+- **Depo sürücüsü**: `lib/storage-backend.ts` iki sürücü sunar (yerel disk, S3 uyumlu); `lib/storage.ts` anahtar biçimlerini ve içerik doğrulamasını bilir. Modüller yalnızca `lib/storage.ts` kullanır. Anahtarlar değişmedi, bu yüzden mevcut dosyalar taşınmadan çalışır.
+- **Görsel yükleme** (`modules/uploads`): profil fotoğrafı ve etkinlik logosu/kapağı/maskotu WebP olarak yeniden kodlanır; mevcut URL alanına `/media/uploads/<uuid>.webp` yazılır (yeni tablo yok, eski https bağlantıları çalışmaya devam eder). Bu adres formla elle başka bir alana yazılamaz. Etkinlik kopyalanınca görsel paylaşılır; dosya, onu gösteren son kayıt da bırakınca silinir.
+- **Eğitim materyali**: `TrainingMaterial` ya `url` ya da dosya alanlarını taşır (CHECK kısıtı). İçerik türü uzantıdan belirlenir ve sihirli baytla doğrulanır; dosya her zaman indirme olarak sunulur.
+- **Excel**: `lib/xlsx.ts` `fflate` ile küçük bir .xlsx yazar; ek paket yok. `lib/export-route.ts` aynı tabloyu `?format=xlsx` veya CSV olarak verir.
+- **Saklama süresi** (`modules/retention`): `DATA_RETENTION_MONTHS` tanımlıysa e-posta işçisi günde bir kez, süresi dolan etkinliklerin başvurularını anonimleştirir. "Kalıcı kayıt silinmez" kuralının tek istisnası budur; satır istatistik için kalır, transkript kaydı ve dosyası silinir, denetim kaydı yazılır. Tanımlı değilse hiçbir şey yapmaz.
+- **Bakım komutları**: `admin:create` (yalnızca aktif yönetici yokken), `retention` ve `storage:cleanup` (ikisi de `--apply` olmadan yalnızca listeler).

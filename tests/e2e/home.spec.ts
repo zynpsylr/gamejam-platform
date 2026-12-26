@@ -125,6 +125,6 @@ test("hareket azaltma tercihinde sahne ve bölüm içeriği hareketsiz ve erişi
   expect(await title.evaluate(el => getComputedStyle(el).animationName)).toBe("none");
   const about = page.getByRole("region", { name: "Etkinlik hakkında" });
   await about.scrollIntoViewIfNeeded();
-  expect(await page.locator(".camp-scene-image").evaluate(el => getComputedStyle(el).transform)).toBe("none");
+  expect(await page.locator("#main .camp-scene-image").evaluate(el => getComputedStyle(el).transform)).toBe("none");
   await expect(about).toBeVisible();
 });
