@@ -304,6 +304,8 @@ Son görsel düzeltme: kullanıcı ekran görüntüsüne göre imleç 36 px koyu
 
 Seviye renkleri (23 Aralık) proje sahibi tarafından beğenilmedi ve kaldırıldı. Yerine, proje sahibinin beğendiği Codédex Holiday Hackathon sayfasının yaklaşımı alındı: site tek bir atmosferik piksel sahnedir. Renk, öğelere tek tek dağıtılmaz; görsellerden ve ışıktan gelir. Codédex'in çizimi, düzeni veya metni kullanılmadı.
 
+Referans sayfa 26 Aralık'ta tarayıcıda açılıp tasarımla karşılaştırıldı. Ortak noktalar: gece mavisi zemin, sahnenin içine yerleşen piksel başlık, sıcak lamba ışığı, sayaç, sade bölümler. Tasarımda değişiklik gerekmedi.
+
 | Token | Değer | Kullanım |
 |---|---|---|
 | `lamp` | `#FFBF69` | Lamba ve pencere ışığı: sayaç rakamı, yanan durak, ikon karosu. Üzerindeki yazı `lamp-ink` |
