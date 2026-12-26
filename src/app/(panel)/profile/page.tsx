@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { getCurrentSessionId, requireActor } from "@/lib/authorization";
 import { getOwnProfile, listOwnSessions } from "@/modules/users/queries";
 import { formatDate, formatDateTime } from "@/utils/format";
+import { formatIpAddress } from "@/utils/ip-address";
 
 export const metadata: Metadata = { title: "Profilim" };
 
@@ -26,7 +27,7 @@ export default async function ProfilePage() {
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
                   <p className="flex items-center gap-2 font-medium">{s.device}{s.isCurrent ? <Badge tone="success">Bu cihaz</Badge> : null}</p>
-                  <p className="text-xs text-muted-foreground">Giriş: {formatDateTime(s.createdAt)}{s.ipAddress ? " · " + s.ipAddress : ""}</p>
+                  <p className="text-xs text-muted-foreground">Giriş: {[formatDateTime(s.createdAt), formatIpAddress(s.ipAddress)].filter(Boolean).join(" · ")}</p>
                 </div>
                 {s.isCurrent ? null : <RevokeSessionButton sessionId={s.id} />}
               </li>

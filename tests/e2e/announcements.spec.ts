@@ -32,8 +32,15 @@ test("herkese açık duyuru etkinlik sayfasında; katılımcı duyurusu yayınla
 
   await page.context().clearCookies();
   await login(page, "katilimci3@kamp.test");
-  await expect(page.getByRole("link", { name: /Bildirimler \(\d+\)/ }).filter({ visible: true }).first()).toBeVisible();
-  await page.goto("/notifications");
+  await expect(page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: /Bildirimler/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /Bildirimler, \d+ okunmamış/ }).click();
+  const box = page.getByRole("dialog", { name: "Bildirimler" });
+  const pizza = box.getByRole("listitem").filter({ hasText: "Pizza molası" });
+  await pizza.getByRole("button", { name: "Okundu" }).click();
+  await expect(pizza.getByRole("button", { name: "Okundu" })).toHaveCount(0);
+  await box.getByRole("link", { name: "Tümünü gör" }).click();
+  await expect(page).toHaveURL(/\/notifications$/);
+  await expect(box).toHaveCount(0);
   await expect(visible(page, /Pizza molası/)).toBeVisible();
   await page.getByRole("button", { name: "Tümünü okundu işaretle" }).filter({ visible: true }).first().click();
   await expect(visible(page, "Okunmamış bildirim yok.")).toBeVisible();

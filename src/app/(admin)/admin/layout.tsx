@@ -5,6 +5,7 @@ import { AppShell, type NavSection } from "@/components/layout/app-shell";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { LoadingState } from "@/components/shared/states";
 import { canAccessAdmin, getCurrentActor, isSystemAdmin } from "@/lib/authorization";
+import { getNotificationPreview } from "@/modules/announcements/queries";
 import { listEventOptions } from "@/modules/events/queries";
 import { canManageInventory } from "@/modules/resources/service";
 
@@ -25,12 +26,13 @@ async function AdminGate({ children }: { children: React.ReactNode }) {
     },
     { title: "Hesabım", items: [{ href: "/dashboard", label: "Kullanıcı paneli", icon: "dashboard" }] },
   ];
-  const events = await listEventOptions(actor);
+  const [events, notifications] = await Promise.all([listEventOptions(actor), getNotificationPreview(actor)]);
 
   return (
     <AppShell
       sections={sections}
       user={{ name: actor.name, email: actor.email, canAccessAdmin: true }}
+      notifications={notifications}
       homeHref="/admin"
       topbar={<AdminEventSelector events={events} />}
     >
