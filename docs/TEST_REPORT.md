@@ -30,11 +30,11 @@ Bundan sonraki 2 tam koşuda 48/48 geçti. Kök neden kesin bulunamadı. Sayfa y
 
 | # | Senaryo | Test(ler) |
 | --- | --- | --- |
-| 1 | Mükerrer başvuru engellenir | `integration/applications.test.ts`: "aynı öğrenci numarasının başka doğrulanmış e-postayla mükerrer başvurusunu engeller", "eşzamanlı gönderimde tek kayıt oluşturur…" |
+| 1 | Mükerrer başvuru engellenir | `integration/applications.test.ts`: "aynı öğrenci numarasının başka e-postayla mükerrer başvurusunu engeller", "eşzamanlı gönderimde tek kayıt oluşturur…" |
 | 2 | Son kontenjana eş zamanlı kabulde kontenjan aşılmaz | `integration/admissions.test.ts`: "aynı anda iki yayın kontenjanı aşamaz", "eşzamanlı yedek daveti kontenjanı aşmaz" |
 | 3 | Önceki yıllarda reddedilmiş aday tespit edilir | `integration/admissions.test.ts`: "önceki etkinlikte kabul edilmeyen aday için öncelik puanı…"; `unit/ranking.test.ts`; `integration/reports.test.ts` (tekrar başvuru) |
 | 4 | E-posta hatasında kabul kaydı korunur, tekrar gönderilir | `integration/acceptance.test.ts` #4; `integration/applications.test.ts`: "SMTP hatasında yeniden dener ve beşinci denemede başarısız işaretler"; `integration/users.test.ts`: "e-posta gönderimi başarısız olsa da…" |
-| 5 | Tek kullanımlık aktivasyon yeniden kullanılamaz | `integration/users.test.ts`: "aktivasyon bağlantısı … tek kullanımlıktır", "süresi dolmuş aktivasyon bağlantısı kullanılamaz"; `integration/applications.test.ts`: "tek kullanımlık doğrulama ve farklı hashlenmiş oturum kullanır…" |
+| 5 | Tek kullanımlık aktivasyon yeniden kullanılamaz | `integration/users.test.ts`: "aktivasyon bağlantısı … tek kullanımlıktır", "süresi dolmuş aktivasyon bağlantısı kullanılamaz"; `integration/applications.test.ts`: "süresi dolan, yenisiyle değişen bağlantıyı ve süresi dolan oturumu reddeder" |
 | 6 | Başkasının transkriptine erişilemez | `integration/applications.test.ts`: "organizatörün etkinlik ve dosya erişimini sınırlar; transkript public değildir"; `e2e/application.spec.ts` (özel transkript) |
 | 7 | Yetkisiz etkinliğe erişilemez | `integration/authorization.test.ts` (8 test); `e2e/auth-and-access.spec.ts`: "organizatör yalnızca kendi etkinliğini görür…" |
 | 8 | Süresi dolmuş QR reddedilir | `unit/training-rules.test.ts`: "süresi dolmuş veya kapalı QR kullanılamaz"; `integration/training-camp.test.ts`: "QR yoklama: … süresi dolmuş kod engeli" |

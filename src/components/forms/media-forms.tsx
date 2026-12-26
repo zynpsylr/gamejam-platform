@@ -7,7 +7,7 @@ import { FormField } from "@/components/shared/form-field";
 import { AdminForm } from "@/components/forms/application-admin-forms";
 import { ActionButton, selectClass } from "@/components/forms/training-forms";
 import {
-  addCommentAction, hideCommentAction, moderateMediaAction, removeTagAction, reportContentAction, resolveReportAction, saveAlbumAction, tagUserAction, toggleLikeAction, uploadMediaAction,
+  addCommentAction, hideCommentAction, moderateMediaAction, removeTagAction, removeTeamTagAction, reportContentAction, resolveReportAction, saveAlbumAction, tagTeamAction, tagUserAction, toggleLikeAction, uploadMediaAction,
 } from "@/modules/media/actions";
 
 type EventOption = { id: string; name: string; mediaAlbums: { id: string; title: string }[] };
@@ -78,6 +78,16 @@ export function TagForm({ itemId, members }: { itemId: string; members: { id: st
       <FormField id="tag-user" label="Kişi"><select id="tag-user" name="userId" className={selectClass}>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></FormField>
     </AdminForm>
   );
+}
+export function TeamTagForm({ itemId, teams }: { itemId: string; teams: { id: string; name: string }[] }) {
+  return (
+    <AdminForm label="Takımı etiketle" submit={(d) => tagTeamAction(itemId, { teamId: d.get("teamId") })}>
+      <FormField id="tag-team" label="Takım"><select id="tag-team" name="teamId" className={selectClass}>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></FormField>
+    </AdminForm>
+  );
+}
+export function RemoveTeamTagButton({ itemId, teamId }: { itemId: string; teamId: string }) {
+  return <ActionButton variant="ghost" action={() => removeTeamTagAction(itemId, teamId)} label="Kaldır" />;
 }
 export function RemoveTagButton({ itemId, userId, label }: { itemId: string; userId: string; label: string }) {
   return <ActionButton variant="ghost" action={() => removeTagAction(itemId, userId)} label={label} />;

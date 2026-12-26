@@ -28,7 +28,7 @@ BETTER_AUTH_SECRET=<openssl rand -base64 32 çıktısı>
 SMTP_HOST=... SMTP_PORT=587 SMTP_SECURE=false SMTP_USER=... SMTP_PASSWORD=... MAIL_FROM="Game Jam <gamejam@example.edu.tr>"
 ```
 
-`src/lib/env.ts` üretimde şunları reddeder: http adres, eksik veya `APP_URL` ile aynı `GAMES_ORIGIN`, eksik SMTP, örnek/zayıf `BETTER_AUTH_SECRET`. `SEED_ADMIN_*` üretimde tanımlanmaz; demo seed üretimde çalışmaz.
+`src/lib/env.ts` üretimde şunları reddeder: http adres, eksik veya `APP_URL` ile aynı `GAMES_ORIGIN`, eksik SMTP, örnek/zayıf `BETTER_AUTH_SECRET`. `SEED_ADMIN_*` üretimde tanımlanmaz; demo seed üretimde yalnızca açık izinle çalışır (aşağıda "Demo sunucusu").
 
 ## Kurulum adımları
 
@@ -48,6 +48,35 @@ npm run admin:create -- --email ad.soyad@example.edu.tr --name "Ad Soyad"
 ```
 
 Komut e-posta göndermez; tek kullanımlık şifre belirleme bağlantısını terminale yazar. Bağlantıyı yalnızca o kişi açmalıdır. Aktif bir sistem yöneticisi varsa komut çalışmayı reddeder. Diğer hesaplar **Kullanıcılar** ekranından açılır ve kişiler aktivasyon e-postasıyla kendi şifresini belirler.
+
+## Demo sunucusu (proje teslimi)
+
+Teslimde demo rol hesapları ve üç örnek etkinlik istendiği için, **gerçek başvuru alınmayan** sunucuda demo verisi yüklenebilir. Adımlar: `.env` dosyasına geçici olarak ekleyin, komutu bir kez çalıştırın, sonra bu dört satırı silin.
+
+```bash
+ALLOW_DEMO_SEED=true
+SEED_ADMIN_EMAIL=...        # sizin yönetici hesabınız
+SEED_ADMIN_PASSWORD=...     # yalnızca sizde kalır
+SEED_DEMO_PASSWORD=...      # rol hesapları (organizatör, eğitmen, jüri, katılımcı); teslimde paylaşılır, yönetici şifresinden farklı olmalı
+
+npm run db:seed
+```
+
+Bu sunucuda `npm run admin:create` gerekmez. Komut uygulamayla aynı sistem kullanıcısıyla çalıştırılmalıdır (dosyalar `STORAGE_DIR` altına yazılır; S3 deposuyla çalışmaz). `@kamp.test` adresleri gerçek değildir: onlara giden e-postalar ulaşmaz ve kuyrukta "başarısız" görünür. Gerçek etkinliğe geçerken boş bir veritabanıyla başlayın.
+
+## Vercel hakkında
+
+Uygulama bu haliyle Vercel'e uygun değildir (26 Aralık 2026'da kontrol edildi):
+
+| Gereksinim | Vercel'de durum |
+| --- | --- |
+| Oyun ZIP yükleme (80 MB) | İstek gövdesi 4,5 MB; Pro planda beta olarak 20 MB. Tarayıcıdan doğrudan S3'e yükleme yazmak gerekir. |
+| Transkript (10 MB) | Ücretsiz planda aynı sınıra takılır. |
+| Sürekli çalışan e-posta ve zamanlama işçisi | Sürekli süreç yok; cron'a çevirmek gerekir. Ücretsiz planda cron günde bir kez, Pro'da dakikada bir. |
+| Kalıcı disk | Yok; `STORAGE_DRIVER=s3` gerekir (demo verisi S3'e yazılmaz). |
+| PostgreSQL, ClamAV | Ayrı sağlayıcı gerekir. |
+
+Tek bir Linux sunucusu bunların hepsini değişiklik yapmadan karşılar.
 
 ## S3 uyumlu depolama (isteğe bağlı)
 
@@ -128,4 +157,4 @@ Oyun alan adına yalnızca `/play/` yönlendirilir. Uygulama bu istekleri de yal
 - [ ] `systemctl status gamejam-worker` çalışıyor; `/admin/email-templates` → Gönderim kuyruğunda başarısız kayıt yok
 - [ ] Bir test oyunu yüklendi; oyun `GAMES_ORIGIN` alan adında açılıyor
 - [ ] Yedekleme betiği kuruldu ve bir geri yükleme denendi (BACKUP.md)
-- [ ] `.env` izinleri 600; sunucuda `SEED_ADMIN_*` yok
+- [ ] `.env` izinleri 600; sunucuda `SEED_*` ve `ALLOW_DEMO_SEED` yok

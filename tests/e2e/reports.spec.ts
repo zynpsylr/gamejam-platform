@@ -32,4 +32,9 @@ test("sistem yöneticisi yıllık karşılaştırmayı ve genel bakıştaki sür
   const table = page.getByRole("table", { name: "Etkinliklere göre karşılaştırma tablosu" });
   await expect(table).toContainText("Oyun Geliştirme Kampı 2025");
   await expect(table).toContainText("Kış Game Jam 2026");
+  await page.getByLabel("İlk yıl").fill("2026");
+  await page.getByRole("button", { name: "Filtrele" }).click();
+  await expect(page).toHaveURL(/from=2026/);
+  await expect(table).not.toContainText("Oyun Geliştirme Kampı 2025");
+  await expect(table).toContainText("Kış Game Jam 2026");
 });

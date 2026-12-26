@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { getEventReport, getYearlyComparison, reportRows } from "@/modules/reports/queries";
+import { yearRangeSchema } from "@/modules/reports/schemas";
 import { renderReportPdf } from "@/modules/reports/pdf";
 import { createActor, createTestEvent, resetDatabase } from "../helpers/factories";
 
@@ -29,6 +30,8 @@ describe("raporlar", () => {
     expect(r.applications.acceptanceRate).toBe(33);
     expect(r.applications.repeat).toBe(1);
     expect(r.applications.byCategory).toEqual([{ label: "Programcı", value: 2 }, { label: "Tasarımcı", value: 1 }]);
+    expect(r.applications.byDepartment).toEqual([{ label: "Bilgisayar", value: 3 }]);
+    expect(reportRows(r)).toContainEqual(["Öğrenci dağılımı", "Bölüm: Bilgisayar", "3"]);
     expect(r.budget.expense).toBe("100.10");
     expect(r.budget.expenseByCategory).toEqual([{ label: "Ödüller", value: 100.1 }]);
     expect(JSON.stringify(r)).not.toContain("Öğrenci");
@@ -38,5 +41,7 @@ describe("raporlar", () => {
     expect((await getYearlyComparison(organizer)).map((y) => y.id)).toEqual([event.id]);
     expect((await getYearlyComparison(admin)).map((y) => y.year)).toEqual([2025, 2026]);
     expect(await getYearlyComparison(stranger)).toEqual([]);
+    expect((await getYearlyComparison(admin, yearRangeSchema.parse({ from: "2026", to: "" }))).map((y) => y.year)).toEqual([2026]);
+    expect((await getYearlyComparison(admin, yearRangeSchema.parse({ from: "bozuk", to: "2025" }))).map((y) => y.year)).toEqual([2025]);
   });
 });

@@ -3,14 +3,20 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { ExportLinks } from "@/components/shared/export-links";
 import { BarList } from "@/components/reports/bar-list";
+import { FormField } from "@/components/shared/form-field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { requireActor } from "@/lib/authorization";
 import { getYearlyComparison } from "@/modules/reports/queries";
+import { yearRangeSchema } from "@/modules/reports/schemas";
 import { formatCurrency } from "@/utils/format";
 
 export const metadata: Metadata = { title: "Yıllık karşılaştırma" };
 
-export default async function YearlyReportsPage() {
-  const rows = await getYearlyComparison(await requireActor());
+export default async function YearlyReportsPage({ searchParams }: PageProps<"/admin/reports">) {
+  const range = yearRangeSchema.parse(await searchParams);
+  const rows = await getYearlyComparison(await requireActor(), range);
+  const query = new URLSearchParams(Object.entries(range).filter(([, v]) => v).map(([k, v]) => [k, String(v)])).toString();
   const label = (r: (typeof rows)[number]) => `${r.year} · ${r.name}`;
   const measures = [
     ["Başvuru", (r: (typeof rows)[number]) => r.applications],
@@ -21,7 +27,13 @@ export default async function YearlyReportsPage() {
   ] as const;
   return (
     <>
-      <PageHeader title="Yıllık karşılaştırma" description="Yönettiğiniz, yayınlanmış ve arşivlenmiş etkinlikler" actions={<ExportLinks href="/admin/reports/export" />} />
+      <PageHeader title="Yıllık karşılaştırma" description="Yönettiğiniz, yayınlanmış ve arşivlenmiş etkinlikler" actions={<ExportLinks href="/admin/reports/export" query={query} />} />
+      <form className="mb-6 flex flex-wrap items-end gap-3" aria-label="Yıl filtresi">
+        <FormField id="report-from" label="İlk yıl"><Input id="report-from" name="from" type="number" min={2000} max={2100} defaultValue={range.from} className="w-28" /></FormField>
+        <FormField id="report-to" label="Son yıl"><Input id="report-to" name="to" type="number" min={2000} max={2100} defaultValue={range.to} className="w-28" /></FormField>
+        <Button type="submit" variant="outline">Filtrele</Button>
+        {query ? <Link href="/admin/reports" className="text-sm underline">Filtreyi temizle</Link> : null}
+      </form>
       {!rows.length ? <p className="text-sm text-muted-foreground">Karşılaştırılacak etkinlik yok.</p> : (
         <>
           <div className="mb-8 grid gap-4 lg:grid-cols-2">

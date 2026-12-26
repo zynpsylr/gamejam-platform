@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
-import { addComment, hideComment, moderateMedia, removeTag, reportContent, resolveReport, saveAlbum, tagUser, toggleLike, uploadMedia } from "./service";
+import { addComment, hideComment, moderateMedia, removeTag, removeTeamTag, reportContent, resolveReport, saveAlbum, tagTeam, tagUser, toggleLike, uploadMedia } from "./service";
 
 const id = (v: string) => z.uuid().parse(v);
 const item = (itemId: string) => revalidatePath("/gallery/" + itemId);
@@ -39,6 +39,12 @@ export async function tagUserAction(itemId: string, input: unknown) {
 }
 export async function removeTagAction(itemId: string, userId: string) {
   return runAction(async () => { await removeTag(await requireActor(), id(itemId), id(userId)); item(itemId); }, "Etiket kaldırıldı.");
+}
+export async function tagTeamAction(itemId: string, input: unknown) {
+  return runAction(async () => { await tagTeam(await requireActor(), id(itemId), z.object({ teamId: z.uuid("Takım seçin.") }).parse(input).teamId); item(itemId); }, "Takım etiketlendi.");
+}
+export async function removeTeamTagAction(itemId: string, teamId: string) {
+  return runAction(async () => { await removeTeamTag(await requireActor(), id(itemId), id(teamId)); item(itemId); }, "Etiket kaldırıldı.");
 }
 export async function reportContentAction(itemId: string, input: unknown) {
   return runAction(async () => { await reportContent(await requireActor(), id(itemId), input); }, "Bildiriminiz organizatöre iletildi.");

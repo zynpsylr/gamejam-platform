@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
-import { addComment, hideComment, moderateMedia, removeTag, reportContent, resolveReport, saveAlbum, tagUser, toggleLike, uploadMedia } from "@/modules/media/service";
+import { addComment, hideComment, moderateMedia, removeTag, removeTeamTag, reportContent, resolveReport, saveAlbum, tagTeam, tagUser, toggleLike, uploadMedia } from "@/modules/media/service";
 import { getMediaAdmin, getMediaFile, getMediaItem, getPublicGallery, getWall } from "@/modules/media/queries";
 import { createActor, createTestEvent, resetDatabase } from "../helpers/factories";
 
@@ -83,6 +83,28 @@ describe("medya ve galeri", () => {
     await expect(getMediaItem(outsider, item.id)).rejects.toThrow(/bulunamadı/);
     await expect(resolveReport(organizer, photoReport.id, { action: "DISMISS" })).rejects.toThrow(/zaten/);
     expect(await db.auditLog.count({ where: { action: "media.report_hide" } })).toBe(2);
+  });
+
+  it("takım etiketi: yalnızca etkinliğin yayınlanmış takımı; üyeler bildirim alır ve etiketi kaldırabilir", async () => {
+    const { event, organizer, a, b, outsider } = await setup();
+    const other = await createTestEvent({ publishStatus: "PUBLISHED", teamsPublishedAt: new Date() });
+    const [team, foreign] = await Promise.all([event, other].map((e) => db.team.create({ data: { eventId: e.id, number: 1, name: "Pikseller" } })));
+    await db.teamMember.create({ data: { teamId: team.id, eventId: event.id, userId: a.id, category: "PROGRAMMER" } });
+    const item = await uploadMedia(organizer, event.id, await photo(), { visibility: "PUBLIC" });
+    // Takımlar açıklanmadan ne etiketlenebilir ne de seçenek olarak görünür.
+    await expect(tagTeam(organizer, item.id, team.id)).rejects.toThrow(/yayınlanmış takımları/);
+    expect((await getMediaItem(organizer, item.id)).teams).toEqual([]);
+    await db.event.update({ where: { id: event.id }, data: { teamsPublishedAt: new Date() } });
+    await expect(tagTeam(organizer, item.id, foreign.id)).rejects.toThrow(/yayınlanmış takımları/);
+    await expect(tagTeam(b, item.id, team.id)).rejects.toThrow(/bulunamadı/);
+    await tagTeam(organizer, item.id, team.id);
+    await tagTeam(organizer, item.id, team.id);
+    expect(await db.notification.count({ where: { userId: a.id, title: { contains: "etiketlendi" } } })).toBe(1);
+    expect((await getMediaItem(null, item.id)).teamTags).toEqual([{ id: team.id, name: "Pikseller", canRemove: false }]);
+    expect((await getMediaItem(a, item.id)).teamTags[0].canRemove).toBe(true);
+    await expect(removeTeamTag(outsider, item.id, team.id)).rejects.toThrow(/bulunamadı/);
+    await removeTeamTag(a, item.id, team.id);
+    expect(await db.mediaTeamTag.count()).toBe(0);
   });
 
   it("depolama kotası eş zamanlı yüklemede de aşılmaz; video kotaya girmez", async () => {

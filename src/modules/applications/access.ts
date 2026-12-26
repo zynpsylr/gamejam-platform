@@ -2,7 +2,8 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { db, type DbTx } from "@/lib/db";
 import { env } from "@/lib/env";
-import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { NotFoundError, ValidationError } from "@/lib/errors";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { applicationEmailSchema } from "./schemas";
 import { enqueueEmail } from "@/modules/notifications/service";
 import { writeAudit } from "@/modules/audit/service";
@@ -39,20 +40,6 @@ export async function revokeApplicationAccess(eventId: string, token?: string) {
 /** Başvuru adresinin etkinlikte izin verilen üniversite alanında olduğunu kontrol eder. */
 export function assertAllowedEmail(event: { applicationSettings: { allowedEmailDomains: string[] } | null }, email: string) {
   if (!event.applicationSettings?.allowedEmailDomains.includes(email.split("@")[1])) throw new ValidationError("Bu etkinlik için izin verilen üniversite e-posta adresini kullan.", { email: ["Üniversite e-posta adresini yaz."] });
-}
-
-/** Veritabanı tabanlı hız sınırı. Çağıranın transaction'ı geri alınsa da sayaç kalır. */
-export async function consumeRateLimit(scope: string, id: string, { max, minGapMs = 0 }: { max: number; minGapMs?: number }) {
-  const key = scope + ":" + hashCredential(id);
-  const now = Date.now();
-  await db.$transaction(async tx => {
-    await tx.rateLimit.createMany({ data: { key, count: 0, lastRequest: BigInt(0) }, skipDuplicates: true });
-    await tx.$queryRaw`SELECT id FROM rate_limits WHERE key = ${key} FOR UPDATE`;
-    const rate = await tx.rateLimit.findUniqueOrThrow({ where: { key } });
-    const elapsed = now - Number(rate.lastRequest);
-    if (elapsed < minGapMs || (elapsed < 3_600_000 && rate.count >= max)) throw new ConflictError("Kısa sürede çok fazla istek geldi. Biraz sonra tekrar dene.");
-    await tx.rateLimit.update({ where: { key }, data: { count: elapsed >= 3_600_000 ? 1 : rate.count + 1, lastRequest: BigInt(now) } });
-  });
 }
 
 /** Tarayıcı oturumu açar. Aynı başvurunun önceki oturumu kapanır (adres başına tek oturum). */

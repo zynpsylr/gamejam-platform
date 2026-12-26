@@ -2,6 +2,10 @@
 
 ## Yayınlanmamış
 
+- Galeri: paylaşımda takım etiketleme (takımlar açıklandıktan sonra); takım üyeleri etiketi kaldırabilir.
+- Raporlar: bölüm dağılımı (ekran, CSV/Excel, PDF) ve yıllık karşılaştırmada yıl filtresi.
+- Oturum açmış kullanıcının bütün yazma işlemlerinde dakikalık hız sınırı.
+- Teslim/demo sunucusunda açık izinle demo verisi (`ALLOW_DEMO_SEED`), yönetici şifresinden ayrı demo şifresi.
 - Katılımcı panelinde yaratıcı girdi hatırlatması: eksik zorunlu girdi sayısı, son tarih ve forma bağlantı.
 - "Takımım ve Game Jam" sayfasından ve çalışma alanından takım adı ve logosu düzenleme bölümüne doğrudan bağlantı.
 - Takımlar açıklandıktan sonra girdilerin kime göründüğü doğru yazılır.

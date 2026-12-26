@@ -120,7 +120,7 @@ QR yoklama: eğitmen `/trainings/<id>/attendance` sayfasında QR üretir; katıl
 | `npm run test:perf` | Yük ölçümü (önce `npm run build`; test veritabanını boşaltır) |
 | `npm run db:migrate` | Şema değişikliği için yeni migration (`-- --name <ad>`) |
 | `npm run db:deploy` | Migration'ları uygular (üretim) |
-| `npm run db:seed` | Sentetik demo verisi (üretimde çalışmaz) |
+| `npm run db:seed` | Sentetik demo verisi (üretimde yalnızca `ALLOW_DEMO_SEED=true` ile; bkz. docs/DEPLOYMENT.md) |
 
 ## Klasör yapısı
 

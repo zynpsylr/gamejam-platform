@@ -1,6 +1,8 @@
 import "server-only";
 import { z } from "zod";
+import { getCurrentActor } from "@/lib/authorization";
 import { AppError, ValidationError, isUniqueViolation } from "@/lib/errors";
+import { consumeActionLimit } from "@/lib/rate-limit";
 
 export type ActionResult<T = undefined> =
   | { ok: true; data: T; message?: string }
@@ -9,9 +11,12 @@ export type ActionResult<T = undefined> =
 /**
  * Server action gövdesini sarar: bilinen uygulama hatalarını kullanıcı mesajına çevirir,
  * beklenmeyen hataları loglar ve genel bir mesaj döner (stack trace / DB hatası sızdırılmaz).
+ * Oturum açmış kullanıcının tüm yazma işlemleri burada ortak hız sınırından geçer.
  */
 export async function runAction<T>(fn: () => Promise<T>, successMessage?: string): Promise<ActionResult<T>> {
   try {
+    const actor = await getCurrentActor();
+    if (actor) await consumeActionLimit(actor.id);
     const data = await fn();
     return { ok: true, data, message: successMessage };
   } catch (error) {
