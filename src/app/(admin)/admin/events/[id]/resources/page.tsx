@@ -6,6 +6,7 @@ import { AllocationForm, CateringForm, ReturnButton, WorkspaceForm } from "@/com
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getResourcesAdmin } from "@/modules/resources/queries";
+import { canManageInventory } from "@/modules/resources/service";
 import { CATERING_STATUS_LABELS, MEAL_LABELS } from "@/modules/resources/schemas";
 import { toLocalDateTimeInput } from "@/utils/datetime";
 import { formatCurrency, formatDateTime } from "@/utils/format";
@@ -20,7 +21,7 @@ export default async function ResourcesPage({ params }: PageProps<"/admin/events
   const open = data.allocations.filter((a) => !a.returnedAt);
   return (
     <>
-      <PageHeader title="Kaynaklar ve ikram" description={data.event.name} actions={<><Link href="/admin/inventory" className="text-sm underline">Envanter</Link><Link href={"/admin/events/" + id} className="text-sm underline">Etkinliğe dön</Link></>} />
+      <PageHeader title="Kaynaklar ve ikram" description={data.event.name} actions={<>{canManageInventory(actor) ? <Link href="/admin/inventory" className="text-sm underline">Envanter</Link> : null}<Link href={"/admin/events/" + id} className="text-sm underline">Etkinliğe dön</Link></>} />
       <section aria-labelledby="ekipman" className="mb-10">
         <h2 id="ekipman" className="mb-3 text-lg font-semibold">Ekipman tahsisi ({open.length} açık)</h2>
         <div className="mb-4"><AllocationForm eventId={id} disabled={archived} equipment={data.equipment} teams={data.teams} people={data.people} /></div>

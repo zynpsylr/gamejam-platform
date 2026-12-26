@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireActor } from "@/lib/authorization";
+import { isSystemAdmin, requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getManageableApplication } from "@/modules/applications/queries";
 import { getApplicationReviews } from "@/modules/admissions/queries";
@@ -32,6 +32,6 @@ export default async function ApplicationDetailPage({ params }: PageProps<"/admi
     <h2 className="mb-4 text-xl font-semibold">Öğrencilik kontrolü ve tekil sonuç</h2>
     <div className="grid gap-5 xl:grid-cols-2"><StudentReviewForm eventId={eventId} applicationId={applicationId} version={a.version} status={a.studentStatus} note={a.studentReviewNote} disabled={archived || resultPublished} /><ApplicationResultForm eventId={eventId} applicationId={applicationId} version={a.version} disabled={archived || resultPublished || !["CANDIDATE_REVIEW", "PARTICIPATION_CONFIRMATION"].includes(a.event.phase)} /></div>
     {a.resultPublishedAt ? <p className="mt-5 border p-5 text-sm">Yayınlanan sonuç: {a.publicResult} · {formatDateTime(a.resultPublishedAt)}{a.rankPosition ? " · Sıra " + a.rankPosition + " · Puan " + a.rankScore?.toString() : ""}</p> : null}
-    {admission ? <p className="mt-5 border p-5 text-sm">Katılım daveti: <strong>{ADMISSION_STATUS_LABELS[admission.status]}</strong>{admission.status === "INVITED" ? " · Son tarih " + formatDateTime(admission.responseDeadline) : admission.respondedAt ? " · " + formatDateTime(admission.respondedAt) : ""}{admission.user ? <> · <Link className="text-link underline" href={"/admin/users/" + admission.user.id}>Katılımcı hesabı</Link></> : null}</p> : null}
+    {admission ? <p className="mt-5 border p-5 text-sm">Katılım daveti: <strong>{ADMISSION_STATUS_LABELS[admission.status]}</strong>{admission.status === "INVITED" ? " · Son tarih " + formatDateTime(admission.responseDeadline) : admission.respondedAt ? " · " + formatDateTime(admission.respondedAt) : ""}{admission.user && isSystemAdmin(actor) ? <> · <Link className="text-link underline" href={"/admin/users/" + admission.user.id}>Katılımcı hesabı</Link></> : null}</p> : null}
   </>;
 }

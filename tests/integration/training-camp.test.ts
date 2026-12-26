@@ -61,11 +61,15 @@ describe("eğitim kampı", () => {
   });
 
   it("erişimi rol ve atamaya göre sınırlar; dışarıdan kişi eğitimi göremez", async () => {
-    const { training, outsider, participant, instructor, organizer } = await setup();
+    const { event, training, outsider, participant, instructor, organizer } = await setup();
     await expect(getTrainingDetail(outsider, training.id)).rejects.toThrow(/bulunamadı/);
     expect((await getTrainingDetail(participant, training.id)).access).toMatchObject({ isParticipant: true, isInstructor: false, isOrganizer: false });
     expect((await getTrainingDetail(instructor, training.id)).access.isInstructor).toBe(true);
     expect(await listMyTrainings(participant)).toHaveLength(1);
+    expect(await listMyTrainings(outsider)).toHaveLength(0);
+    // Jüri eğitimi açamaz; açamayacağı eğitim listesinde ve panelinde bağlantı olarak da görünmemeli (404 veren bağlantı).
+    await addMembership(event.id, outsider.id, "JURY");
+    await expect(getTrainingDetail(outsider, training.id)).rejects.toThrow(/bulunamadı/);
     expect(await listMyTrainings(outsider)).toHaveLength(0);
     await expect(addMaterial(participant, training.id, { title: "Slayt", url: "https://example.com/a.pdf" })).rejects.toThrow();
     await expect(addMaterial(instructor, training.id, { title: "Slayt", url: "http://example.com/a.pdf" })).rejects.toThrow();
