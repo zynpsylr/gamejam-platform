@@ -53,7 +53,7 @@ async function teamView(teamId: string, includePastMembers: boolean) {
     where: { id: teamId },
     select: {
       id: true, number: true, name: true, logoUrl: true, bio: true, githubUrl: true, version: true, eventId: true,
-      event: { select: { id: true, name: true, teamsPublishedAt: true } },
+      event: { select: { id: true, name: true, teamsPublishedAt: true, publishStatus: true } },
       members: {
         where: includePastMembers ? {} : { leftAt: null },
         orderBy: { joinedAt: "asc" },

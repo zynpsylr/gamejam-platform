@@ -1,5 +1,12 @@
 # Sürüm notları
 
+## Yayınlanmamış
+
+- Katılımcı panelinde yaratıcı girdi hatırlatması: eksik zorunlu girdi sayısı, son tarih ve forma bağlantı.
+- "Takımım ve Game Jam" sayfasından ve çalışma alanından takım adı ve logosu düzenleme bölümüne doğrudan bağlantı.
+- Takımlar açıklandıktan sonra girdilerin kime göründüğü doğru yazılır.
+- Davetten oyun teslimine kadar öğrenci akışını deneyen uçtan uca test.
+
 ## 1.0.0 — 26 Aralık 2026 (ödev teslimi)
 
 Dönem projesi metnindeki eksikler tamamlandı. Uygulama canlıya alınmadı.

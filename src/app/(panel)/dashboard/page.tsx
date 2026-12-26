@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { listMyTrainings } from "@/modules/trainings/queries";
 import { getMyAttendance } from "@/modules/attendance/queries";
-import { getMyTeams } from "@/modules/teams/queries";
+import { getMyCreativeForms, getMyTeams } from "@/modules/teams/queries";
 import { getPublicCompetition } from "@/modules/competition/queries";
 import { getMySupportQueue } from "@/modules/workspace/queries";
 import { getMyPayments } from "@/modules/payments/queries";
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Panelim" };
 
 export default async function DashboardPage() {
   const actor = await requireActor();
-  const [memberships, trainings, attendance, teams] = await Promise.all([listMyMemberships(actor), listMyTrainings(actor), getMyAttendance(actor), getMyTeams(actor)]);
+  const [memberships, trainings, attendance, teams, creativeForms] = await Promise.all([listMyMemberships(actor), listMyTrainings(actor), getMyAttendance(actor), getMyTeams(actor), getMyCreativeForms(actor)]);
   const now = new Date();
   const instructor = memberships.some((m) => m.role === "INSTRUCTOR" || m.role === "ASSISTANT_INSTRUCTOR");
   const [competitions, support, payments] = await Promise.all([
@@ -30,6 +30,7 @@ export default async function DashboardPage() {
     instructor ? getMySupportQueue(actor) : Promise.resolve([]),
     instructor ? getMyPayments(actor) : Promise.resolve(null),
   ]);
+  const openCreativeForms = creativeForms.filter((f) => f.open && f.fields.length).map((f) => ({ event: f.event, missing: f.fields.filter((x) => x.required && !x.value).length }));
   const upcoming = trainings.filter((t) => t.status === "SCHEDULED" && t.endsAt >= now).slice(0, 3);
 
   // Aynı etkinlikteki rolleri tek satırda topla.
@@ -48,6 +49,20 @@ export default async function DashboardPage() {
           {a.eventName}: devam oranın %{a.summary.rate}, zorunlu oran %{a.minRate}. {a.summary.absent} oturuma katılmadın.
         </Alert>
       ))}
+      {openCreativeForms.length ? (
+        <section className="mb-8">
+          <h2 className="mb-3 text-lg font-semibold">Yaratıcı girdilerim</h2>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {openCreativeForms.map(({ event, missing }) => (
+              <li key={event.id} className="border bg-card p-3 text-sm">
+                <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{event.name}</span>{missing ? <Badge tone="warning">{missing} zorunlu girdi eksik</Badge> : <Badge tone="success">Tamam</Badge>}</p>
+                <p className="mt-1 text-muted-foreground">{event.creativeInputDeadline ? "Son tarih: " + formatDateTime(event.creativeInputDeadline) : "Takımlar açıklanana kadar değiştirebilirsin."}</p>
+                <Link href="/team" className="mt-1 inline-block text-link underline">{missing ? "Girdilerimi gir" : "Girdilerimi düzenle"}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {competitions.length ? (
         <section className="mb-8">
           <h2 className="mb-3 text-lg font-semibold">Takımım ve Game Jam</h2>

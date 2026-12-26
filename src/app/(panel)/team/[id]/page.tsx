@@ -19,7 +19,7 @@ const SUPPORT_TONES = { OPEN: "warning", ANSWERED: "success", CLOSED: "neutral" 
 const TASK_TONES = { TODO: "neutral", IN_PROGRESS: "primary", DONE: "success" } as const;
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return <section aria-labelledby={id} className="mb-10"><h2 id={id} className="mb-3 text-lg font-semibold">{title}</h2>{children}</section>;
+  return <section aria-labelledby={id} className="mb-10"><h2 id={id} className="mb-3 scroll-mt-20 text-lg font-semibold">{title}</h2>{children}</section>;
 }
 
 export default async function TeamWorkspacePage({ params }: PageProps<"/team/[id]">) {
@@ -35,7 +35,7 @@ export default async function TeamWorkspacePage({ params }: PageProps<"/team/[id
       <PageHeader
         title={team.name}
         description={team.event.name + (team.bio ? " · " + team.bio : "")}
-        actions={<><Link href={"/team/" + team.id + "/game"} className="text-sm font-semibold underline">Oyun teslimi</Link>{team.githubUrl ? <a href={team.githubUrl} target="_blank" rel="noopener noreferrer" className="text-sm underline">GitHub deposu</a> : null}{access.isOrganizer ? <Link href={"/admin/events/" + team.eventId + "/teams"} className="text-sm underline">Takım yönetimi</Link> : null}</>}
+        actions={<><Link href={"/team/" + team.id + "/game"} className="text-sm font-semibold underline">Oyun teslimi</Link>{team.githubUrl ? <a href={team.githubUrl} target="_blank" rel="noopener noreferrer" className="text-sm underline">GitHub deposu</a> : null}{canWrite ? <a href="#profil" className="text-sm underline">Takım adını ve logosunu düzenle</a> : null}{access.isOrganizer ? <Link href={"/admin/events/" + team.eventId + "/teams"} className="text-sm underline">Takım yönetimi</Link> : null}</>}
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- yetki kontrollü görsel rotası */}
       {team.logoUrl ? <img src={team.logoUrl} alt={team.name + " logosu"} className="mb-6 size-24 border object-cover" /> : null}
