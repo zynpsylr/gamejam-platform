@@ -158,26 +158,52 @@ async function seedTrainingCamp(eventId: string, organizerId: string, instructor
   }
 }
 
-/** Yaratıcı girdiler ve yayınlanmış iki takım (her biri 1 programcı + 1 tasarımcı). Takım varsa dokunmaz. */
+/** Örnek katılımcılar ve takımları (her takım 2 programcı + 1 tasarımcı). Yalnızca Elif giriş yapabilir. Yeni kişi sona eklenir: sıra, e-posta adresini belirler. */
+const PARTICIPANTS = [
+  { name: "Elif Katılımcı", category: "PROGRAMMER", team: 1, inputs: ["Kar", "Fener", "#8FD3FF", "#FFB347", "Işık söndüğünde dünya değişir."] },
+  { name: "Burak Katılımcı", category: "DESIGNER", team: 1, inputs: ["Robot", "Bahçe", "#3A4FC4", "#7BD389", "Her adımda bir çiçek açar."] },
+  { name: "Zehra Katılımcı", category: "PROGRAMMER", team: 2, inputs: ["Zaman", "Kedi", "#F25F5C", "#FFE066", "Saat geri sayınca kedi büyür."] },
+  { name: "Kaan Katılımcı", category: "DESIGNER", team: 2, inputs: ["Ada", "Rüzgar", "#247BA0", "#F2F4FF", "Rüzgar yön değiştirdikçe ada döner."] },
+  { name: "Mira Katılımcı", category: "PROGRAMMER", team: 1, inputs: ["Buz", "Yankı", "#B8F2E6", "#5E60CE", "Yankı buzun altında yol gösterir."] },
+  { name: "Onur Katılımcı", category: "PROGRAMMER", team: 2, inputs: ["Gece", "Tren", "#1D3557", "#F4A261", "Son tren yalnızca geceleri görünür."] },
+] as const;
+const TEAM_RULES = { teamCount: 2, programmersPerTeam: 2, designersPerTeam: 1 };
+const CREATIVE_LABELS = ["Kavram 1", "Kavram 2", "Renk 1", "Renk 2", "Cümle"];
+
+/** Eski seed'in iki kişilik takımına ikinci programcıyı ekler. Üyeleri sonradan değiştirilmiş takıma ve daha önce takıma girmiş kişiye dokunmaz. */
+async function addThirdMember(team: { id: string; eventId: string }, pair: string[], userId: string, organizerId: string, extra: { gameRole?: string; joinedAt?: Date } = {}) {
+  const active = await db.teamMember.findMany({ where: { teamId: team.id, leftAt: null }, select: { userId: true } });
+  if (active.length !== 2 || !pair.every((id) => active.some((m) => m.userId === id))) return;
+  if (await db.teamMember.count({ where: { eventId: team.eventId, userId } })) return;
+  await db.teamMember.create({ data: { teamId: team.id, eventId: team.eventId, userId, category: "PROGRAMMER", changedById: organizerId, ...extra } });
+}
+
+/** Yaratıcı girdiler ve yayınlanmış iki takım. Takımlar önceden varsa yalnızca eksik üçüncü üyeler ve girdileri eklenir. */
 async function seedTeams(eventId: string, organizerId: string, participantIds: string[]) {
-  await db.eventSettings.update({ where: { eventId }, data: { teamCount: 2, programmersPerTeam: 1, designersPerTeam: 1 } });
+  await db.eventSettings.update({ where: { eventId }, data: TEAM_RULES });
   if (!(await db.creativeInputField.count({ where: { eventId } }))) {
-    await db.creativeInputField.createMany({ data: [
-      { eventId, label: "Kavram 1", type: "TEXT", sortOrder: 10 }, { eventId, label: "Kavram 2", type: "TEXT", sortOrder: 20 },
-      { eventId, label: "Renk 1", type: "COLOR", sortOrder: 30 }, { eventId, label: "Renk 2", type: "COLOR", sortOrder: 40 },
-      { eventId, label: "Cümle", type: "SENTENCE", sortOrder: 50 },
-    ] });
+    await db.creativeInputField.createMany({ data: CREATIVE_LABELS.map((label, i) => ({ eventId, label, type: i < 2 ? "TEXT" as const : i < 4 ? "COLOR" as const : "SENTENCE" as const, sortOrder: (i + 1) * 10 })) });
   }
-  if (await db.team.count({ where: { eventId } })) return;
-  const fields = await db.creativeInputField.findMany({ where: { eventId }, orderBy: { sortOrder: "asc" } });
-  const samples = [["Kar", "Fener", "#8FD3FF", "#FFB347", "Işık söndüğünde dünya değişir."], ["Robot", "Bahçe", "#3A4FC4", "#7BD389", "Her adımda bir çiçek açar."], ["Zaman", "Kedi", "#F25F5C", "#FFE066", "Saat geri sayınca kedi büyür."], ["Ada", "Rüzgar", "#247BA0", "#F2F4FF", "Rüzgar yön değiştirdikçe ada döner."]];
-  for (const [i, userId] of participantIds.entries()) {
-    for (const [j, f] of fields.entries()) await db.creativeInput.upsert({ where: { fieldId_userId: { fieldId: f.id, userId } }, update: {}, create: { fieldId: f.id, userId, value: samples[i % 4][j] } });
+  const existing = await db.team.findMany({ where: { eventId }, select: { id: true, eventId: true, number: true } });
+  const fields = await db.creativeInputField.findMany({ where: { eventId, label: { in: CREATIVE_LABELS } } });
+  for (const [i, person] of PARTICIPANTS.entries()) {
+    if (existing.length && i < 4) continue;
+    for (const f of fields) {
+      const key = { fieldId: f.id, userId: participantIds[i] };
+      await db.creativeInput.upsert({ where: { fieldId_userId: key }, update: {}, create: { ...key, value: person.inputs[CREATIVE_LABELS.indexOf(f.label)] } });
+    }
   }
-  const generation = await db.teamGeneration.create({ data: { eventId, seed: 2026, status: "FINALIZED", finalizedAt: new Date(), createdById: organizerId, rules: { teamCount: 2, programmersPerTeam: 1, designersPerTeam: 1 }, assignment: { teams: [], unassigned: [] } } });
-  // katilimci1 (P) + katilimci2 (D) → Takım 1; katilimci3 (P) + katilimci4 (D) → Takım 2
+  if (existing.length) {
+    for (const team of existing) {
+      const [first, second, third] = participantIds.filter((_, i) => PARTICIPANTS[i].team === team.number);
+      if (third) await addThirdMember(team, [first, second], third, organizerId);
+    }
+    return;
+  }
+  const generation = await db.teamGeneration.create({ data: { eventId, seed: 2026, status: "FINALIZED", finalizedAt: new Date(), createdById: organizerId, rules: TEAM_RULES, assignment: { teams: [], unassigned: [] } } });
   for (const n of [1, 2]) {
-    await db.team.create({ data: { eventId, generationId: generation.id, number: n, name: n === 1 ? "Kar Fenerleri" : "Saat Kedileri", members: { create: [0, 1].map((k) => ({ eventId, userId: participantIds[(n - 1) * 2 + k], category: k === 0 ? "PROGRAMMER" as const : "DESIGNER" as const, changedById: organizerId })) } } });
+    const members = PARTICIPANTS.flatMap((p, i) => (p.team === n ? [{ eventId, userId: participantIds[i], category: p.category, changedById: organizerId }] : []));
+    await db.team.create({ data: { eventId, generationId: generation.id, number: n, name: n === 1 ? "Kar Fenerleri" : "Saat Kedileri", members: { create: members } } });
   }
   await db.event.update({ where: { id: eventId }, data: { teamsPublishedAt: new Date() } });
 }
@@ -207,9 +233,12 @@ async function seedArchivedGame(eventId: string, organizerId: string, participan
   await db.event.update({ where: { id: eventId }, data: { competitionStartsAt: at(-385), competitionEndsAt: at(-383), submissionDeadline: at(-383), juryStartsAt: at(-382), juryEndsAt: at(-381), resultsAt: at(-380), teamsPublishedAt: at(-386) } });
   let team = await db.team.findFirst({ where: { eventId, number: 1 } });
   if (!team) {
-    team = await db.team.create({ data: { eventId, number: 1, name: "Kum Saati", bio: "2025 kampının fener sevdalısı takımı.", members: { create: participantIds.map((userId, k) => ({ eventId, userId, category: k === 0 ? "PROGRAMMER" as const : "DESIGNER" as const, changedById: organizerId, joinedAt: at(-386) })) } } });
+    team = await db.team.create({ data: { eventId, number: 1, name: "Kum Saati", bio: "2025 kampının fener sevdalısı takımı.", members: { create: participantIds.map((userId, k) => ({ eventId, userId, category: k === 1 ? "DESIGNER" as const : "PROGRAMMER" as const, changedById: organizerId, joinedAt: at(-386) })) } } });
   }
-  if (await db.game.findUnique({ where: { teamId: team.id } })) return;
+  if (await db.game.findUnique({ where: { teamId: team.id } })) {
+    await addThirdMember(team, participantIds.slice(0, 2), participantIds[2], organizerId, { gameRole: "Bölüm tasarımı", joinedAt: at(-386) });
+    return;
+  }
   const dir = path.join(import.meta.dirname, "demo-game");
   const names = await readdir(dir);
   const files = await Promise.all(names.map(async (name) => ({ name, data: await readFile(path.join(dir, name)) })));
@@ -257,9 +286,8 @@ async function seedMedia(eventId: string, participantId: string) {
 
 /** Arşivlenmiş kamp için örnek sertifikalar: katılım ve ödül belgeleri (biri iptal edilmiş). Tekrar çalıştırılabilir. */
 async function seedCertificates(eventId: string, organizerId: string) {
-  if (await db.certificateTemplate.count({ where: { eventId } })) return;
   const event = await db.event.findUniqueOrThrow({ where: { id: eventId }, select: { name: true, year: true } });
-  const members = await db.teamMember.findMany({ where: { eventId, leftAt: null }, select: { user: { select: { id: true, name: true } } } });
+  const members = await db.teamMember.findMany({ where: { eventId, leftAt: null, team: { number: 1 } }, select: { user: { select: { id: true, name: true, email: true } } } });
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   const kinds = [
     { kind: "PARTICIPATION" as const, name: "Katılım belgesi", title: "Katılım Belgesi", detail: "", text: (n: string) => `${n}, ${event.name} etkinliğine katılımcı olarak katılmış ve Game Jam sürecini tamamlamıştır.` },
@@ -267,13 +295,14 @@ async function seedCertificates(eventId: string, organizerId: string) {
   ];
   const signatories = [{ name: "Etkinlik Koordinatörü", title: "Balıkesir Üniversitesi" }];
   for (const k of kinds) {
-    const template = await db.certificateTemplate.create({ data: { eventId, kind: k.kind, name: k.name, title: k.title, body: k.text("{{ad}}"), signatory1Name: signatories[0].name, signatory1Title: signatories[0].title } });
-    for (const [i, { user }] of members.entries()) {
+    const template = (await db.certificateTemplate.findFirst({ where: { eventId, kind: k.kind, name: k.name } })) ?? await db.certificateTemplate.create({ data: { eventId, kind: k.kind, name: k.name, title: k.title, body: k.text("{{ad}}"), signatory1Name: signatories[0].name, signatory1Title: signatories[0].title } });
+    for (const { user } of members) {
+      if (await db.certificate.count({ where: { templateId: template.id, userId: user.id } })) continue;
       const [{ nextval }] = await db.$queryRaw<{ nextval: bigint }[]>`SELECT nextval('certificate_number_seq')`;
       const number = `BAUN-${event.year}-${String(nextval).padStart(6, "0")}`;
       const body = k.text(user.name);
       const issuedAt = at(-379);
-      const revoked = k.kind === "AWARD" && i === 1;
+      const revoked = k.kind === "AWARD" && user.email === "katilimci2@kamp.test";
       await db.certificate.create({ data: {
         number, verifyCode: [...randomBytes(20)].map((b) => alphabet[b % 32]).join(""), eventId, templateId: template.id, userId: user.id, recipientName: user.name, title: k.title, body, detail: k.detail, signatories,
         contentHash: createHash("sha256").update(JSON.stringify([number, user.name, k.title, body, k.detail, signatories, issuedAt.toISOString()])).digest("hex"), issuedAt, issuedById: organizerId,
@@ -328,13 +357,13 @@ async function seedApplicationHistory(runningId: string, archivedId: string, par
   type Row = { no: number; name: string; email?: string; category: "PROGRAMMER" | "DESIGNER"; grade: number; status: "ACCEPTED" | "WAITLISTED" | "REJECTED"; admission?: "CONFIRMED" | "DECLINED" | "EXPIRED"; userId?: string };
   const names = ["Arda", "Selin", "Mert", "Defne", "Emir", "Ece", "Yusuf", "Nehir", "Ali", "Duru", "Kerem", "İpek", "Ozan", "Lara"];
   const running: Row[] = [
-    ...participants.map((p, i) => ({ no: 1 + i, name: p.name, email: p.email, category: (i % 2 === 0 ? "PROGRAMMER" : "DESIGNER") as Row["category"], grade: 2 + (i % 3), status: "ACCEPTED" as const, admission: "CONFIRMED" as const, userId: p.id })),
+    ...participants.map((p, i) => ({ no: 1 + i, name: p.name, email: p.email, category: PARTICIPANTS[i].category, grade: 2 + (i % 3), status: "ACCEPTED" as const, admission: "CONFIRMED" as const, userId: p.id })),
     ...names.map((n, i) => ({ no: 11 + i, name: `${n} Aday`, category: (i % 3 === 0 ? "DESIGNER" : "PROGRAMMER") as Row["category"], grade: 1 + (i % 4), status: (i < 2 ? "ACCEPTED" : i < 5 ? "WAITLISTED" : "REJECTED") as Row["status"], admission: i === 0 ? ("DECLINED" as const) : i === 1 ? ("EXPIRED" as const) : undefined })),
   ];
   // Arşiv etkinliği: 1. ve 2. katılımcı o yıl kabul edilmiş; 6 aday o yıl da reddedilmiş (tekrar başvuru).
   const archived: Row[] = [
     ...running.slice(0, 2).map((r) => ({ ...r, admission: "CONFIRMED" as const })),
-    ...running.slice(9, 15).map((r) => ({ ...r, status: "REJECTED" as const, admission: undefined, grade: Math.max(1, r.grade - 1) })),
+    ...running.slice(participants.length + 5, participants.length + 11).map((r) => ({ ...r, status: "REJECTED" as const, admission: undefined, grade: Math.max(1, r.grade - 1) })),
     ...["Bora", "Ilgın", "Tuna", "Masal"].map((n, i) => ({ no: 41 + i, name: `${n} Aday`, category: (i % 2 ? "DESIGNER" : "PROGRAMMER") as Row["category"], grade: 3, status: "ACCEPTED" as const, admission: "CONFIRMED" as const })),
   ];
   for (const [eventId, rows, base] of [[runningId, running, at(-50, 9)], [archivedId, archived, at(-430, 9)]] as const) {
@@ -469,17 +498,18 @@ async function main() {
   await member(running.id, assistant.id, "ASSISTANT_INSTRUCTOR");
   await member(archived.id, assistant.id, "ASSISTANT_INSTRUCTOR", true);
   const participants = [];
-  for (const [i, name] of ["Elif Katılımcı", "Burak Katılımcı", "Zehra Katılımcı", "Kaan Katılımcı"].entries()) {
+  for (const [i, { name, category }] of PARTICIPANTS.entries()) {
     const user = i === 0 ? await upsertUser("katilimci1@kamp.test", name, password) : await upsertPerson(`katilimci${i + 1}@kamp.test`, name);
     await member(running.id, user.id, "PARTICIPANT");
-    await db.eventMembership.update({ where: { eventId_userId_role: { eventId: running.id, userId: user.id, role: "PARTICIPANT" } }, data: { category: i % 2 === 0 ? "PROGRAMMER" : "DESIGNER" } });
+    await db.eventMembership.update({ where: { eventId_userId_role: { eventId: running.id, userId: user.id, role: "PARTICIPANT" } }, data: { category } });
     participants.push(user);
   }
   await seedTrainingCamp(running.id, organizerA.id, instructor.id, assistant.id, participants.map((p) => p.id));
   await seedTeams(running.id, organizerA.id, participants.map((p) => p.id));
   await seedCompetition(running.id, participants.map((p) => p.id), instructor.id);
-  for (const p of participants.slice(0, 2)) await member(archived.id, p.id, "PARTICIPANT");
-  await seedArchivedGame(archived.id, organizerB.id, participants.slice(0, 2).map((p) => p.id));
+  const archivedMembers = [participants[0], participants[1], participants[4]];
+  for (const p of archivedMembers) await member(archived.id, p.id, "PARTICIPANT");
+  await seedArchivedGame(archived.id, organizerB.id, archivedMembers.map((p) => p.id));
   const juryTeam = [jury, await upsertPerson("juri.bora@kamp.test", "Bora Jüri"), await upsertPerson("juri.lale@kamp.test", "Lale Jüri")];
   for (const j of juryTeam) await member(archived.id, j.id, "JURY", true);
   await seedMedia(running.id, participants[0].id);
@@ -488,7 +518,7 @@ async function main() {
   }
   // Eski seed'in herkese açık örnek duyurusu kaldırıldı; önceden doldurulmuş veritabanlarında da yayından çekilir.
   await db.announcement.updateMany({ where: { eventId: running.id, title: "Game Jam salonu belli oldu", status: "PUBLISHED" }, data: { status: "ARCHIVED", pinned: false } });
-  await seedArchivedResults(archived.id, jury.id, participants.slice(2).map((p) => p.id));
+  await seedArchivedResults(archived.id, jury.id, participants.filter((p) => !archivedMembers.includes(p)).map((p) => p.id));
   await seedCertificates(archived.id, organizerB.id);
   await seedArchiveContent(db, { eventId: archived.id, organizerId: organizerB.id, instructorId: instructor.id, assistantId: assistant.id, juryIds: juryTeam.map((j) => j.id), at });
   await seedOperations(running.id, organizerA.id);
