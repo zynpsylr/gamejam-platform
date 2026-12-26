@@ -10,7 +10,7 @@ import { GamesShowcase } from "@/components/home/games-showcase";
 import { SponsorsBand } from "@/components/home/sponsors-band";
 import { HomeMotion } from "@/components/home/home-motion";
 import { getHomePageData, getPublicContact, type PublicEventCard } from "@/modules/events/queries";
-import { getLatestPublicGames } from "@/modules/games/queries";
+import { getLatestPastGames } from "@/modules/games/queries";
 import { getPublicSponsors } from "@/modules/sponsors/queries";
 import { EventFaqSection } from "@/components/event/event-faq-section";
 import { EventOverview } from "@/components/event/event-overview";
@@ -19,7 +19,7 @@ import { EventOverview } from "@/components/event/event-overview";
  * Ana sayfa. İçerik tamamen veritabanından gelir (yalnızca yayındaki ve arşivlenmiş etkinlikler).
  * Bölüm sırası ve görünürlüğü öne çıkan etkinliğin tema ayarından gelir (config/home-sections.ts).
  * Öne çıkan etkinlik kuralı: modules/events/public.ts → selectFeaturedEvent.
- * Oyun vitrini yayın onaylı son oyunları gösterir; henüz yoksa ne zaman dolacağını anlatır.
+ * Oyun vitrini geçmiş etkinliklerin yayın onaylı son oyunlarını gösterir; henüz yoksa ne zaman dolacağını anlatır.
  */
 
 export default function HomePage() {
@@ -33,7 +33,7 @@ export default function HomePage() {
 async function HomeContent() {
   await connection();
   const now = new Date();
-  const [{ featured, current, past }, contact, games] = await Promise.all([getHomePageData(now), getPublicContact(), getLatestPublicGames(3)]);
+  const [{ featured, current, past }, contact, games] = await Promise.all([getHomePageData(now), getPublicContact(), getLatestPastGames(3, now)]);
   const sponsors = featured ? await getPublicSponsors(featured.id) : [];
 
   const slots = {
@@ -53,7 +53,7 @@ async function HomeContent() {
     GAMES: (
       <EventThemeScope theme={featured?.theme}>
         <section aria-labelledby="oyunlar" className="night camp-arcade" data-reveal>
-          <Container><SectionHeader pixel id="oyunlar" title="Oyunlar" /><GamesShowcase games={games} /></Container>
+          <Container>{games.length ? <SectionHeader pixel id="oyunlar" title="Geçmiş etkinliklerden oyunlar" description="Önceki Game Jam'lerde takımların geliştirdiği oyunlar. Birini seç ve oyna." /> : <SectionHeader pixel id="oyunlar" title="Oyunlar" />}<GamesShowcase games={games} /></Container>
         </section>
       </EventThemeScope>
     ),

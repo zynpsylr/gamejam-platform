@@ -4,7 +4,7 @@ import { GameCard, type GameCardData } from "@/components/game/game-card";
 import { GAMEPAD } from "@/components/pixel/sprites";
 
 /**
- * Oyun vitrini. Yayın onaylı oyun varsa son üçü gösterilir; yoksa sahte kart yerine
+ * Oyun vitrini. Geçmiş etkinliklerin yayın onaylı son üç oyunu gösterilir; yoksa sahte kart yerine
  * bir arcade kabini, vitrinin ne zaman ve neyle dolacağını anlatır.
  */
 export function GamesShowcase({ games }: { games: GameCardData[] }) {
@@ -12,7 +12,7 @@ export function GamesShowcase({ games }: { games: GameCardData[] }) {
     return (
       <div className="text-foreground">
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.id} game={g} />)}</ul>
-        <Link href="/games" className="mt-8 inline-block font-display text-lg text-stage-foreground underline">Tüm oyunlar</Link>
+        <Link href="/games" className="mt-8 inline-block font-display text-lg text-stage-foreground underline">Arşivdeki tüm oyunlar</Link>
       </div>
     );
   }

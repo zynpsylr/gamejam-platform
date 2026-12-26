@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { readGameFile } from "@/lib/storage";
 import { addScreenshot, overrideFinalVersion, reviewPublication, saveGameInfo, saveGameRoles, setGameCover, submitFinalVersion, uploadGameVersion } from "@/modules/games/service";
-import { getGameImage, getPublicGame, getPublicGames, getTeamGame } from "@/modules/games/queries";
+import { getGameImage, getLatestPastGames, getPublicGame, getPublicGames, getTeamGame } from "@/modules/games/queries";
 import { createPlayToken, verifyPlayToken } from "@/modules/games/play-token";
 import { createActor, createTestEvent, resetDatabase } from "../helpers/factories";
 
@@ -123,6 +123,9 @@ describe("oyun teslimi", () => {
     expect((await getGameImage(null, game.id, game.coverKey!)).isPublic).toBe(true);
     expect((await getPublicGames({ engine: "godot" })).games.map((g) => g.id)).toEqual([game.id]);
     expect((await getPublicGames({ q: "yok-boyle-oyun" })).games).toHaveLength(0);
+    // Ana sayfa vitrini yalnızca bitmiş etkinliklerin oyunlarını gösterir.
+    expect(await getLatestPastGames(3, new Date())).toHaveLength(0);
+    expect((await getLatestPastGames(3, new Date(Date.now() + 11 * 24 * H))).map((g) => g.id)).toEqual([game.id]);
     game = await db.game.findUniqueOrThrow({ where: { teamId: team.id } });
     await expect(reviewPublication(organizer, game.id, { status: "REJECTED", note: "x", version: game.version })).rejects.toThrow(/geçilemez/);
     await reviewPublication(organizer, game.id, { status: "HIDDEN", version: game.version });

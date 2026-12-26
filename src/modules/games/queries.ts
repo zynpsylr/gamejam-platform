@@ -83,8 +83,9 @@ export async function getPublicGames(filters: GameFilters) {
   return { games, events, total, page, pageCount, engines: engines.map((e) => e.engine!).sort((a, b) => a.localeCompare(b, "tr")), genres: genres.map((g) => g.genre!).sort((a, b) => a.localeCompare(b, "tr")) };
 }
 
-export async function getLatestPublicGames(take: number) {
-  return db.game.findMany({ where: publicGameWhere, orderBy: { publishedAt: "desc" }, take, select: GAME_CARD });
+export async function getLatestPastGames(take: number, now: Date) {
+  // "Geçmiş" tanımı modules/events/public.ts → isPastEvent ile aynıdır.
+  return db.game.findMany({ where: { AND: [publicGameWhere, { event: { OR: [{ publishStatus: "ARCHIVED" }, { phase: "COMPLETED" }, { endsAt: { lte: now } }] } }] }, orderBy: { publishedAt: "desc" }, take, select: GAME_CARD });
 }
 
 export async function getPublicEventGames(eventId: string) {
