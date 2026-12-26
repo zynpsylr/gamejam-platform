@@ -24,3 +24,8 @@ Use case: stylized-concept. Asset type: atmospheric pixel-art background for a T
 Sahne düzenleme promptu: Edit the original pixel-art campus background. Remove only the white dinosaur and its arcade console on the lower right. Restore the underlying empty stone platform and surrounding plants, preserving the scene's composition, lighting, clock tower, desks, sky and central HTML text space. No baked-in text, logos or characters.
 
 Sprite üretim promptu: Create an original adorable white pixel dinosaur mascot sprite sheet on transparent background, a 2 by 2 grid of four evenly spaced full-body frames. Same character, consistent scale and baseline: facing left, rounded friendly snout, expressive dark eye, small arms, long curved tail, cyan dorsal spikes and navy pixel outlines. Crisp polished 16-bit game sprite, chunky deliberate pixels, no smooth vector edges. Frame 1 idle with open eyes; frame 2 half blink with slightly raised tail; frame 3 blink; frame 4 open eyes with a gentle breathing bob. Keep all extremities inside each cell, no labels, text, logos or background. Original character, no existing game franchise or reference-site mascot.
+
+## 24 Aralık 2026 düzeni
+
+- `dino-idle-sheet.webp` yerine `dino-sheet.webp`: aynı dört kare, boşlukları kırpılıp ayaklardan hizalandı (1984 × 432, 78 KiB). `gamejam-campus.webp` (gömülü dinozorlu ilk sürüm) kullanılmadığı için silindi.
+- `campus-valley`, `campus-desk`, `campus-tower` ve `campus-path`, `gamejam-campus-v2.webp` görselinden kesildi; yeni görsel üretilmedi. `campus-path` yan yana tekrar edebilsin diye aynalanmış iki yarımdan oluşur.

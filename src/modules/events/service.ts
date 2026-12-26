@@ -1,4 +1,5 @@
 import "server-only";
+import { archiveReadiness } from "./archive";
 import type { EventPhase, EventPublishStatus } from "@/generated/prisma/enums";
 import { db, type DbTx } from "@/lib/db";
 import { type Actor, isSystemAdmin, requireEventRole, requireSystemAdmin } from "@/lib/authorization";
@@ -7,15 +8,19 @@ import { ORGANIZER_ASSIGNABLE_ROLES, PUBLIC_TEAM_ROLES } from "@/config/roles";
 import { PHASE_LABELS, PUBLISH_STATUS_LABELS } from "@/config/events";
 import { slugify } from "@/utils/format";
 import { writeAudit } from "@/modules/audit/service";
+import { UPLOAD_URL } from "@/config/uploads";
+import { releaseUpload, storeUpload } from "@/modules/uploads/service";
 import { areDatesComplete, canChangePhase, canChangePublishStatus, validateEventDates } from "@/modules/events/lifecycle";
 import {
   addMemberSchema,
   createEventSchema,
   eventDatesSchema,
+  eventScheduleSchema,
   eventFaqSchema,
   eventGeneralSchema,
   eventSettingsSchema,
   eventThemeSchema,
+  themeImageFieldSchema,
   memberVisibilitySchema,
 } from "@/modules/events/schemas";
 
@@ -57,7 +62,7 @@ export async function createEvent(actor: Actor, raw: unknown) {
   return db
     .$transaction(async (tx) => {
       const source = input.copyFromEventId
-        ? await tx.event.findUnique({ where: { id: input.copyFromEventId }, include: { settings: true, theme: true, faqs: true } })
+        ? await tx.event.findUnique({ where: { id: input.copyFromEventId }, include: { settings: true, theme: true, faqs: true, creativeInputFields: { where: { isActive: true } } } })
         : null;
       if (input.copyFromEventId && !source) throw new NotFoundError("Kopyalanacak etkinlik bulunamadı.");
 
@@ -79,6 +84,11 @@ export async function createEvent(actor: Actor, raw: unknown) {
                   designerQuota: source.settings.designerQuota,
                   contactEmail: source.settings.contactEmail,
                   contactPhone: source.settings.contactPhone,
+                  minAttendanceRate: source.settings.minAttendanceRate,
+                  lateThresholdMinutes: source.settings.lateThresholdMinutes,
+                  teamCount: source.settings.teamCount,
+                  programmersPerTeam: source.settings.programmersPerTeam,
+                  designersPerTeam: source.settings.designersPerTeam,
                 }
               : {},
           },
@@ -99,6 +109,8 @@ export async function createEvent(actor: Actor, raw: unknown) {
               : {},
           },
           faqs: source ? { create: source.faqs.map(({ question, answer, sortOrder }) => ({ question, answer, sortOrder })) } : undefined,
+          // Yaratıcı girdi alanlarının tanımı kopyalanır; katılımcı girdileri kopyalanmaz.
+          creativeInputFields: source ? { create: source.creativeInputFields.map(({ label, type, required, sortOrder }) => ({ label, type, required, sortOrder })) } : undefined,
         },
       });
       await writeAudit(tx, {
@@ -125,6 +137,18 @@ export async function updateEventGeneral(actor: Actor, eventId: string, raw: unk
       return updated;
     })
     .catch(slugConflict);
+}
+
+/** Takvim kilometre taşları (eğitim, yaratıcı girdi, yarışma, teslim, jüri, sonuç). */
+export async function updateEventSchedule(actor: Actor, eventId: string, raw: unknown) {
+  const event = await requireManage(actor, eventId);
+  assertEditable(event);
+  const schedule = eventScheduleSchema.parse(raw);
+  return db.$transaction(async (tx) => {
+    const updated = await tx.event.update({ where: { id: eventId }, data: schedule });
+    await writeAudit(tx, { actorId: actor.id, eventId, action: "event.schedule_updated", entityType: "Event", entityId: eventId, metadata: Object.fromEntries(Object.entries(schedule).map(([k, v]) => [k, v ? (v as Date).toISOString() : null])) });
+    return updated;
+  });
 }
 
 export async function updateEventDates(actor: Actor, eventId: string, raw: unknown) {
@@ -175,11 +199,41 @@ export async function updateEventTheme(actor: Actor, eventId: string, raw: unkno
   const event = await requireManage(actor, eventId);
   assertEditable(event);
   const input = eventThemeSchema.parse(raw);
-  return db.$transaction(async (tx) => {
+  const { theme, previous } = await db.$transaction(async (tx) => {
+    const previous = await tx.eventTheme.findUnique({ where: { eventId }, select: { mascotImageUrl: true, logoUrl: true, coverImageUrl: true } });
+    for (const field of themeImageFieldSchema.options) {
+      // Yüklenen görsel yalnızca yükleme işlemiyle bağlanır; başka bir kaydın dosya adresi elle yazılamaz.
+      if (input[field] && UPLOAD_URL.test(input[field]) && input[field] !== previous?.[field]) throw new ValidationError("Görsel adresi geçersiz.", { [field]: ["Görseli dosya olarak yükleyin veya https adresi girin."] });
+    }
     const theme = await tx.eventTheme.upsert({ where: { eventId }, create: { eventId, ...input }, update: input });
     await writeAudit(tx, { actorId: actor.id, eventId, action: "event.theme_updated", entityType: "EventTheme", entityId: eventId });
-    return theme;
+    return { theme, previous };
   });
+  for (const field of themeImageFieldSchema.options) if (previous && previous[field] !== theme[field]) await releaseUpload(previous[field]);
+  return theme;
+}
+
+const THEME_IMAGE_WIDTH = { mascotImageUrl: 800, logoUrl: 800, coverImageUrl: 1920 } as const;
+
+/** Etkinliğin logo, kapak veya maskot görselini yükler; `file` null ise kaldırır. */
+export async function updateEventThemeImage(actor: Actor, eventId: string, rawField: unknown, file: File | null) {
+  assertEditable(await requireManage(actor, eventId));
+  const field = themeImageFieldSchema.parse(rawField);
+  const url = file ? await storeUpload(file, THEME_IMAGE_WIDTH[field]) : null;
+  let previous: string | null | undefined;
+  try {
+    previous = await db.$transaction(async (tx) => {
+      const theme = await tx.eventTheme.findUnique({ where: { eventId }, select: { mascotImageUrl: true, logoUrl: true, coverImageUrl: true } });
+      await tx.eventTheme.upsert({ where: { eventId }, create: { eventId, [field]: url }, update: { [field]: url } });
+      await writeAudit(tx, { actorId: actor.id, eventId, action: "event.theme_image_updated", entityType: "EventTheme", entityId: eventId, metadata: { field, removed: !url } });
+      return theme?.[field];
+    });
+  } catch (error) {
+    await releaseUpload(url);
+    throw error;
+  }
+  await releaseUpload(previous);
+  return { url };
 }
 
 /** Yayın durumu değişikliği. Eş zamanlı değişikliğe karşı beklenen eski durumla koşullu güncellenir. */
@@ -190,6 +244,12 @@ export async function changePublishStatus(actor: Actor, eventId: string, to: Eve
 
   const now = new Date();
   return db.$transaction(async (tx) => {
+    if (to === "ARCHIVED") {
+      // Etkinlik satırı kilitlenir: açık iş oluşturan işlemler (lockEditableEvent) kontrol bitene kadar bekler.
+      await tx.$queryRaw`SELECT id FROM events WHERE id = ${eventId}::uuid FOR UPDATE`;
+      const blocking = (await archiveReadiness(eventId, tx)).filter((c) => c.blocking && c.count > 0);
+      if (blocking.length) throw new ConflictError("Arşivlemeden önce tamamlanmalı: " + blocking.map((c) => `${c.label} (${c.count})`).join(", ") + ".");
+    }
     const result = await tx.event.updateMany({
       where: { id: eventId, publishStatus: event.publishStatus },
       data: {

@@ -26,6 +26,17 @@ export const applicationSchema = z.object({
 });
 export type ApplicationFormInput = z.input<typeof applicationSchema>;
 
+/** Yönetim listesi filtresi (URL'den gelir; geçersiz değerler yok sayılır). */
+export const applicationListFilterSchema = z.object({
+  q: z.string().trim().max(100).optional().catch(undefined),
+  category: z.enum(["PROGRAMMER", "DESIGNER"]).optional().catch(undefined),
+  student: z.enum(["PENDING", "VERIFIED", "REJECTED"]).optional().catch(undefined),
+  status: z.enum(["SUBMITTED", "UNDER_REVIEW", "ACCEPTED", "WAITLISTED", "REJECTED"]).optional().catch(undefined),
+  faculty: z.uuid().optional().catch(undefined),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+export type ApplicationListFilter = z.infer<typeof applicationListFilterSchema>;
+
 export const settingsSchema = z.object({ isEnabled: z.boolean(), allowedEmailDomains: z.array(z.string().trim().toLowerCase().regex(/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/, "Geçerli e-posta alan adı girin.")).min(1).max(5) });
 export const fieldSchema = z.object({
   key: z.string().regex(/^[a-z][a-zA-Z0-9_]{1,39}$/, "İngilizce harflerle başlayan bir alan anahtarı girin.").refine(k => !RESERVED_APPLICATION_KEYS.includes(k), "Temel başvuru alanları değiştirilemez."),

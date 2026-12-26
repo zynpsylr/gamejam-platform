@@ -6,13 +6,15 @@ import { EmptyState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { requireActor, isSystemAdmin } from "@/lib/authorization";
 import { getAdminOverview } from "@/modules/events/queries";
-import { formatDate, formatNumber } from "@/utils/format";
+import { formatCurrency, formatDate, formatNumber } from "@/utils/format";
+import { getEventReport } from "@/modules/reports/queries";
 
 export const metadata: Metadata = { title: "Yönetim" };
 
 export default async function AdminHomePage() {
   const actor = await requireActor();
   const overview = await getAdminOverview(actor);
+  const reports = await Promise.all(overview.upcoming.slice(0, 3).map((e) => getEventReport(actor, e.id)));
   const stats = [
     { label: "Taslak etkinlik", value: overview.counts.DRAFT, href: "/admin/events?status=DRAFT" },
     { label: "Yayındaki etkinlik", value: overview.counts.PUBLISHED, href: "/admin/events?status=PUBLISHED" },
@@ -59,6 +61,29 @@ export default async function AdminHomePage() {
           ))}
         </ul>
       )}
+      {reports.length ? (
+        <section aria-labelledby="surec-ozeti" className="mt-10">
+          <h2 id="surec-ozeti" className="mb-3 text-lg font-semibold">Süreç özeti</h2>
+          <div className="grid gap-4 lg:grid-cols-3">
+            {reports.map((r) => (
+              <div key={r.event.id} className="border bg-card p-4 text-sm">
+                <p className="mb-2 font-semibold">{r.event.name}</p>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+                  {([
+                    ["Başvuru / kabul", `${r.applications.total} / ${r.applications.accepted}`],
+                    ["Eğitim saati", r.training.hours.toLocaleString("tr-TR")],
+                    ["Ortalama devam", r.training.averageAttendance === null ? "—" : `%${r.training.averageAttendance}`],
+                    ["Takım / teslim", `${r.teams.count} / ${r.games.submitted}`],
+                    ["Jüri", r.jury.completion === null ? "—" : `%${r.jury.completion}`],
+                    ["Bakiye", formatCurrency(r.budget.balance)],
+                  ] as const).map(([k, v]) => <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="text-right tabular-nums">{v}</dd></div>)}
+                </dl>
+                <Link href={`/admin/events/${r.event.id}/reports`} className="mt-3 inline-block underline">Ayrıntılı rapor</Link>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }

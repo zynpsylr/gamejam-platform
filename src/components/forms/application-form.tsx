@@ -8,14 +8,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { FormField } from "@/components/shared/form-field";
-import { applicationSchema } from "@/modules/applications/schemas";
+import { applicationEmailSchema, applicationSchema } from "@/modules/applications/schemas";
 import { submitApplicationAction } from "@/modules/applications/actions";
 import { OPTIONAL_APPLICATION_KEYS, type FormFieldDefinition } from "@/config/application-fields";
 
 export type ApplicationInitial = { fullName: string; studentNumber: string; phone: string; facultyId: string; departmentId: string; departmentName: string; grade: number; gpa: string; category: string; github: string; portfolio: string; hasGameExperience: string; technologies: string; motivation: string; version: number; answers: Record<string, string> };
 type FacultyOption = { id: string; name: string; departments: { id: string; name: string }[] };
 const selectClass = "h-10 w-full border border-input bg-background px-3 text-sm";
-export function ApplicationForm({ slug, email, faculties, fields, initial, transcriptName, canEdit }: { slug: string; email: string; faculties: FacultyOption[]; fields: FormFieldDefinition[]; initial?: ApplicationInitial; transcriptName?: string; canEdit: boolean }) {
+export function ApplicationForm({ slug, email, emailLocked, domains, faculties, fields, initial, transcriptName, canEdit }: { slug: string; email: string; emailLocked: boolean; domains: string[]; faculties: FacultyOption[]; fields: FormFieldDefinition[]; initial?: ApplicationInitial; transcriptName?: string; canEdit: boolean }) {
   const [facultyId, setFacultyId] = useState(initial?.facultyId ?? "");
   const fileInput = useRef<HTMLInputElement>(null);
   const [departmentId, setDepartmentId] = useState(initial?.departmentId ?? "");
@@ -29,7 +29,9 @@ export function ApplicationForm({ slug, email, faculties, fields, initial, trans
     e.preventDefault(); const data = new FormData(e.currentTarget); setErrors({}); setNotice(null);
     const answers = Object.fromEntries(fields.filter(f => !(OPTIONAL_APPLICATION_KEYS as readonly string[]).includes(f.key)).map(f => [f.key, String(data.get("custom_" + f.key) ?? "")]));
     const parsed = applicationSchema.safeParse({ ...Object.fromEntries(data), answers });
-    if (!parsed.success) { setErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>); setNotice({ ok: false, text: "İşaretlenen alanları kontrol et." }); return; }
+    const parsedEmail = applicationEmailSchema.safeParse(data.get("email"));
+    const emailError = !parsedEmail.success ? parsedEmail.error.issues[0].message : domains.includes(parsedEmail.data.split("@")[1]) ? null : "Üniversite e-posta adresini yaz: " + domains.map(d => "@" + d).join(", ");
+    if (!parsed.success || emailError) { setErrors({ ...(parsed.success ? {} : parsed.error.flatten().fieldErrors as Record<string, string[]>), ...(emailError ? { email: [emailError] } : {}) }); setNotice({ ok: false, text: "İşaretlenen alanları kontrol et." }); return; }
     const file = data.get("transcript");
     if (!initial && (!(file instanceof File) || !file.size)) { setErrors({ transcript: ["Transkript zorunludur."] }); return; }
     if (file instanceof File && file.size > 10 * 1024 * 1024) { setErrors({ transcript: ["Dosya en fazla 10 MB olabilir."] }); return; }
@@ -37,7 +39,7 @@ export function ApplicationForm({ slug, email, faculties, fields, initial, trans
     setBusy(true);
     try {
       const result = await submitApplicationAction(slug, data);
-      if (result.ok) { if (fileInput.current) fileInput.current.value = ""; setNotice({ ok: true, text: initial ? "Başvurun güncellendi. Bildirim e-postası kuyruğa alındı." : "Başvurun kaydedildi. Öğrencilik kontrolünü ve başvuru sonucunu bu sayfadan takip edebilirsin." }); router.refresh(); }
+      if (result.ok) { if (fileInput.current) fileInput.current.value = ""; setNotice({ ok: true, text: initial ? "Başvurun güncellendi. Özeti e-postana da gönderiyoruz." : "Başvurun kaydedildi. Takip bağlantını e-postana da gönderiyoruz." }); router.refresh(); }
       else { setNotice({ ok: false, text: result.error }); setErrors(result.fieldErrors ?? {}); }
     } catch { setNotice({ ok: false, text: "Başvuru kaydedilemedi. Lütfen tekrar dene." }); } finally { setBusy(false); }
   }} className="grid gap-8">
@@ -48,7 +50,7 @@ export function ApplicationForm({ slug, email, faculties, fields, initial, trans
         <FormField id="fullName" label="Ad soyad *" error={error("fullName")}><Input id="fullName" name="fullName" required autoComplete="name" maxLength={120} defaultValue={initial?.fullName} /></FormField>
         <FormField id="studentNumber" label="Öğrenci numarası *" error={error("studentNumber")}><Input id="studentNumber" name="studentNumber" required inputMode="numeric" pattern="[0-9]{6,20}" defaultValue={initial?.studentNumber} /></FormField>
         <FormField id="phone" label="Telefon *" error={error("phone")}><Input id="phone" name="phone" type="tel" required autoComplete="tel" defaultValue={initial?.phone} /></FormField>
-        <FormField id="verified-email" label="Doğrulanmış üniversite e-postası"><Input id="verified-email" value={email} readOnly /></FormField>
+        <FormField id="email" label="Üniversite e-postan *" error={error("email")} hint={emailLocked ? "Bu adres başvuruna bağlı, değiştirilemez." : "İzin verilen adres: " + domains.map(d => "@" + d).join(", ")}><Input id="email" name="email" type="email" required autoComplete="email" maxLength={254} readOnly={emailLocked} defaultValue={email} placeholder={"ogrencinumaran@" + (domains[0] ?? "baun.edu.tr")} /></FormField>
       </div></section>
       <section className="application-form-section"><h2>02 <span>Öğrencilik bilgilerin</span></h2><div className="application-fields">
         <FormField id="facultyId" label="Fakülte / yüksekokul *" error={error("facultyId")}><select className={selectClass} id="facultyId" name="facultyId" required value={facultyId} onChange={e => { setFacultyId(e.target.value); setDepartmentId(""); }}><option value="">Fakülte / yüksekokul seç</option>{faculties.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></FormField>
@@ -59,7 +61,7 @@ export function ApplicationForm({ slug, email, faculties, fields, initial, trans
         <FormField id="category" label="Başvuru kategorisi *" error={error("category")}><select className={selectClass} id="category" name="category" required defaultValue={initial?.category ?? ""}><option value="">Kategori seç</option><option value="PROGRAMMER">Programcı</option><option value="DESIGNER">Tasarımcı</option></select></FormField>
       </div>
       <FormField id="transcript" label={initial ? "Transkriptini değiştir (isteğe bağlı)" : "Transkript *"} error={error("transcript")} hint="PDF, en fazla 10 MB. Dosyan herkese açık yayınlanmaz."><div className="application-upload"><Upload size={22} aria-hidden /><Input ref={fileInput} id="transcript" name="transcript" type="file" accept=".pdf,application/pdf" required={!initial} />{transcriptName ? <p className="text-xs text-muted-foreground">Mevcut: {transcriptName}. Yeni dosya seçmezsen korunur.</p> : null}</div></FormField>
-      <p className="text-xs leading-relaxed text-muted-foreground">E-posta sahipliğin doğrulandı. Aktif BAÜN öğrencisi olduğun ve transkriptin, yetkili organizatör tarafından ayrıca kontrol edilir. Otomatik OBS doğrulaması yapılmaz.</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">Gönderdiğinde e-posta adresin, öğrenci numaran ve dosyan otomatik kontrol edilir. Aktif BAÜN öğrencisi olduğunu ise organizasyon ekibi transkriptinden kontrol eder.</p>
       </section>
       {fields.length ? <section className="application-form-section"><h2>03 <span>Seni biraz tanıyalım</span></h2><div className="grid gap-5">{fields.map(field => {
         const builtIn = (OPTIONAL_APPLICATION_KEYS as readonly string[]).includes(field.key);

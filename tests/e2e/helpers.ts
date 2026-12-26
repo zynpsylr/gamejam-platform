@@ -23,3 +23,32 @@ export async function eventIdBySlug(slug: string): Promise<string> {
     await client.end();
   }
 }
+
+/**
+ * Tüm E2E paketi aynı IP'den dakikada 10'dan fazla giriş yapar. Uygulamadaki hız sınırı kapatılmaz;
+ * yalnızca test veritabanındaki sayaçlar bir sonraki senaryodan önce sıfırlanır.
+ */
+export async function resetRateLimits() {
+  const url = process.env.DATABASE_URL ?? "";
+  if (!/_test(\?|$)/.test(url)) throw new Error("Yalnızca _test veritabanında kullanılabilir.");
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query("DELETE FROM rate_limits");
+  } finally {
+    await client.end();
+  }
+}
+
+/** Yalnızca _test veritabanında: senaryonun ihtiyaç duyduğu takvim gibi verileri hazırlamak için doğrudan sorgu. */
+export async function testDbQuery<T extends Record<string, unknown> = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const url = process.env.DATABASE_URL ?? "";
+  if (!/_test(\?|$)/.test(url)) throw new Error("Yalnızca _test veritabanında kullanılabilir.");
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    return (await client.query<T>(sql, params)).rows;
+  } finally {
+    await client.end();
+  }
+}
