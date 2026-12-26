@@ -236,8 +236,7 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 | Bileşen | Yer | Not |
 |---|---|---|
 | `Button` | `components/ui/button.tsx` | Yeni `pixel` varyantı: köşesiz, sert gölge, basılınca gölgeye oturur |
-| `Card` | `components/ui/card.tsx` | `default` ve `pixel` varyantları |
-| `Badge`, `Input`, `Select`, `Dialog` | `components/ui/` | Token'lara bağlandı, yeniden kullanıldı |
+| `Badge`, `Input`, `Select` | `components/ui/` | Token'lara bağlandı, yeniden kullanıldı |
 | `Container` | `components/layout/container.tsx` | İçerik genişliği (max 72rem) ve yatay boşluk |
 | `SectionHeader` | `components/shared/section-header.tsx` | Accent piksel karesi + başlık; `pixel` seçeneği |
 | `ThemeToggle` | `components/layout/theme-toggle.tsx` | Koyu / Açık / Sistem, seçili olan işaretli |
@@ -247,7 +246,7 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 | `PublicFooter` | `components/layout/public-footer.tsx` | Dinamik yıl; iletişim yalnızca yayındaki etkinliğin ayarından |
 
 ### Menü kuralı
-`src/config/navigation.ts` içindeki `enabled: false` öğeler bağlantı olarak çizilmez, "Yakında" olarak gösterilir. Bir sayfa tamamlandığında yalnızca `enabled` açılır.
+Menü ve footer bağlantıları `src/config/navigation.ts` içindedir. Yalnızca çalışan sayfalar eklenir.
 
 ### Bilinçli kararlar
 - BAUNTEK alanı resmi logo dosyası sağlanana kadar metindir.
@@ -273,7 +272,7 @@ Bu bölüm ilk uygulamayı kaydeder. Güncel hero, hareket ve bölüm kompozisyo
 | `JourneyMap` | Dört duraklı "seviye haritası": tamamlanan (accent + onay), mevcut (primary + maskot), sıradaki (sakin). Mobilde dikey |
 | `TeamGrid` | Kare piksel çerçeveli fotoğraf; fotoğraf yoksa baş harfler |
 | `EventCard` | Kapak görseli ya da etkinlik renkleriyle üretilen piksel ufuk + yıl |
-| `FaqList` | `ui/accordion.tsx` (piksel artı/eksi işaretli) |
+| `FaqList` | Radix `Accordion` (piksel artı/eksi işaretli) |
 | `EventMascot` | Etkinliğin özel maskot görseli; yoksa sahnede `AnimatedDino` |
 
 ### Hareket
@@ -291,7 +290,7 @@ Proje sahibinin yeni yönlendirmesiyle ana referans Codédex Holiday Hackathon o
 - Sayfa akışı: hero → sayaç → hakkında/kontenjan → beş aşamalı yol → izinli ekip → açıkça hazırlık durumundaki oyun/destekçi alanları → diğer/geçmiş etkinlikler → SSS. Takım oluşturma ayrı aşamadır.
 - Hareket: kademeli hero girişi, ateş böcekleri, yalnız masaüstünde en fazla 72px arka plan kayması, ilk görünüşte bölüm geçişi, kart hover, değişen sayaç rakamı. Hareket azaltma tercihinde hepsi devre dışıdır.
 - Metin/zemin: atmosferik sahne açık temada da gece kalır; diğer bölümler mevcut açık/koyu temayı izler. Yönetim ve kullanıcı paneline ana sayfa kompozisyonu uygulanmaz.
-- Kaynak ve üretim kaydı: `docs/HOMEPAGE_ARTWORK.md`.
+- Kampüs sahnesi ve dinozor yapay zekâyla üretilmiş özgün görsellerdir; referans sitelerden dosya alınmadı.
 
 
 ## 8 Aralık 2026 — Masaüstü sahne ve başvuru

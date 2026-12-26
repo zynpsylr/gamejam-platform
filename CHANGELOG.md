@@ -6,6 +6,8 @@
 - "Takımım ve Game Jam" sayfasından ve çalışma alanından takım adı ve logosu düzenleme bölümüne doğrudan bağlantı.
 - Takımlar açıklandıktan sonra girdilerin kime göründüğü doğru yazılır.
 - Davetten oyun teslimine kadar öğrenci akışını deneyen uçtan uca test.
+- `npm run db:catalog` üretimde de çalışır; önceden canlı kurulum adımlarında hata veriyordu.
+- Kullanılmayan bileşenler, kapalı sayfalar için "Yakında" menü düzeni ve ikinci bölüm giriş animasyonu kaldırıldı.
 
 ## 1.0.0 — 26 Aralık 2026 (ödev teslimi)
 

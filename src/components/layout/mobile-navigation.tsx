@@ -42,16 +42,6 @@ export function MobileNavigation({ accountSlot }: { accountSlot: ReactNode }) {
           <nav aria-label="Mobil menü" className="flex-1 overflow-y-auto px-2 py-4">
             <ul className="grid gap-1">
               {PUBLIC_NAV.map((item) => {
-                if (!item.enabled) {
-                  return (
-                    <li key={item.href}>
-                      <span aria-disabled="true" className="flex items-center justify-between px-3 py-3 text-muted-foreground/70">
-                        {item.label}
-                        <span className="text-xs">Yakında</span>
-                      </span>
-                    </li>
-                  );
-                }
                 const active = isActivePath(pathname, item.href);
                 return (
                   <li key={item.href}>

@@ -1,6 +1,5 @@
 import { ROLE_LABELS } from "@/config/roles";
 import type { Role } from "@/generated/prisma/enums";
-import { Reveal } from "@/components/home/reveal";
 
 type Member = { id: string; role: Role; user: { id: string; name: string; image: string | null } };
 
@@ -27,8 +26,8 @@ export function TeamGrid({ members }: { members: Member[] }) {
   }
   return (
     <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
-      {[...people.entries()].map(([key, person], index) => (
-        <Reveal as="li" key={key} delay={index * 80}>
+      {[...people.entries()].map(([key, person]) => (
+        <li key={key}>
           <article className="group relative h-full border-2 border-secondary bg-surface p-3 shadow-pixel transition-transform duration-200 hover:-translate-y-1.5 hover:shadow-[6px_6px_0_0_var(--primary)]">
             <span aria-hidden className="absolute -top-3 -left-3 hidden bg-primary px-1.5 font-display text-xs text-primary-foreground group-hover:block">
               ▶ 1P
@@ -47,7 +46,7 @@ export function TeamGrid({ members }: { members: Member[] }) {
             <h3 className="mt-3 font-semibold leading-tight">{person.name}</h3>
             <p className="mt-1 font-display text-sm text-lamp-text">{person.roles.map((role) => ROLE_LABELS[role]).join(" · ")}</p>
           </article>
-        </Reveal>
+        </li>
       ))}
     </ul>
   );

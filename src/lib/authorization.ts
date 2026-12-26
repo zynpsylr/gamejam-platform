@@ -68,11 +68,6 @@ export async function requireEventRole(actor: Actor, eventId: string, roles: rea
   if (!(await hasEventRole(actor, eventId, roles))) throw new NotFoundError("Etkinlik bulunamadı.");
 }
 
-/** Kaynak sahipliği: kayıt sahibi veya sistem yöneticisi. */
-export function requireOwnerOrAdmin(actor: Actor, ownerId: string): void {
-  if (actor.id !== ownerId && !isSystemAdmin(actor)) throw new NotFoundError();
-}
-
 /** Yönetim paneline erişim: sistem yöneticisi veya herhangi bir etkinlikte organizatör. */
 export async function canAccessAdmin(actor: Actor): Promise<boolean> {
   if (isSystemAdmin(actor)) return true;

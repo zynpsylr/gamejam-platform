@@ -101,12 +101,3 @@ export function canChangePhase(from: EventPhase, to: EventPhase, ctx: PhaseConte
   const requirement = phaseEntryRequirement(to, ctx.dates, ctx.now);
   return requirement ? deny(requirement) : allow;
 }
-
-export function nextPhase(phase: EventPhase): EventPhase | null {
-  return PHASE_ORDER[PHASE_ORDER.indexOf(phase) + 1] ?? null;
-}
-
-export function previousPhase(phase: EventPhase): EventPhase | null {
-  const index = PHASE_ORDER.indexOf(phase);
-  return index > 0 ? PHASE_ORDER[index - 1] : null;
-}

@@ -55,20 +55,13 @@ export function PublicFooter() {
         <nav aria-label="Platform bağlantıları">
           <h2 className="text-sm font-semibold">Platform</h2>
           <ul className="mt-4 grid gap-2 text-sm">
-            {FOOTER_LINKS.map((item) =>
-              item.enabled ? (
-                <li key={item.href}>
-                  <Link href={item.href} className="text-muted-foreground hover:text-foreground">
-                    {item.label}
-                  </Link>
-                </li>
-              ) : (
-                <li key={item.href} className="flex items-center gap-2 text-muted-foreground/70">
-                  <span aria-disabled="true">{item.label}</span>
-                  <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[11px]">Yakında</span>
-                </li>
-              ),
-            )}
+            {FOOTER_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="text-muted-foreground hover:text-foreground">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
         <div>

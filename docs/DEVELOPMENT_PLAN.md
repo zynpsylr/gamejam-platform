@@ -95,7 +95,7 @@ Proje sahibinin talebi: Codédex Holiday Hackathon öncelikli referans, güçlü
 Son kapsam yönlendirmesi: masaüstü web sürümü yeterli; ek mobil geliştirme ve görsel çalışma iptal edildi. Halihazırda çalışan responsive davranış korunur.
 
 - Tam genişlikte özgün gece kampüsü görseli; başlık, tarih, konum ve başvuru durumu canlı HTML olarak sahne üzerine yerleştirildi. Görsel `public/images/gamejam-campus-v2.webp`; mevcut etkinlik kapağı ve özel maskot desteği korundu.
-- Yeni illüstrasyon dahili imagegen ile üretildi, 1536 × 1024 WebP (270986 bayt). Kaynaklar ve tam prompt: `HOMEPAGE_ARTWORK.md`.
+- Yeni illüstrasyon dahili imagegen ile üretildi, 1536 × 1024 WebP (270986 bayt).
 - Hero kademeli giriş, ateş böcekleri, masaüstünde sınırlı parallax, tek seferlik scroll reveal, kart hover ve sayaç geçişleri. Reduced-motion desteği, mobilde parallax kapalı.
 - Gerçek bölümlere bağlantı veren etkinlik navigasyonu; hakkında, kontenjanlar, beş duraklı süreç, izinli ekip, etkinlik kartları ve SSS kompozisyonları.
 - Yeni modül, paket, model veya migration eklenmedi. Mevcut dalın bekleyen `event_theme_homepage` migration'ı geliştirme verileri silinmeden uygulandı. Seed geliştirme veritabanında yeniden çalıştırılmadı.
