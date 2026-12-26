@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
-import { OverrideFinalForm, PUBLISH_LABELS, PUBLISH_TONES, PublicationForm } from "@/components/forms/game-forms";
+import { OverrideFinalForm, PublicationForm } from "@/components/forms/game-forms";
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getEventGamesAdmin } from "@/modules/games/queries";
+import { PUBLISH_LABELS, PUBLISH_TONES } from "@/modules/games/schemas";
 import { formatBytes, formatDateTime } from "@/utils/format";
 
 export const metadata: Metadata = { title: "Oyun teslimleri" };

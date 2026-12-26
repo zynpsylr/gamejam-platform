@@ -8,9 +8,9 @@ import { ActionButton, selectClass } from "@/components/forms/training-forms";
 import {
   addDevlogAction, closeSupportAction, createSupportRequestAction, extendCompetitionAction, hideDevlogAction, replySupportAction, saveCompetitionAction, saveTaskAction,
 } from "@/modules/workspace/actions";
+import { TASK_STATUS_LABELS } from "@/modules/workspace/schemas";
 
 type Person = { id: string; name: string };
-export const TASK_STATUS_LABELS = { TODO: "Yapılacak", IN_PROGRESS: "Devam ediyor", DONE: "Tamamlandı" } as const;
 
 export function TaskForm({ teamId, members, task }: { teamId: string; members: Person[]; task?: { id: string; title: string; description: string | null; status: keyof typeof TASK_STATUS_LABELS; dueAt: string; version: number; assigneeId: string | null } }) {
   const key = task?.id ?? "new";

@@ -12,7 +12,9 @@ export const metadata: Metadata = { title: "Takımım ve Game Jam" };
 
 export default async function MyTeamPage() {
   const actor = await requireActor();
-  const [teams, forms] = await Promise.all([getMyTeams(actor), getMyCreativeForms(actor)]);
+  const [teams, allForms] = await Promise.all([getMyTeams(actor), getMyCreativeForms(actor)]);
+  // Takımlar açıklandıktan sonra girdiler takım kartlarında görünür; kilitli form ayrıca gösterilmez.
+  const forms = allForms.filter((f) => !f.event.teamsPublishedAt);
   return (
     <>
       <PageHeader title="Takımım ve Game Jam" description="Yaratıcı girdilerin ve takım çalışma alanın." />
@@ -31,13 +33,14 @@ export default async function MyTeamPage() {
       {forms.map((f) => (
         <section key={f.event.id} className="mb-10">
           <h2 className="mb-1 text-lg font-semibold">Yaratıcı girdilerim · {f.event.name}</h2>
-          <p className="mb-3 text-sm text-muted-foreground">
-            {f.open
-              ? f.event.creativeInputDeadline ? "Son tarih: " + formatDateTime(f.event.creativeInputDeadline) + ". O zamana kadar değiştirebilirsin." : "Takımlar açıklanana kadar değiştirebilirsin."
-              : "Girdi süresi sona erdi; girdilerin artık değiştirilemez."}{" "}
-            {f.event.teamsPublishedAt ? "Takımlar açıklandı: girdilerini takım arkadaşların da görür." : "Takımlar açıklanana kadar diğer katılımcılar girdilerini göremez."}
-          </p>
-          {f.fields.length ? <CreativeInputsForm eventId={f.event.id} fields={f.fields} open={f.open} /> : <p className="text-sm text-muted-foreground">Organizasyon ekibi henüz yaratıcı girdi alanı tanımlamadı.</p>}
+          {f.open ? (
+            <>
+              <p className="mb-3 text-sm text-muted-foreground">
+                {f.event.creativeInputDeadline ? "Son tarih: " + formatDateTime(f.event.creativeInputDeadline) + ". O zamana kadar değiştirebilirsin." : "Takımlar açıklanana kadar değiştirebilirsin."}{" "}Takımlar açıklanana kadar diğer katılımcılar girdilerini göremez.
+              </p>
+              {f.fields.length ? <CreativeInputsForm eventId={f.event.id} fields={f.fields} /> : <p className="text-sm text-muted-foreground">Organizasyon ekibi henüz yaratıcı girdi alanı tanımlamadı.</p>}
+            </>
+          ) : <p className="text-sm text-muted-foreground">Girdi süresi sona erdi. Takımlar açıklanınca takımın ve girdilerin burada görünecek.</p>}
         </section>
       ))}
       {!teams.length && !forms.length ? <EmptyState title="Henüz takım veya Game Jam yok" description="Bir etkinliğin katılımcısı olduğunda yaratıcı girdilerin ve takımın burada görünür." /> : null}
