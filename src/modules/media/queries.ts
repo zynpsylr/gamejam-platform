@@ -4,7 +4,10 @@ import { db } from "@/lib/db";
 import type { Actor } from "@/lib/authorization";
 import { NotFoundError } from "@/lib/errors";
 import { readImage } from "@/lib/storage";
+import { parseLocalDateTime } from "@/utils/datetime";
+import { DEFAULT_MEDIA_QUOTA_MB } from "./service";
 import { eventRoles, getViewableItem } from "./access";
+import type { GalleryFilter } from "./schemas";
 
 const PUBLIC_ITEM: Prisma.MediaItemWhereInput = {
   status: "APPROVED", visibility: "PUBLIC", event: { publishStatus: { in: ["PUBLISHED", "ARCHIVED"] } },
@@ -13,14 +16,22 @@ const PUBLIC_ITEM: Prisma.MediaItemWhereInput = {
 const CARD = { id: true, storageKey: true, videoUrl: true, caption: true, createdAt: true, event: { select: { name: true, slug: true } }, album: { select: { title: true } }, _count: { select: { likes: true, comments: { where: { isHidden: false } } } } } as const;
 
 /** Genel galeri: onaylı, herkese açık içerik. */
-export async function getPublicGallery(filters: { event?: string; album?: string }) {
-  const where: Prisma.MediaItemWhereInput = { ...PUBLIC_ITEM, ...(filters.event ? { event: { ...(PUBLIC_ITEM.event as object), slug: filters.event } } : {}), ...(filters.album ? { albumId: filters.album } : {}) };
+export const GALLERY_PAGE_SIZE = 24;
+
+export async function getPublicGallery(filters: GalleryFilter) {
+  const from = filters.from ? parseLocalDateTime(filters.from + "T00:00") : null;
+  const to = filters.to ? parseLocalDateTime(filters.to + "T00:00") : null;
+  const createdAt = { ...(from ? { gte: from } : {}), ...(to ? { lt: new Date(to.getTime() + 86_400_000) } : {}) };
+  const where: Prisma.MediaItemWhereInput = { ...PUBLIC_ITEM, ...(filters.event ? { event: { ...(PUBLIC_ITEM.event as object), slug: filters.event } } : {}), ...(filters.album ? { albumId: filters.album } : {}), ...(from || to ? { createdAt } : {}) };
+  const total = await db.mediaItem.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / GALLERY_PAGE_SIZE));
+  const page = Math.min(filters.page ?? 1, pageCount);
   const [items, events, albums] = await Promise.all([
-    db.mediaItem.findMany({ where, orderBy: { createdAt: "desc" }, take: 60, select: CARD }),
+    db.mediaItem.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (page - 1) * GALLERY_PAGE_SIZE, take: GALLERY_PAGE_SIZE, select: CARD }),
     db.event.findMany({ where: { mediaItems: { some: PUBLIC_ITEM } }, orderBy: { startsAt: "desc" }, select: { slug: true, name: true } }),
     filters.event ? db.mediaAlbum.findMany({ where: { event: { slug: filters.event }, visibility: "PUBLIC", isArchived: false, items: { some: PUBLIC_ITEM } }, orderBy: { sortOrder: "asc" }, select: { id: true, title: true } }) : [],
   ]);
-  return { items, events, albums };
+  return { items, events, albums, total, page, pageCount };
 }
 
 export async function getEventGalleryPreview(eventId: string) {
@@ -54,14 +65,15 @@ export async function getMyMedia(actor: Actor) {
 export async function getMediaAdmin(actor: Actor, eventId: string) {
   const { isOrganizer } = await eventRoles(actor, eventId);
   if (!isOrganizer) throw new NotFoundError("Etkinlik bulunamadı.");
-  const [event, albums, pending, reports, recent] = await Promise.all([
-    db.event.findUniqueOrThrow({ where: { id: eventId }, select: { id: true, name: true, slug: true, publishStatus: true } }),
+  const [event, albums, pending, reports, recent, usage] = await Promise.all([
+    db.event.findUniqueOrThrow({ where: { id: eventId }, select: { id: true, name: true, slug: true, publishStatus: true, settings: { select: { mediaQuotaMb: true } } } }),
     db.mediaAlbum.findMany({ where: { eventId }, orderBy: [{ isArchived: "asc" }, { sortOrder: "asc" }], include: { _count: { select: { items: true } } } }),
     db.mediaItem.findMany({ where: { eventId, status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { uploader: { select: { name: true } }, album: { select: { title: true } } } }),
     db.mediaReport.findMany({ where: { item: { eventId }, status: "OPEN" }, orderBy: { createdAt: "asc" }, include: { reporter: { select: { name: true } }, comment: { select: { body: true } }, item: { select: { id: true, caption: true, storageKey: true } } } }),
     db.mediaItem.findMany({ where: { eventId, status: { not: "PENDING" } }, orderBy: { createdAt: "desc" }, take: 40, include: { uploader: { select: { name: true } } } }),
+    db.mediaItem.aggregate({ where: { eventId }, _sum: { sizeBytes: true } }),
   ]);
-  return { event, albums, pending, reports, recent };
+  return { event, albums, pending, reports, recent, storage: { usedBytes: usage._sum.sizeBytes ?? 0, quotaBytes: (event.settings?.mediaQuotaMb ?? DEFAULT_MEDIA_QUOTA_MB) * 1024 * 1024 } };
 }
 
 /** Büyük ekran duvarı: onaylı, herkese açık ve duvara izinli son içerikler. */

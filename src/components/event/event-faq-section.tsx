@@ -11,8 +11,8 @@ export function EventFaqSection({ theme, faqs, contact = null }: { theme: EventT
   if (!faqs.length && !contact) return null;
   return (
     <EventThemeScope theme={theme} as="section" aria-labelledby="sss" className="night camp-faq-section">
-      <Container className="camp-faq-layout">
-        <div data-reveal>
+      <Container>
+        <div data-reveal className="camp-faq-heading">
           <SectionHeader pixel id="sss" title={faqs.length ? "Sıkça sorulan sorular" : "İletişim"} className="mb-4" />
           {contact ? (
             <ul className="grid gap-2 text-sm">
@@ -20,9 +20,11 @@ export function EventFaqSection({ theme, faqs, contact = null }: { theme: EventT
               {contact.contactPhone ? <li className="flex items-center gap-2"><Phone size={16} aria-hidden className="text-lamp-text" />{contact.contactPhone}</li> : null}
             </ul>
           ) : null}
-          <div aria-hidden className="camp-desk"><AnimatedDino className="camp-desk-dino" /></div>
         </div>
-        {faqs.length ? <div data-reveal><FaqList faqs={faqs} /></div> : null}
+        <div className="camp-faq-layout">
+          <div data-reveal><div aria-hidden className="camp-desk"><AnimatedDino className="camp-desk-dino" /></div></div>
+          {faqs.length ? <div data-reveal><FaqList faqs={faqs} /></div> : null}
+        </div>
       </Container>
     </EventThemeScope>
   );

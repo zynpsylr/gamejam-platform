@@ -18,7 +18,7 @@ async function AdminGate({ children }: { children: React.ReactNode }) {
         { href: "/admin", label: "Genel bakış", icon: "gauge", exact: true },
         { href: "/admin/events", label: "Etkinlikler", icon: "events" },
         { href: "/admin/reports", label: "Raporlar", icon: "reports" },
-        ...(isSystemAdmin(actor) ? [{ href: "/admin/users", label: "Kullanıcılar", icon: "users" } as const, { href: "/admin/email-templates", label: "E-posta şablonları", icon: "mail" } as const] : []),
+        ...(isSystemAdmin(actor) ? [{ href: "/admin/users", label: "Kullanıcılar", icon: "users" } as const, { href: "/admin/email-templates", label: "E-posta şablonları", icon: "mail" } as const, { href: "/admin/audit", label: "Denetim kaydı", icon: "audit" } as const] : []),
         ...(canManageInventory(actor) ? [{ href: "/admin/inventory", label: "Envanter", icon: "inventory" } as const] : []),
       ],
     },

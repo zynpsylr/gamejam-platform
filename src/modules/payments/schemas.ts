@@ -18,5 +18,5 @@ export const durationReviewSchema = z
   .refine((v) => v.decision === "REJECT" || v.approvedMinutes !== undefined, { path: ["approvedMinutes"], message: "Onaylanan süreyi girin." })
   .refine((v) => v.decision === "APPROVE" || v.note.length >= 5, { path: ["note"], message: "Ret gerekçesini yazın." });
 export const paymentUpdateSchema = z
-  .object({ status: z.enum(["PAID", "CANCELLED"]), note: z.string().trim().max(1000).default("") })
-  .refine((v) => v.status === "PAID" || v.note.length >= 5, { path: ["note"], message: "İptal gerekçesini yazın." });
+  .object({ status: z.enum(["APPROVED", "PAID", "CANCELLED"]), note: z.string().trim().max(1000).default("") })
+  .refine((v) => v.status !== "CANCELLED" || v.note.length >= 5, { path: ["note"], message: "İptal gerekçesini yazın." });

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { useForm, type FieldValues, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import type { EventPhase, EventPublishStatus, Role } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,8 +20,9 @@ import { FormMessage } from "@/components/shared/form-message";
 import { ImageUpload } from "@/components/forms/image-upload";
 import { applyFieldErrors } from "@/components/forms/apply-field-errors";
 import { PHASE_LABELS, PHASE_ORDER, PUBLISH_STATUS_LABELS } from "@/config/events";
-import { PUBLIC_TEAM_ROLES, ROLE_LABELS } from "@/config/roles";
+import { PUBLISHABLE_ROLES, ROLE_LABELS } from "@/config/roles";
 import { DISPLAY_FONT_LABELS } from "@/config/event-theme";
+import { HOME_SECTION_LABELS, HOME_SECTIONS, type HomeSection } from "@/config/home-sections";
 import { APP_TIME_ZONE } from "@/utils/datetime";
 import {
   addFaqAction,
@@ -262,6 +263,9 @@ export function EventSettingsForm({ eventId, defaultValues, disabled }: { eventI
         <FormField id="lateThresholdMinutes" label="Geç kalma eşiği (dakika)" hint="Oturum başlangıcından bu kadar sonra yapılan QR yoklama “geç” sayılır." error={err(f, "lateThresholdMinutes")}>
           <Input id="lateThresholdMinutes" type="number" min={0} max={120} {...form.register("lateThresholdMinutes", { valueAsNumber: true })} />
         </FormField>
+        <FormField id="mediaQuotaMb" label="Galeri depolama kotası (MB)" hint="Etkinliğe yüklenen fotoğrafların toplam boyutu bu sınırı aşamaz." error={err(f, "mediaQuotaMb")}>
+          <Input id="mediaQuotaMb" type="number" min={1} {...form.register("mediaQuotaMb", { valueAsNumber: true })} />
+        </FormField>
       </div>
     </FormCard>
   );
@@ -283,6 +287,42 @@ const THEME_IMAGE_FIELDS = [
 ] as const satisfies readonly { name: ThemeImageField; label: string; hint: string }[];
 
 const isHex = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
+
+/** Ana sayfa bölümlerinin sırası ve görünürlüğü. Klavyeyle de kullanılabilsin diye sürükleme yerine yukarı/aşağı düğmeleri var. */
+function HomeSectionsField({ value, error, onChange }: { value: HomeSection[]; error?: string; onChange: (next: HomeSection[]) => void }) {
+  const hidden = HOME_SECTIONS.filter((key) => !value.includes(key));
+  const move = (index: number, by: -1 | 1) => {
+    const next = [...value];
+    [next[index], next[index + by]] = [next[index + by], next[index]];
+    onChange(next);
+  };
+  return (
+    <div role="group" aria-labelledby="home-sections-label" className="grid gap-2 border-t pt-4">
+      <p id="home-sections-label" className="text-sm font-medium">Ana sayfa düzeni</p>
+      <p className="text-xs text-muted-foreground">Etkinlik öne çıkarıldığında ana sayfadaki bölümlerin sırası. İşareti kaldırılan bölüm gizlenir.</p>
+      <ol className="divide-y border bg-card">
+        {[...value, ...hidden].map((key, index) => {
+          const visible = index < value.length;
+          return (
+            <li key={key} className="flex items-center justify-between gap-3 px-3 py-1.5 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="size-4 accent-primary" checked={visible} onChange={() => onChange(visible ? value.filter((k) => k !== key) : [...value, key])} />
+                {HOME_SECTION_LABELS[key]}
+              </label>
+              {visible ? (
+                <span className="flex">
+                  <Button type="button" size="icon" variant="ghost" aria-label={`${HOME_SECTION_LABELS[key]} bölümünü yukarı taşı`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp /></Button>
+                  <Button type="button" size="icon" variant="ghost" aria-label={`${HOME_SECTION_LABELS[key]} bölümünü aşağı taşı`} disabled={index === value.length - 1} onClick={() => move(index, 1)}><ArrowDown /></Button>
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+      {error ? <p role="alert" className="text-sm text-error">{error}</p> : null}
+    </div>
+  );
+}
 
 export function EventThemeForm({ eventId, defaultValues, disabled }: { eventId: string; defaultValues: EventThemeInput; disabled: boolean }) {
   const { form, onSubmit, result } = useActionForm(eventThemeSchema, defaultValues, (v) => updateEventThemeAction(eventId, v));
@@ -333,6 +373,7 @@ export function EventThemeForm({ eventId, defaultValues, disabled }: { eventId: 
           ))}
         </Select>
       </FormField>
+      <HomeSectionsField value={values.homeSections} error={err(f, "homeSections")} onChange={(next) => form.setValue("homeSections", next, { shouldDirty: true, shouldValidate: true })} />
       {THEME_IMAGE_FIELDS.map(({ name, label, hint }) => (
         <div key={name} className="grid gap-3 border-t pt-4">
           <ImageUpload id={`${name}-file`} label={label} hint={hint} value={values[name] || null} disabled={disabled} action={(data) => updateEventThemeImageAction(eventId, name, data)} onChange={(url) => form.setValue(name, url ?? "", { shouldValidate: true })} />
@@ -475,7 +516,7 @@ function PublicVisibilityToggle({ eventId, member, disabled }: { eventId: string
           else router.refresh();
         }}
       />
-      Ana sayfada göster
+      {member.role === "JURY" ? "Sonuçlarla birlikte göster" : "Ana sayfada göster"}
       {error ? (
         <span id={`${member.id}-visibility-error`} role="alert" className="text-error">
           {error}
@@ -516,7 +557,7 @@ export function EventTeamManager({ eventId, members, assignableRoles, canRemoveO
               </div>
               <div className="flex items-center gap-2">
                 <Badge tone={member.role === "ORGANIZER" ? "primary" : "neutral"}>{ROLE_LABELS[member.role]}</Badge>
-                {(PUBLIC_TEAM_ROLES as readonly Role[]).includes(member.role) ? (
+                {(PUBLISHABLE_ROLES as readonly Role[]).includes(member.role) ? (
                   <PublicVisibilityToggle eventId={eventId} member={member} disabled={disabled} />
                 ) : null}
                 {!disabled && (member.role !== "ORGANIZER" || canRemoveOrganizers) ? (

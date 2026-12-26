@@ -10,23 +10,40 @@ import { FormField } from "@/components/shared/form-field";
 import { AdminForm } from "@/components/forms/application-admin-forms";
 import { ActionButton, selectClass } from "@/components/forms/training-forms";
 import {
-  addScreenshotAction, overrideFinalVersionAction, removeScreenshotAction, reviewPublicationAction, saveGameInfoAction, setGameCoverAction, submitFinalVersionAction,
+  addScreenshotAction, overrideFinalVersionAction, removeScreenshotAction, reviewPublicationAction, saveGameInfoAction, saveGameRolesAction, setGameCoverAction, submitFinalVersionAction,
 } from "@/modules/games/actions";
 
 export const PUBLISH_LABELS = { PENDING: "Yayın onayı bekliyor", APPROVED: "Yayında", REJECTED: "Reddedildi", HIDDEN: "Gizlendi" } as const;
 export const PUBLISH_TONES = { PENDING: "warning", APPROVED: "success", REJECTED: "danger", HIDDEN: "neutral" } as const;
 
-type GameValues = { title: string; summary: string | null; description: string | null; engine: string | null; technologies: string[]; controls: string | null; githubUrl: string | null; videoUrl: string | null; downloadUrl: string | null; version: number };
+type GameValues = { title: string; summary: string | null; description: string | null; genre: string | null; engine: string | null; technologies: string[]; controls: string | null; githubUrl: string | null; videoUrl: string | null; downloadUrl: string | null; version: number };
+
+/** Öneri listesi; takım başka bir tür de yazabilir. */
+const GENRE_SUGGESTIONS = ["Platform", "Bulmaca", "Aksiyon", "Macera", "Yarış", "Strateji", "Simülasyon", "Rol yapma", "Korku", "Arcade"];
+
+export function GameRolesForm({ teamId, members }: { teamId: string; members: { gameRole: string | null; user: { id: string; name: string } }[] }) {
+  return (
+    <AdminForm label="Görevleri kaydet" submit={(d) => saveGameRolesAction(teamId, { roles: Object.fromEntries(members.map((m) => [m.user.id, String(d.get("role_" + m.user.id) ?? "")])) })}>
+      <div className="grid gap-3 md:grid-cols-2">
+        {members.map((m) => (
+          <FormField key={m.user.id} id={"game-role-" + m.user.id} label={m.user.name}><Input id={"game-role-" + m.user.id} name={"role_" + m.user.id} maxLength={60} placeholder="Oynanış programlama, çizim, ses…" defaultValue={m.gameRole ?? ""} /></FormField>
+        ))}
+      </div>
+    </AdminForm>
+  );
+}
 
 export function GameInfoForm({ teamId, game, disabled }: { teamId: string; game: GameValues | null; disabled: boolean }) {
   return (
     <AdminForm disabled={disabled} label={game ? "Oyun bilgilerini kaydet" : "Oyun kaydını oluştur"} submit={(d) => saveGameInfoAction(teamId, {
-      title: d.get("title"), summary: d.get("summary"), description: d.get("description"), engine: d.get("engine"), technologies: d.get("technologies"),
+      title: d.get("title"), summary: d.get("summary"), description: d.get("description"), genre: d.get("genre"), engine: d.get("engine"), technologies: d.get("technologies"),
       controls: d.get("controls"), githubUrl: d.get("githubUrl"), videoUrl: d.get("videoUrl"), downloadUrl: d.get("downloadUrl"), version: game?.version ?? 0,
     })}>
       <div className="grid gap-3 md:grid-cols-2">
         <FormField id="game-title" label="Oyun adı"><Input id="game-title" name="title" required minLength={2} maxLength={80} defaultValue={game?.title} /></FormField>
         <FormField id="game-summary" label="Kısa tanıtım" hint="Galeri kartında görünür."><Input id="game-summary" name="summary" maxLength={200} defaultValue={game?.summary ?? ""} /></FormField>
+        <FormField id="game-genre" label="Tür"><Input id="game-genre" name="genre" maxLength={40} list="game-genres" placeholder="Platform, bulmaca, yarış…" defaultValue={game?.genre ?? ""} /></FormField>
+        <datalist id="game-genres">{GENRE_SUGGESTIONS.map((g) => <option key={g} value={g} />)}</datalist>
         <FormField id="game-engine" label="Oyun motoru"><Input id="game-engine" name="engine" maxLength={60} placeholder="Godot, Unity, Phaser…" defaultValue={game?.engine ?? ""} /></FormField>
         <FormField id="game-tech" label="Teknolojiler" hint="Virgülle ayırın."><Input id="game-tech" name="technologies" maxLength={300} defaultValue={game?.technologies.join(", ") ?? ""} /></FormField>
         <FormField id="game-github" label="GitHub deposu"><Input id="game-github" name="githubUrl" type="url" maxLength={500} placeholder="https://github.com/takim/oyun" defaultValue={game?.githubUrl ?? ""} /></FormField>
@@ -39,9 +56,24 @@ export function GameInfoForm({ teamId, game, disabled }: { teamId: string; game:
   );
 }
 
+type UploadResult = { ok: true; data: { number: number } } | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
+
+/** fetch yükleme ilerlemesini bildirmediği için XMLHttpRequest kullanılır. */
+function postWithProgress(url: string, body: FormData, onProgress: (percent: number) => void) {
+  return new Promise<UploadResult>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", url);
+    request.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
+    request.onload = () => { try { resolve(JSON.parse(request.responseText) as UploadResult); } catch { resolve({ ok: false, error: "Yükleme tamamlanamadı." }); } };
+    request.onerror = () => reject(new Error("network"));
+    request.send(body);
+  });
+}
+
 /** HTML5 derleme yükleme. Büyük dosyalar için server action yerine ayrı rotaya gönderilir; sonuç aynı ActionResult biçimindedir. */
 export function VersionUploadForm({ teamId, disabled }: { teamId: string; disabled: boolean }) {
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const router = useRouter();
   return (
@@ -50,10 +82,9 @@ export function VersionUploadForm({ teamId, disabled }: { teamId: string; disabl
       onSubmit={async (e) => {
         e.preventDefault();
         const form = e.currentTarget;
-        setBusy(true); setNotice(null);
+        setBusy(true); setProgress(0); setNotice(null);
         try {
-          const response = await fetch(`/api/teams/${teamId}/game/versions`, { method: "POST", body: new FormData(form) });
-          const result = await response.json().catch(() => ({ ok: false, error: "Yükleme tamamlanamadı." }));
+          const result = await postWithProgress(`/api/teams/${teamId}/game/versions`, new FormData(form), setProgress);
           setNotice({ ok: !!result.ok, text: result.ok ? `${result.data.number}. sürüm yüklendi. Kontrol ettikten sonra nihai teslim olarak seçin.` : result.fieldErrors?.archive?.[0] ?? result.error });
           if (result.ok) { form.reset(); router.refresh(); }
         } catch {
@@ -66,7 +97,8 @@ export function VersionUploadForm({ teamId, disabled }: { teamId: string; disabl
           <Input id="build-archive" name="archive" type="file" accept=".zip,application/zip" required />
         </FormField>
         <FormField id="build-notes" label="Sürüm notu (isteğe bağlı)"><Input id="build-notes" name="notes" maxLength={1000} placeholder="Ses efektleri eklendi" /></FormField>
-        <Button type="submit" disabled={disabled || busy}>{busy ? "Yükleniyor ve doğrulanıyor…" : "Sürümü yükle"}</Button>
+        <Button type="submit" disabled={disabled || busy}>{busy ? (progress < 100 ? `Yükleniyor… %${progress}` : "Doğrulanıyor…") : "Sürümü yükle"}</Button>
+        {busy ? <progress aria-label="Yükleme ilerlemesi" className="h-3 w-full accent-primary" max={100} value={progress} /> : null}
       </fieldset>
       {notice ? <Alert tone={notice.ok ? "success" : "danger"}>{notice.text}</Alert> : null}
     </form>

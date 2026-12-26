@@ -4,11 +4,12 @@ import type { Actor } from "@/lib/authorization";
 import { NotFoundError } from "@/lib/errors";
 import { requireEventOrganizer } from "@/modules/trainings/access";
 import { Prisma } from "@/generated/prisma/client";
+import type { PaymentStatus } from "@/generated/prisma/enums";
 
 /** Durum bazında toplam tutar (Decimal ile; kayan nokta kullanılmaz). */
-function totals(payments: { status: "PENDING" | "PAID" | "CANCELLED"; amount: Prisma.Decimal }[]) {
-  const sum = (status: string) => payments.filter((p) => p.status === status).reduce((acc, p) => acc.plus(p.amount), new Prisma.Decimal(0)).toFixed(2);
-  return { pending: sum("PENDING"), paid: sum("PAID") };
+function totals(payments: { status: PaymentStatus; amount: Prisma.Decimal }[]) {
+  const sum = (...statuses: PaymentStatus[]) => payments.filter((p) => statuses.includes(p.status)).reduce((acc, p) => acc.plus(p.amount), new Prisma.Decimal(0)).toFixed(2);
+  return { pending: sum("PENDING"), approved: sum("APPROVED"), paid: sum("PAID"), unpaid: sum("PENDING", "APPROVED") };
 }
 
 const PERSON = { select: { id: true, name: true } } as const;

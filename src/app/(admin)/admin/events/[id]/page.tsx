@@ -15,6 +15,7 @@ import { PhaseBadge, PublishStatusBadge } from "@/components/shared/status-badge
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { resolveHomeSections } from "@/config/home-sections";
 import { DEFAULT_EVENT_THEME } from "@/config/event-theme";
 import { EVENT_STAFF_ROLES, ORGANIZER_ASSIGNABLE_ROLES } from "@/config/roles";
 import { isSystemAdmin, requireActor } from "@/lib/authorization";
@@ -164,6 +165,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
               contactPhone: event.settings?.contactPhone ?? "",
               minAttendanceRate: event.settings?.minAttendanceRate ?? 70,
               lateThresholdMinutes: event.settings?.lateThresholdMinutes ?? 15,
+              mediaQuotaMb: event.settings?.mediaQuotaMb ?? 2048,
             }}
           />
         </TabsContent>
@@ -182,6 +184,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
               mascotImageUrl: event.theme?.mascotImageUrl ?? "",
               logoUrl: event.theme?.logoUrl ?? "",
               coverImageUrl: event.theme?.coverImageUrl ?? "",
+              homeSections: resolveHomeSections(event.theme?.homeSections),
             }}
           />
         </TabsContent>

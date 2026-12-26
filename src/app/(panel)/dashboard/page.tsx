@@ -66,7 +66,7 @@ export default async function DashboardPage() {
         <section className="mb-8 grid gap-3 sm:grid-cols-3">
           <Link href="/support" className="border bg-card p-4 text-sm hover:border-primary"><p className="text-muted-foreground">Açık destek talepleri</p><p className="text-2xl font-semibold tabular-nums">{support.filter((r) => r.status === "OPEN").length}</p></Link>
           <Link href="/payments" className="border bg-card p-4 text-sm hover:border-primary"><p className="text-muted-foreground">Onaylı eğitim süresi</p><p className="text-2xl font-semibold tabular-nums">{Math.round((payments?.payments.filter((p) => p.status !== "CANCELLED").reduce((sum, p) => sum + p.minutes, 0) ?? 0) / 6) / 10} saat</p></Link>
-          <Link href="/payments" className="border bg-card p-4 text-sm hover:border-primary"><p className="text-muted-foreground">Ödeme bekleyen hakediş</p><p className="text-2xl font-semibold tabular-nums">{formatCurrency(payments?.totals.pending ?? 0)}</p></Link>
+          <Link href="/payments" className="border bg-card p-4 text-sm hover:border-primary"><p className="text-muted-foreground">Ödeme bekleyen hakediş</p><p className="text-2xl font-semibold tabular-nums">{formatCurrency(payments?.totals.unpaid ?? 0)}</p></Link>
         </section>
       ) : null}
       {upcoming.length ? (

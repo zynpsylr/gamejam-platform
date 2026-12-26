@@ -4,6 +4,7 @@ import { EVENT_STAFF_ROLES } from "@/config/roles";
 import { parseLocalDateTime } from "@/utils/datetime";
 import { validateEventDates, type EventDates } from "@/modules/events/lifecycle";
 import { EventDisplayFont } from "@/generated/prisma/enums";
+import { HOME_SECTIONS } from "@/config/home-sections";
 import { MIN_TEXT_CONTRAST } from "@/config/event-theme";
 import { HEX_COLOR, contrastRatio } from "@/utils/color";
 
@@ -109,6 +110,7 @@ export const eventSettingsSchema = z.object({
   contactPhone: optionalText(30),
   minAttendanceRate: z.number({ error: "Sayı girin." }).int().min(0, "0–100 arası girin.").max(100, "0–100 arası girin.").default(70),
   lateThresholdMinutes: z.number({ error: "Sayı girin." }).int().min(0, "0–120 dakika girin.").max(120, "0–120 dakika girin.").default(15),
+  mediaQuotaMb: z.number({ error: "Sayı girin." }).int().min(1, "En az 1 MB.").max(1_000_000, "En fazla 1.000.000 MB.").default(2048),
 });
 export type EventSettingsInput = z.input<typeof eventSettingsSchema>;
 
@@ -133,6 +135,10 @@ export const eventThemeSchema = z
     mascotImageUrl: optionalImageUrl,
     logoUrl: optionalImageUrl,
     coverImageUrl: optionalImageUrl,
+    homeSections: z
+      .array(z.enum(HOME_SECTIONS, { error: "Geçersiz bölüm." }))
+      .min(1, "En az bir bölüm görünür olmalı.")
+      .refine((value) => new Set(value).size === value.length, "Bir bölüm yalnızca bir kez eklenebilir."),
   })
   .superRefine((value, ctx) => {
     // Okunabilirlik: sahne metni hem zemin hem yüzey üzerinde en az 4.5:1 kontrast sağlamalı.

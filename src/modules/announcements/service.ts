@@ -9,6 +9,7 @@ import { writeAudit } from "@/modules/audit/service";
 import { lockEditableEvent } from "@/modules/events/lock";
 import { createNotification, enqueueTemplatedEmail } from "@/modules/notifications/service";
 import { requireEventOrganizer } from "@/modules/trainings/access";
+import { applicationUrl } from "@/modules/applications/access";
 import { formatDateTime } from "@/utils/format";
 import { announcementSchema, emailTemplateSchema } from "./schemas";
 
@@ -98,7 +99,10 @@ export async function publishDueAnnouncements(now = new Date()) {
   return published;
 }
 
-/** İşçi: teslim son tarihine 24 saatten az kalan ve teslim etmemiş takımlara, jüri bitişine 24 saatten az kalan ve bekleyen değerlendirmesi olan jüriye hatırlatma. */
+/**
+ * İşçi: son 24 saate giren işler için hatırlatma. Teslim etmemiş takımlar, bekleyen değerlendirmesi olan jüri, yanıtlanmamış katılım
+ * davetleri, başvurusunu hâlâ düzenleyebilen adaylar ve yaklaşan eğitimin katılımcı/eğitmenleri. dedupeKey ile her hatırlatma bir kez gider.
+ */
 export async function sendScheduledReminders(now = new Date()) {
   const soon = new Date(now.getTime() + 24 * 3_600_000);
   let sent = 0;
@@ -119,6 +123,18 @@ export async function sendScheduledReminders(now = new Date()) {
       for (const u of users) { await enqueueTemplatedEmail(tx, "jury-reminder", { dedupeKey: `jury-reminder:${e.id}:${e.juryEndsAt!.toISOString()}:${u.email}`, to: u.email, vars: { etkinlik: e.name, bekleyen: String(pending.find((p) => p.juryId === u.id)!._count), son_tarih: formatDateTime(e.juryEndsAt), baglanti: `${env().APP_URL}/jury` } }); sent += 1; }
     });
   }
+  const invitations = await db.admission.findMany({ where: { status: "INVITED", responseDeadline: { gt: now, lte: soon }, event: { publishStatus: "PUBLISHED" } }, select: { id: true, responseDeadline: true, event: { select: { name: true, slug: true } }, application: { select: { email: true } } } });
+  const applications = await db.application.findMany({ where: { status: "SUBMITTED", event: { publishStatus: "PUBLISHED", phase: "APPLICATION", applicationClosesAt: { gt: now, lte: soon } } }, select: { id: true, email: true, event: { select: { name: true, slug: true, applicationClosesAt: true } } } });
+  const trainings = await db.training.findMany({ where: { status: "SCHEDULED", startsAt: { gt: now, lte: soon }, event: { publishStatus: "PUBLISHED" } }, select: { id: true, title: true, location: true, startsAt: true, event: { select: { id: true, name: true } }, instructors: { select: { user: { select: { email: true, isActive: true } } } } } });
+  await db.$transaction(async (tx) => {
+    for (const i of invitations) { await enqueueTemplatedEmail(tx, "admission-reminder", { dedupeKey: `admission-reminder:${i.id}:${i.responseDeadline.toISOString()}`, to: i.application.email, vars: { etkinlik: i.event.name, son_tarih: formatDateTime(i.responseDeadline), baglanti: applicationUrl(i.event.slug) } }); sent += 1; }
+    for (const a of applications) { await enqueueTemplatedEmail(tx, "application-reminder", { dedupeKey: `application-reminder:${a.id}:${a.event.applicationClosesAt!.toISOString()}`, to: a.email, vars: { etkinlik: a.event.name, son_tarih: formatDateTime(a.event.applicationClosesAt), baglanti: applicationUrl(a.event.slug) } }); sent += 1; }
+    for (const t of trainings) {
+      const participants = await tx.eventMembership.findMany({ where: { eventId: t.event.id, role: "PARTICIPANT", user: { isActive: true } }, select: { user: { select: { email: true } } } });
+      const recipients = new Set([...participants.map((p) => p.user.email), ...t.instructors.filter((i) => i.user.isActive).map((i) => i.user.email)]);
+      for (const to of recipients) { await enqueueTemplatedEmail(tx, "training-reminder", { dedupeKey: `training-reminder:${t.id}:${t.startsAt.toISOString()}:${to}`, to, vars: { etkinlik: t.event.name, egitim: t.title, baslangic: formatDateTime(t.startsAt), konum: t.location ?? "Belirlenmedi", baglanti: `${env().APP_URL}/trainings/${t.id}` } }); sent += 1; }
+    }
+  }, { timeout: 30_000 });
   return sent;
 }
 

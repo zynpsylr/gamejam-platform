@@ -6,7 +6,7 @@ import { AlbumForm, ModerateButtons, ResolveReportButtons } from "@/components/f
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getMediaAdmin } from "@/modules/media/queries";
-import { formatDateTime } from "@/utils/format";
+import { formatBytes, formatDateTime } from "@/utils/format";
 
 export const metadata: Metadata = { title: "Medya ve galeri" };
 
@@ -17,11 +17,12 @@ function Thumb({ id, storageKey, caption }: { id: string; storageKey: string | n
 
 export default async function MediaAdminPage({ params }: PageProps<"/admin/events/[id]/media">) {
   const id = uuidParamOr404((await params).id);
-  const { event, albums, pending, reports, recent } = await or404(getMediaAdmin(await requireActor(), id));
+  const { event, albums, pending, reports, recent, storage } = await or404(getMediaAdmin(await requireActor(), id));
   const archived = event.publishStatus === "ARCHIVED";
   return (
     <>
       <PageHeader title="Medya ve galeri" description={event.name} actions={<><Link href={`/events/${event.slug}/wall`} className="text-sm underline" target="_blank">Paylaşım duvarını aç</Link><Link href={"/admin/events/" + id} className="text-sm underline">Etkinliğe dön</Link></>} />
+      <p className="mb-8 text-sm text-muted-foreground">Fotoğraf depolaması: <strong className="text-foreground">{formatBytes(storage.usedBytes)}</strong> / {formatBytes(storage.quotaBytes)}. Kota, etkinlik ayarlarından değiştirilir; dolunca yeni fotoğraf yüklenemez.</p>
       <section aria-labelledby="bekleyen" className="mb-10">
         <h2 id="bekleyen" className="mb-3 text-lg font-semibold">Onay bekleyenler ({pending.length})</h2>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -12,6 +12,8 @@ import { formatDateTime } from "@/utils/format";
 
 export const metadata = { title: "Değerlendirme ve sıralama" };
 
+/** Binlerce başvuruda sayfa kullanılabilir kalsın: kategori başına ilk satırlar çizilir, tamamı dışa aktarımdadır. */
+const VISIBLE_ROWS = 200;
 const SUGGESTION_TONES = { ACCEPTED: "success", WAITLISTED: "warning", REJECTED: "danger" } as const;
 
 export default async function RankingPage({ params }: PageProps<"/admin/events/[id]/applications/ranking">) {
@@ -42,7 +44,7 @@ export default async function RankingPage({ params }: PageProps<"/admin/events/[
                   <tr>{["Sıra", "Aday", "Puan", "Öncelik", "Değerlendirme", "Öğrencilik", "Öneri"].map((h) => <th key={h} className="p-3">{h}</th>)}</tr>
                 </thead>
                 <tbody>
-                  {category.rows.map((row) => (
+                  {category.rows.slice(0, VISIBLE_ROWS).map((row) => (
                     <tr key={row.id} className="border-b">
                       <td className="p-3 font-semibold">{row.position ?? "—"}</td>
                       <td className="p-3"><Link className="font-semibold text-link underline" href={"/admin/events/" + id + "/applications/" + row.id}>{row.fullName}</Link><p className="mt-1 text-xs text-muted-foreground">{row.grade === 0 ? "Hazırlık" : row.grade + ". sınıf"} · GNO {row.gpa.toFixed(2)}</p></td>
@@ -55,6 +57,7 @@ export default async function RankingPage({ params }: PageProps<"/admin/events/[
                   ))}
                 </tbody>
               </table>
+              {category.rows.length > VISIBLE_ROWS ? <p className="p-4 text-sm text-muted-foreground">İlk {VISIBLE_ROWS} aday gösteriliyor (toplam {category.rows.length}). Sıralama ve sonuç yayını bütün adayları kapsar; tam liste için dışa aktarın.</p> : null}
               {!category.rows.length ? <p className="p-4 text-sm text-muted-foreground">Bu kategoride sonucu bekleyen başvuru yok.</p> : null}
             </div>
           </div>

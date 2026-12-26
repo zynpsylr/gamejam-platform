@@ -5,10 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/shared/form-field";
 import { AdminForm } from "@/components/forms/application-admin-forms";
+import { ImageUpload } from "@/components/forms/image-upload";
 import { ActionButton, selectClass } from "@/components/forms/training-forms";
 import {
   addDefaultCreativeFieldsAction, changeMemberAction, finalizeTeamsAction, previewTeamsAction, publishTeamsAction,
-  saveCreativeFieldAction, saveMyCreativeInputsAction, saveTeamRulesAction, updateTeamProfileAction,
+  saveCreativeFieldAction, saveMyCreativeInputsAction, saveTeamRulesAction, updateTeamLogoAction, updateTeamProfileAction,
 } from "@/modules/teams/actions";
 
 const TYPE_LABELS = { TEXT: "Kavram (kısa metin)", COLOR: "Renk", SENTENCE: "Cümle" } as const;
@@ -94,13 +95,15 @@ export function CreativeInputsForm({ eventId, fields, open }: { eventId: string;
 
 export function TeamProfileForm({ team }: { team: { id: string; name: string; logoUrl: string | null; bio: string | null; githubUrl: string | null; version: number } }) {
   return (
-    <AdminForm label="Takım profilini kaydet" submit={(d) => updateTeamProfileAction(team.id, { name: d.get("name"), logoUrl: d.get("logoUrl"), bio: d.get("bio"), githubUrl: d.get("githubUrl"), version: team.version })}>
-      <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid gap-4">
+    <div className="border bg-card p-5"><ImageUpload id={"tp-logo-" + team.id} label="Takım logosu" hint="Oyununuz yayınlandığında oyun sayfasında da görünür." value={team.logoUrl} action={updateTeamLogoAction.bind(null, team.id)} /></div>
+    <AdminForm label="Takım profilini kaydet" submit={(d) => updateTeamProfileAction(team.id, { name: d.get("name"), bio: d.get("bio"), githubUrl: d.get("githubUrl"), version: team.version })}>
+      <div className="grid gap-4 md:grid-cols-2">
         <FormField id={"tp-name-" + team.id} label="Takım adı"><Input id={"tp-name-" + team.id} name="name" required minLength={2} maxLength={60} defaultValue={team.name} /></FormField>
-        <FormField id={"tp-logo-" + team.id} label="Logo adresi (isteğe bağlı)"><Input id={"tp-logo-" + team.id} name="logoUrl" type="url" maxLength={500} defaultValue={team.logoUrl ?? ""} placeholder="https://…" /></FormField>
         <FormField id={"tp-gh-" + team.id} label="GitHub deposu (isteğe bağlı)"><Input id={"tp-gh-" + team.id} name="githubUrl" type="url" maxLength={500} defaultValue={team.githubUrl ?? ""} placeholder="https://github.com/…" /></FormField>
       </div>
       <FormField id={"tp-bio-" + team.id} label="Takım tanıtımı"><Textarea id={"tp-bio-" + team.id} name="bio" rows={2} maxLength={1000} defaultValue={team.bio ?? ""} /></FormField>
     </AdminForm>
+    </div>
   );
 }

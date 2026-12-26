@@ -4,8 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/shared/form-field";
 import { AdminForm } from "@/components/forms/application-admin-forms";
+import { ActionButton } from "@/components/forms/training-forms";
 import { ImageUpload } from "@/components/forms/image-upload";
-import { changeOwnPasswordAction, updateOwnPhotoAction, updateOwnProfileAction } from "@/modules/users/actions";
+import { changeOwnPasswordAction, revokeOtherSessionsAction, revokeOwnSessionAction, updateOwnPhotoAction, updateOwnProfileAction } from "@/modules/users/actions";
 
 type Profile = { name: string; phone: string | null; githubUrl: string | null; portfolioUrl: string | null; bio: string | null };
 
@@ -32,6 +33,13 @@ export function PhotoForm({ image }: { image: string | null }) {
       <ImageUpload id="profile-photo" label="Profil fotoğrafı" hint="Yalnızca bir etkinliğin herkese açık ekibindeysen sitede görünür." value={image} action={updateOwnPhotoAction} />
     </div>
   );
+}
+
+export function RevokeSessionButton({ sessionId }: { sessionId: string }) {
+  return <ActionButton action={() => revokeOwnSessionAction(sessionId)} label="Oturumu kapat" />;
+}
+export function RevokeOtherSessionsButton() {
+  return <ActionButton action={() => revokeOtherSessionsAction()} label="Diğer tüm oturumları kapat" confirm={{ title: "Diğer oturumlar kapatılsın mı?", description: "Bu cihaz dışında açık olan bütün oturumların hemen sonlanır." }} />;
 }
 
 export function PasswordForm() {

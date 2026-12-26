@@ -4,6 +4,7 @@
  * ve dört adımlı süreç haritası burada belirlenir.
  */
 import type { EventPhase } from "@/generated/prisma/enums";
+import { PHASE_ORDER } from "@/config/events";
 import type { EventDates } from "@/modules/events/lifecycle";
 
 type Candidate = EventDates & { id: string; phase: EventPhase };
@@ -43,6 +44,35 @@ export function selectFeaturedEvent<T extends Candidate>(events: readonly T[], n
 export function isPastEvent(event: Candidate & { publishStatus: string }, now: Date): boolean {
   if (event.publishStatus === "ARCHIVED") return true;
   return event.phase === "COMPLETED" || (!!event.endsAt && event.endsAt <= now);
+}
+
+/**
+ * Ziyaretçiye gösterilen durum etiketi. "Yayında" yalnızca sitenin görünürlüğünü anlatan bir yönetim terimidir;
+ * ziyaretçi bunun yerine etkinliğin gerçekte nerede olduğunu görür.
+ */
+export function getPublicPhaseLabel(event: Candidate, now: Date): string {
+  switch (event.phase) {
+    case "PRE_APPLICATION": return "Başvurular yakında";
+    case "APPLICATION":
+      if (isApplicationWindowOpen(event, now)) return "Başvurular açık";
+      return event.applicationOpensAt && now < event.applicationOpensAt ? "Başvurular yakında" : "Başvurular kapandı";
+    case "CANDIDATE_REVIEW":
+    case "PARTICIPATION_CONFIRMATION": return "Başvurular değerlendiriliyor";
+    case "TRAINING": return "Eğitimler sürüyor";
+    case "TEAM_FORMATION": return "Takımlar kuruluyor";
+    case "COMPETITION": return "Game Jam sürüyor";
+    case "JURY_EVALUATION": return "Jüri değerlendiriyor";
+    case "RESULTS": return "Sonuçlar";
+    case "COMPLETED": return "Tamamlandı";
+  }
+}
+
+/**
+ * Takımlar, oyunlar ve galeri etkinlik sayfasında yalnızca Game Jam başladıktan sonra görünür. Öncesinde sayfa o aşamaya
+ * uygun bilgileri (tarihler, program, başvuru, SSS) gösterir; organizatör içeriği erkenden hazırlamış olsa bile.
+ */
+export function showsCompetitionContent(phase: EventPhase): boolean {
+  return PHASE_ORDER.indexOf(phase) >= PHASE_ORDER.indexOf("COMPETITION");
 }
 
 /** `from`: hedefe giden dönemin başlangıcı (ilerleme çubuğu için); bilinmiyorsa null. */

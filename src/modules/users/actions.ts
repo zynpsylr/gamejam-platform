@@ -3,11 +3,11 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
-import { ValidationError } from "@/lib/errors";
+import { UnauthorizedError, ValidationError } from "@/lib/errors";
 import { passwordChangeSchema } from "@/modules/users/schemas";
 import { z } from "zod";
 import { imageOrRemoval, runAction } from "@/lib/action";
-import { requireActor } from "@/lib/authorization";
+import { getCurrentSessionId, requireActor } from "@/lib/authorization";
 import * as service from "@/modules/users/service";
 
 const id = z.uuid();
@@ -72,6 +72,24 @@ export async function updateOwnPhotoAction(form: FormData) {
     revalidatePath("/profile");
     return result;
   }, form.has("image") ? "Profil fotoğrafın güncellendi." : "Profil fotoğrafın kaldırıldı.");
+}
+
+export async function revokeOwnSessionAction(sessionId: string) {
+  return runAction(async () => {
+    await service.revokeOwnSession(await requireActor(), id.parse(sessionId));
+    revalidatePath("/profile");
+  }, "Oturum kapatıldı.");
+}
+
+export async function revokeOtherSessionsAction() {
+  return runAction(async () => {
+    const actor = await requireActor();
+    const current = await getCurrentSessionId();
+    if (!current) throw new UnauthorizedError();
+    const result = await service.revokeOtherSessions(actor, current);
+    revalidatePath("/profile");
+    return result;
+  }, "Diğer cihazlardaki oturumların kapatıldı.");
 }
 
 /** Şifre değişikliği Better Auth üzerinden; mevcut şifre doğrulanır, diğer oturumlar kapatılır. */

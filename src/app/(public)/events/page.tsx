@@ -36,7 +36,7 @@ async function EventsContent({ searchParams }: Pick<PageProps<"/events">, "searc
     <section aria-labelledby="etkinlikler" className="camp-event-section">
       <Container>
         <span className="camp-section-index">Her kamp, başka bir hikâye</span>
-        <SectionHeader pixel id="etkinlikler" title="Etkinlikler ve arşiv" description="Yayındaki kamplar ve Game Jam'ler ile geçmiş etkinlikler, her biri kendi temasıyla." />
+        <SectionHeader pixel id="etkinlikler" title="Etkinlikler ve arşiv" description="Devam eden ve yaklaşan kamplar, Game Jam'ler ve geçmiş etkinlikler, her biri kendi temasıyla." />
         <form method="get" role="search" aria-label="Etkinlik ara" className="mb-8 grid gap-3 border-2 border-secondary bg-surface p-4 shadow-pixel-sm md:grid-cols-[1fr_10rem_12rem_auto]">
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -70,7 +70,7 @@ async function EventsContent({ searchParams }: Pick<PageProps<"/events">, "searc
           </ul>
         ) : (
           <div className="border-2 border-dashed border-secondary p-10 text-center">
-            <p className="font-display text-2xl">{filtered ? "Aramana uyan etkinlik yok." : "Henüz yayında etkinlik yok."}</p>
+            <p className="font-display text-2xl">{filtered ? "Aramana uyan etkinlik yok." : "Henüz duyurulmuş etkinlik yok."}</p>
             {filtered ? <Link href="/events" className="mt-3 inline-block text-sm text-link underline">Filtreleri temizle</Link> : null}
           </div>
         )}

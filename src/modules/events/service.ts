@@ -4,7 +4,7 @@ import type { EventPhase, EventPublishStatus } from "@/generated/prisma/enums";
 import { db, type DbTx } from "@/lib/db";
 import { type Actor, isSystemAdmin, requireEventRole, requireSystemAdmin } from "@/lib/authorization";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError, isUniqueViolation } from "@/lib/errors";
-import { ORGANIZER_ASSIGNABLE_ROLES, PUBLIC_TEAM_ROLES } from "@/config/roles";
+import { ORGANIZER_ASSIGNABLE_ROLES, PUBLISHABLE_ROLES } from "@/config/roles";
 import { PHASE_LABELS, PUBLISH_STATUS_LABELS } from "@/config/events";
 import { slugify } from "@/utils/format";
 import { writeAudit } from "@/modules/audit/service";
@@ -89,6 +89,7 @@ export async function createEvent(actor: Actor, raw: unknown) {
                   teamCount: source.settings.teamCount,
                   programmersPerTeam: source.settings.programmersPerTeam,
                   designersPerTeam: source.settings.designersPerTeam,
+                  mediaQuotaMb: source.settings.mediaQuotaMb,
                 }
               : {},
           },
@@ -105,6 +106,7 @@ export async function createEvent(actor: Actor, raw: unknown) {
                   mascotImageUrl: source.theme.mascotImageUrl,
                   logoUrl: source.theme.logoUrl,
                   coverImageUrl: source.theme.coverImageUrl,
+                  homeSections: source.theme.homeSections,
                 }
               : {},
           },
@@ -145,7 +147,7 @@ export async function updateEventSchedule(actor: Actor, eventId: string, raw: un
   assertEditable(event);
   const schedule = eventScheduleSchema.parse(raw);
   return db.$transaction(async (tx) => {
-    const updated = await tx.event.update({ where: { id: eventId }, data: schedule });
+    const updated = await tx.event.update({ where: { id: eventId }, data: { ...schedule, ...(schedule.resultsAt ? {} : { resultsScheduled: false }) } });
     await writeAudit(tx, { actorId: actor.id, eventId, action: "event.schedule_updated", entityType: "Event", entityId: eventId, metadata: Object.fromEntries(Object.entries(schedule).map(([k, v]) => [k, v ? (v as Date).toISOString() : null])) });
     return updated;
   });
@@ -387,7 +389,7 @@ export async function setMemberVisibility(actor: Actor, membershipId: string, ra
   const event = await requireManage(actor, membership.eventId);
   assertEditable(event);
   const { isPublic } = memberVisibilitySchema.parse(raw);
-  if (isPublic && !(PUBLIC_TEAM_ROLES as readonly string[]).includes(membership.role)) {
+  if (isPublic && !(PUBLISHABLE_ROLES as readonly string[]).includes(membership.role)) {
     throw new ValidationError("Bu rol herkese açık sitede gösterilemez.");
   }
   await db.$transaction(async (tx) => {

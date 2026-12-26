@@ -161,7 +161,9 @@ const PUBLIC_THEME_SELECT = {
   textColor: true,
   displayFont: true,
   mascotImageUrl: true,
+  logoUrl: true,
   coverImageUrl: true,
+  homeSections: true,
 } as const;
 
 const PUBLIC_EVENT_CARD_SELECT = {
@@ -283,7 +285,7 @@ export async function getDraftEventPreview(actor: Actor, slug: string) {
     db.training.findMany({ where: { eventId: event.id, status: { not: "CANCELLED" } }, orderBy: { startsAt: "asc" }, select: publicTrainingSelect(event.id) }),
     db.sponsor.findMany({ where: { eventId: event.id, isActive: true, isPublic: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, tier: true, websiteUrl: true } }),
   ]);
-  return { event, program: { trainings, teams: [] }, sponsors: sponsors.map((s) => ({ ...s, logoKey: null })) };
+  return { event, program: { trainings }, sponsors: sponsors.map((s) => ({ ...s, logoKey: null })) };
 }
 
 const publicTrainingSelect = (eventId: string) =>
@@ -297,26 +299,20 @@ export async function getPublicEvent(slug: string) {
 }
 export type PublicEventDetail = Awaited<ReturnType<typeof getPublicEvent>>;
 
-/** Etkinlik detayındaki program ve takım listesi: yalnızca herkese açık bilgiler (iptal edilmemiş eğitimler; takımlar yayınlandıysa adları). */
+/** Etkinlik detayındaki program: iptal edilmemiş eğitimler, yalnızca herkese açık bilgiler. */
 export async function getPublicEventProgram(eventId: string) {
-  const event = await db.event.findFirst({ where: { id: eventId, ...PUBLIC_VISIBLE }, select: { teamsPublishedAt: true } });
-  if (!event) return { trainings: [], teams: [] };
-  const [trainings, teams] = await Promise.all([
-    db.training.findMany({ where: { eventId, status: { not: "CANCELLED" } }, orderBy: { startsAt: "asc" }, select: publicTrainingSelect(eventId) }),
-    event.teamsPublishedAt ? db.team.findMany({ where: { eventId }, orderBy: { number: "asc" }, select: { id: true, name: true, _count: { select: { members: { where: { leftAt: null } } } } } }) : [],
-  ]);
-  return { trainings, teams };
+  return { trainings: await db.training.findMany({ where: { eventId, event: PUBLIC_VISIBLE, status: { not: "CANCELLED" } }, orderBy: { startsAt: "asc" }, select: publicTrainingSelect(eventId) }) };
 }
 
 /**
  * Tamamlanmış/arşivlenmiş etkinliğin genel özeti: toplu sayılar ve yayınlanmış takımlar (yalnızca takım adı, üye sayısı ve yayındaki oyun).
- * Kişi adı veya iletişim bilgisi döndürmez.
+ * Kişi adı olarak yalnızca gösterim izni vermiş jüri üyelerini döndürür; iletişim bilgisi döndürmez.
  */
 export async function getPublicEventArchive(eventId: string) {
   const event = await db.event.findFirst({ where: { id: eventId, publishStatus: { in: ["PUBLISHED", "ARCHIVED"] } }, select: { teamsPublishedAt: true } });
   if (!event) return null;
   const teamsPublished = !!event.teamsPublishedAt;
-  const [participants, trainings, submitted, awards, photos, teams] = await Promise.all([
+  const [participants, trainings, submitted, awards, photos, teams, jury] = await Promise.all([
     db.eventMembership.count({ where: { eventId, role: "PARTICIPANT" } }),
     db.training.findMany({ where: { eventId, status: { not: "CANCELLED" } }, select: { startsAt: true, endsAt: true } }),
     db.game.count({ where: { eventId, finalVersionId: { not: null } } }),
@@ -325,10 +321,13 @@ export async function getPublicEventArchive(eventId: string) {
     teamsPublished
       ? db.team.findMany({ where: { eventId }, orderBy: { number: "asc" }, select: { id: true, number: true, name: true, _count: { select: { members: { where: { leftAt: null } } } }, game: { select: { id: true, title: true, publishStatus: true, finalVersionId: true } } } })
       : Promise.resolve([]),
+    // Jüri adı yalnızca izin verdiyse ve sonuçlar yayınlandıysa görünür (değerlendirme sürerken jüriye baskı yapılmasın).
+    db.eventMembership.findMany({ where: { eventId, role: "JURY", isPublic: true, user: { isActive: true }, event: { resultsPublishedAt: { not: null } } }, orderBy: { user: { name: "asc" } }, select: { id: true, user: { select: { name: true } } } }),
   ]);
   const trainingMinutes = trainings.reduce((sum, t) => sum + Math.max(0, Math.round((t.endsAt.getTime() - t.startsAt.getTime()) / 60000)), 0);
   return {
     stats: { participants, teams: teamsPublished ? teams.length : 0, trainings: trainings.length, trainingHours: Math.round(trainingMinutes / 6) / 10, submitted, awards, photos },
+    jury: jury.map((j) => ({ id: j.id, name: j.user.name })),
     teams: teams.map((t) => ({ id: t.id, number: t.number, name: t.name, members: t._count.members, game: t.game && t.game.publishStatus === "APPROVED" && t.game.finalVersionId ? { id: t.game.id, title: t.game.title } : null })),
   };
 }

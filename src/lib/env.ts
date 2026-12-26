@@ -23,6 +23,9 @@ const envSchema = z
     DATA_RETENTION_MONTHS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(6, "En az 6 ay olmalı").max(240).optional()),
     /** HTML5 oyunların sunulduğu ayrı origin (ör. https://oyna.example.edu.tr). Boşsa APP_URL kullanılır ve oyun çerçevesi opak origin'le izole edilir. */
     GAMES_ORIGIN: z.preprocess(emptyToUndefined, z.url().optional()),
+    /** ClamAV (clamd) adresi. Boşsa virüs taraması KAPALIDIR; tanımlıysa tarayıcıya ulaşılamadığında yükleme reddedilir. */
+    CLAMAV_HOST: z.preprocess(emptyToUndefined, z.string().optional()),
+    CLAMAV_PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(65535).default(3310)),
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET en az 32 karakter olmalı"),
     SMTP_HOST: z.preprocess(emptyToUndefined, z.string().optional()),
     SMTP_PORT: z.coerce.number().int().positive().default(587),

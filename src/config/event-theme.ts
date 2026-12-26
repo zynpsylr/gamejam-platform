@@ -15,6 +15,7 @@ export const DEFAULT_EVENT_THEME = {
   mascotImageUrl: null,
   logoUrl: null,
   coverImageUrl: null,
+  homeSections: [],
 } as const satisfies {
   primaryColor: string;
   secondaryColor: string;
@@ -26,6 +27,7 @@ export const DEFAULT_EVENT_THEME = {
   mascotImageUrl: null;
   logoUrl: null;
   coverImageUrl: null;
+  homeSections: readonly [];
 };
 
 export const DISPLAY_FONT_LABELS: Record<EventDisplayFont, string> = {

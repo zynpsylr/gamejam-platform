@@ -5,6 +5,8 @@ import { type Actor, requireSystemAdmin } from "@/lib/authorization";
 import { NotFoundError } from "@/lib/errors";
 import type { UserListFilter } from "@/modules/users/schemas";
 
+import { describeUserAgent } from "@/utils/user-agent";
+
 export const USER_PAGE_SIZE = 20;
 
 export async function listUsers(actor: Actor, filter: UserListFilter) {
@@ -72,4 +74,10 @@ export async function getUserDetail(actor: Actor, userId: string) {
 /** Profil sayfası: yalnızca oturumdaki kullanıcının kendi bilgileri. */
 export async function getOwnProfile(actor: Actor) {
   return db.user.findUniqueOrThrow({ where: { id: actor.id }, select: { name: true, email: true, phone: true, image: true, githubUrl: true, portfolioUrl: true, bio: true, createdAt: true } });
+}
+
+/** Kullanıcının kendi açık oturumları (en son kullanılan önce). Oturum anahtarı hiçbir zaman dönmez. */
+export async function listOwnSessions(actor: Actor, currentId: string | null, now = new Date()) {
+  const rows = await db.session.findMany({ where: { userId: actor.id, expiresAt: { gt: now } }, orderBy: { updatedAt: "desc" }, select: { id: true, ipAddress: true, userAgent: true, createdAt: true, updatedAt: true } });
+  return rows.map(({ userAgent, ...row }) => ({ ...row, device: describeUserAgent(userAgent), isCurrent: row.id === currentId }));
 }

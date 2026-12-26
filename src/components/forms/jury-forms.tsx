@@ -10,7 +10,7 @@ import { FormField } from "@/components/shared/form-field";
 import { AdminForm } from "@/components/forms/application-admin-forms";
 import { ActionButton, selectClass } from "@/components/forms/training-forms";
 import {
-  addDefaultCriteriaAction, assignAllJuryAction, castVoteAction, publishResultsAction, reopenEvaluationAction, saveAwardAction, saveCriterionAction, saveEvaluationAction, setAssignmentAction, unpublishResultsAction,
+  addDefaultCriteriaAction, assignAllJuryAction, castVoteAction, publishResultsAction, reopenEvaluationAction, saveAwardAction, saveCriterionAction, saveEvaluationAction, setAssignmentAction, setResultsScheduledAction, unpublishResultsAction,
 } from "@/modules/jury/actions";
 
 type Criterion = { id: string; name: string; description: string | null; maxScore: number; weight: number; sortOrder: number; isActive: boolean };
@@ -105,7 +105,10 @@ export function AwardForm({ eventId, award, games, disabled }: { eventId: string
 }
 
 export function PublishResultsButton({ eventId, disabled }: { eventId: string; disabled?: boolean }) {
-  return <ActionButton variant="default" disabled={disabled} action={() => publishResultsAction(eventId)} label="Sonuçları yayınla" confirm={{ title: "Sonuçlar yayınlansın mı?", description: "Sıralama ve ödüller herkese açılır; yayından sonra ödüller kilitlenir. Bu işlem geri alınamaz." }} />;
+  return <ActionButton variant="default" disabled={disabled} action={() => publishResultsAction(eventId)} label="Sonuçları yayınla" confirm={{ title: "Sonuçlar yayınlansın mı?", description: "Sıralama ve ödüller herkese açılır; yayından sonra ödüller kilitlenir ve takımlara e-posta gider. Yayın yalnızca gerekçeyle geri alınabilir." }} />;
+}
+export function ScheduleResultsButton({ eventId, scheduled, disabled }: { eventId: string; scheduled: boolean; disabled?: boolean }) {
+  return <ActionButton disabled={disabled} action={() => setResultsScheduledAction(eventId, !scheduled)} label={scheduled ? "Zamanlanmış yayını iptal et" : "Açıklama tarihinde yayınla"} />;
 }
 export function UnpublishResultsForm({ eventId }: { eventId: string }) {
   return (

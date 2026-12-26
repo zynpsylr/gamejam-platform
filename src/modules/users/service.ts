@@ -175,6 +175,24 @@ export async function updateOwnPhoto(actor: Actor, file: File | null) {
   return { url };
 }
 
+/** Kullanıcı kendi oturumlarından birini kapatır; başkasının oturumu "bulunamadı" döner. */
+export async function revokeOwnSession(actor: Actor, sessionId: string) {
+  await db.$transaction(async (tx) => {
+    const removed = await tx.session.deleteMany({ where: { id: sessionId, userId: actor.id } });
+    if (!removed.count) throw new NotFoundError("Oturum bulunamadı.");
+    await writeAudit(tx, { actorId: actor.id, action: "user.session_revoked", entityType: "User", entityId: actor.id, metadata: { count: 1 } });
+  });
+}
+
+/** Kullanıldığı oturum dışındaki bütün oturumları kapatır. */
+export async function revokeOtherSessions(actor: Actor, currentId: string) {
+  return db.$transaction(async (tx) => {
+    const { count } = await tx.session.deleteMany({ where: { userId: actor.id, id: { not: currentId } } });
+    if (count) await writeAudit(tx, { actorId: actor.id, action: "user.session_revoked", entityType: "User", entityId: actor.id, metadata: { count } });
+    return { count };
+  });
+}
+
 /**
  * İlk sistem yöneticisini oluşturur (yalnızca sunucudaki `npm run admin:create` komutu çağırır).
  * Aktif bir sistem yöneticisi varsa reddeder; sonraki hesaplar yönetim panelinden açılır.

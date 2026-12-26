@@ -7,6 +7,7 @@ export const gameInfoSchema = z.object({
   title: z.string().trim().min(2, "Oyun adını girin.").max(80),
   summary: text(200),
   description: text(6000),
+  genre: text(40),
   engine: text(60),
   technologies: z.string().trim().max(300).default("").transform((v) => [...new Set(v.split(",").map((t) => t.trim()).filter(Boolean))].slice(0, 12).map((t) => t.slice(0, 40))),
   controls: text(1000),
@@ -16,6 +17,9 @@ export const gameInfoSchema = z.object({
   version: z.coerce.number().int().min(0).default(0),
 });
 export type GameInfoInput = z.infer<typeof gameInfoSchema>;
+
+/** Üyelerin oyundaki görevleri: { kullanıcı kimliği: görev }. */
+export const gameRolesSchema = z.object({ roles: z.record(z.uuid(), text(60)) });
 
 export const versionNotesSchema = z.object({ notes: text(1000) });
 export const finalVersionSchema = z.object({ versionId: z.uuid("Sürüm seçin.") });

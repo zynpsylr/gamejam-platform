@@ -9,6 +9,7 @@ import { EventFaqSection } from "@/components/event/event-faq-section";
 import { EventOverview } from "@/components/event/event-overview";
 import { HomeMotion } from "@/components/home/home-motion";
 import { getPublicEvent, getPublicEventArchive, getPublicEventProgram } from "@/modules/events/queries";
+import { showsCompetitionContent } from "@/modules/events/public";
 import { getPublicCompetition } from "@/modules/competition/queries";
 import { getPublicEventGames } from "@/modules/games/queries";
 import { getPublicResults } from "@/modules/jury/queries";
@@ -38,6 +39,8 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
   const event = await or404(getPublicEvent(slug));
   const archived = event.publishStatus === "ARCHIVED";
   const [program, competition, games, results, announcements, media, sponsors, archive] = await Promise.all([getPublicEventProgram(event.id), getPublicCompetition(event.id), getPublicEventGames(event.id), getPublicResults(event.id), getPublicAnnouncements(event.id), getEventGalleryPreview(event.id), getPublicSponsors(event.id), getPublicEventArchive(event.id)]);
+  // Başlamamış yarışmanın takımı, oyunu ve fotoğrafı olmaz: bu bölümler Game Jam aşamasından itibaren çizilir.
+  const competitionContent = showsCompetitionContent(event.phase);
   const contact = event.settings?.contactEmail || event.settings?.contactPhone ? event.settings : null;
   return (
     <HomeMotion>
@@ -102,7 +105,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
             </Container>
           </section>
         ) : null}
-        {games.length ? (
+        {competitionContent && games.length ? (
           <section aria-labelledby="etkinlik-oyunlari" className="py-12">
             <Container>
               <h2 id="etkinlik-oyunlari" className="mb-6 font-display text-3xl font-semibold">Oyunlar</h2>
@@ -110,7 +113,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
             </Container>
           </section>
         ) : null}
-        {media.length ? (
+        {competitionContent && media.length ? (
           <section aria-labelledby="etkinlik-galeri" className="py-12">
             <Container>
               <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><h2 id="etkinlik-galeri" className="font-display text-3xl font-semibold">Galeri</h2><Link href={"/gallery?event=" + event.slug} className="text-sm underline">Tüm fotoğraf ve videolar</Link></div>
@@ -118,7 +121,7 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
             </Container>
           </section>
         ) : null}
-        {archive && archive.teams.length ? (
+        {competitionContent && archive && archive.teams.length ? (
           <section aria-labelledby="etkinlik-takimlari" className="py-12">
             <Container>
               <h2 id="etkinlik-takimlari" className="mb-6 font-display text-3xl font-semibold">Takımlar</h2>
@@ -131,6 +134,14 @@ async function EventDetail({ params }: Pick<PageProps<"/events/[slug]">, "params
                   </li>
                 ))}
               </ul>
+            </Container>
+          </section>
+        ) : null}
+        {archive && archive.jury.length ? (
+          <section aria-labelledby="etkinlik-jurisi" className="py-12">
+            <Container>
+              <h2 id="etkinlik-jurisi" className="mb-6 font-display text-3xl font-semibold">Jüri</h2>
+              <ul className="flex flex-wrap gap-3">{archive.jury.map((j) => <li key={j.id} className="border-2 bg-card px-4 py-2 font-semibold">{j.name}</li>)}</ul>
             </Container>
           </section>
         ) : null}

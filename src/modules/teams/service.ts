@@ -8,6 +8,7 @@ import { writeAudit } from "@/modules/audit/service";
 import { lockEditableEvent } from "@/modules/events/lock";
 import { enqueueTemplatedEmail } from "@/modules/notifications/service";
 import { requireEventOrganizer } from "@/modules/trainings/access";
+import { releaseUpload, storeUpload } from "@/modules/uploads/service";
 import { getTeamAccess } from "./access";
 import { generateTeams, type Candidate, type GeneratedTeam } from "./generate";
 import { memberChangeSchema, teamProfileSchema, teamRulesSchema } from "./schemas";
@@ -127,4 +128,26 @@ export async function updateTeamProfile(actor: Actor, teamId: string, raw: unkno
     if (!changed.count) throw new ConflictError("Takım profili başka bir üye tarafından değiştirildi. Sayfayı yenileyin.");
     await writeAudit(tx, { actorId: actor.id, eventId: access.team.eventId, action: "team.profile_updated", entityType: "Team", entityId: teamId });
   });
+}
+
+/** Takım logosu: aktif üye veya organizatör yükler; `file` null ise kaldırılır. Eski dosya işlem tamamlanınca silinir. */
+export async function updateTeamLogo(actor: Actor, teamId: string, file: File | null) {
+  const access = await getTeamAccess(actor, teamId);
+  if (!access.isMember && !access.isOrganizer) throw new NotFoundError("Takım bulunamadı.");
+  const url = file ? await storeUpload(file, 512) : null;
+  let previous: string | null;
+  try {
+    previous = await db.$transaction(async (tx) => {
+      await lockEditableEvent(tx, access.team.eventId);
+      const team = await tx.team.findUniqueOrThrow({ where: { id: teamId }, select: { logoUrl: true } });
+      await tx.team.update({ where: { id: teamId }, data: { logoUrl: url } });
+      await writeAudit(tx, { actorId: actor.id, eventId: access.team.eventId, action: url ? "team.logo_updated" : "team.logo_removed", entityType: "Team", entityId: teamId });
+      return team.logoUrl;
+    });
+  } catch (error) {
+    await releaseUpload(url);
+    throw error;
+  }
+  await releaseUpload(previous);
+  return { url };
 }

@@ -3,6 +3,17 @@ import { z } from "zod";
 const text = (max: number) => z.string().trim().max(max).default("").transform((v) => v || null);
 export const VIDEO_URL = /^https:\/\/(www\.)?(youtube\.com\/watch\?v=[\w-]{6,}|youtu\.be\/[\w-]{6,}|vimeo\.com\/\d+)[^\s]*$/;
 
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined);
+/** Genel galeri filtresi (URL parametreleri); geçersiz değerler yok sayılır. Tarihler Türkiye gününe göredir. */
+export const galleryFilterSchema = z.object({
+  event: z.string().regex(/^[a-z0-9-]{1,120}$/).optional().catch(undefined),
+  album: z.uuid().optional().catch(undefined),
+  from: day,
+  to: day,
+  page: z.coerce.number().int().min(1).max(10_000).optional().catch(undefined),
+});
+export type GalleryFilter = z.infer<typeof galleryFilterSchema>;
+
 export const albumSchema = z.object({
   title: z.string().trim().min(2, "Albüm adını girin.").max(100),
   description: text(500),

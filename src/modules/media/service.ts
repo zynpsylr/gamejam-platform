@@ -2,13 +2,15 @@ import "server-only";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/authorization";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
-import { discardImage, storeImage } from "@/lib/storage";
+import { discardImage, storeSizedImage } from "@/lib/storage";
 import { writeAudit } from "@/modules/audit/service";
+import { lockEditableEvent } from "@/modules/events/lock";
 import { createNotification } from "@/modules/notifications/service";
 import { eventRoles, getViewableItem } from "./access";
 import { albumSchema, commentSchema, mediaUploadSchema, moderationSchema, reportSchema, resolveSchema } from "./schemas";
 
 const MAX_PENDING_PER_USER = 50;
+export const DEFAULT_MEDIA_QUOTA_MB = 2048;
 
 async function requireOrganizer(actor: Actor, eventId: string) {
   const r = await eventRoles(actor, eventId);
@@ -44,10 +46,18 @@ export async function uploadMedia(actor: Actor, eventId: string, file: File | nu
   if (!!file === !!input.videoUrl) throw new ValidationError("Bir fotoğraf seçin veya bir video bağlantısı girin (ikisi birden değil).");
   if (input.albumId && !(await db.mediaAlbum.findFirst({ where: { id: input.albumId, eventId, isArchived: false }, select: { id: true } }))) throw new NotFoundError("Albüm bulunamadı.");
   if (!roles.isOrganizer && (await db.mediaItem.count({ where: { eventId, uploaderId: actor.id, status: "PENDING" } })) >= MAX_PENDING_PER_USER) throw new ConflictError("Onay bekleyen içerik sınırına ulaştınız. Organizatör inceledikten sonra yeniden deneyin.");
-  const storageKey = file ? await storeImage(file) : null;
+  const stored = file ? await storeSizedImage(file) : null;
+  const storageKey = stored?.key ?? null;
   try {
     return await db.$transaction(async (tx) => {
-      const item = await tx.mediaItem.create({ data: { eventId, uploaderId: actor.id, storageKey, ...input, status: roles.isOrganizer ? "APPROVED" : "PENDING", moderatedAt: roles.isOrganizer ? new Date() : null } });
+      // Etkinlik satırı kilitliyken toplam hesaplanır; eş zamanlı yüklemeler kotayı birlikte aşamaz.
+      const event = await lockEditableEvent(tx, eventId);
+      if (stored) {
+        const quotaMb = event.settings?.mediaQuotaMb ?? DEFAULT_MEDIA_QUOTA_MB;
+        const { _sum } = await tx.mediaItem.aggregate({ where: { eventId }, _sum: { sizeBytes: true } });
+        if ((_sum.sizeBytes ?? 0) + stored.size > quotaMb * 1024 * 1024) throw new ConflictError("Etkinliğin medya depolama kotası doldu. Organizatörle iletişime geçin.");
+      }
+      const item = await tx.mediaItem.create({ data: { eventId, uploaderId: actor.id, storageKey, sizeBytes: stored?.size ?? 0, ...input, status: roles.isOrganizer ? "APPROVED" : "PENDING", moderatedAt: roles.isOrganizer ? new Date() : null } });
       await writeAudit(tx, { actorId: actor.id, eventId, action: "media.uploaded", entityType: "MediaItem", entityId: item.id, metadata: { kind: storageKey ? "photo" : "video", status: item.status } });
       return item;
     });

@@ -31,6 +31,11 @@ export const getCurrentActor = cache(async (): Promise<Actor | null> => {
   return loadActor(session.user.id);
 });
 
+/** Bu isteği yapan oturumun kaydı (oturum listesi "bu cihaz" bilgisini buradan alır). */
+export async function getCurrentSessionId(): Promise<string | null> {
+  return (await auth.api.getSession({ headers: await headers() }))?.session.id ?? null;
+}
+
 export async function requireActor(): Promise<Actor> {
   const actor = await getCurrentActor();
   if (!actor) throw new UnauthorizedError();

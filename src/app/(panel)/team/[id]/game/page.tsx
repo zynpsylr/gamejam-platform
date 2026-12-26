@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { CoverForm, GameInfoForm, PUBLISH_LABELS, PUBLISH_TONES, RemoveScreenshotButton, ScreenshotForm, SubmitFinalButton, VersionUploadForm } from "@/components/forms/game-forms";
+import { CoverForm, GameInfoForm, GameRolesForm, PUBLISH_LABELS, PUBLISH_TONES, RemoveScreenshotButton, ScreenshotForm, SubmitFinalButton, VersionUploadForm } from "@/components/forms/game-forms";
 import { GameFrame } from "@/components/game/game-frame";
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
@@ -35,8 +35,13 @@ export default async function TeamGamePage({ params }: PageProps<"/team/[id]/gam
 
       <Section id="bilgiler" title="Oyun bilgileri">
         {canWrite ? <GameInfoForm teamId={team.id} game={game} disabled={false} /> : game ? (
-          <div className="border bg-card p-4 text-sm"><p className="font-display text-2xl">{game.title}</p>{game.summary ? <p>{game.summary}</p> : null}{game.description ? <p className="mt-2 whitespace-pre-line">{game.description}</p> : null}</div>
+          <div className="border bg-card p-4 text-sm"><p className="font-display text-2xl">{game.title}</p>{game.genre ? <p className="text-muted-foreground">{game.genre}</p> : null}{game.summary ? <p>{game.summary}</p> : null}{game.description ? <p className="mt-2 whitespace-pre-line">{game.description}</p> : null}</div>
         ) : <p className="text-sm text-muted-foreground">Henüz oyun kaydı yok.</p>}
+      </Section>
+
+      <Section id="gorevler" title="Ekip ve görevler">
+        <p className="mb-3 text-sm text-muted-foreground">Kimin ne yaptığı oyun sayfasındaki künyede görünür.</p>
+        {canWrite ? <GameRolesForm teamId={team.id} members={team.members} /> : <ul className="grid gap-1 border bg-card p-4 text-sm">{team.members.map((m) => <li key={m.user.id}>{m.user.name}{m.gameRole ? " · " + m.gameRole : ""}</li>)}</ul>}
       </Section>
 
       {game ? (
