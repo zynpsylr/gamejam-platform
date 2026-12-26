@@ -15,8 +15,9 @@ export default async function MyPaymentsPage() {
   return (
     <>
       <PageHeader title="Hakedişlerim" description="Yalnızca kendi süre bildirimlerin ve ödemelerin. Tutar, süre onaylandığı andaki saatlik ücretle sabitlenir." />
-      <div className="mb-8 grid gap-3 sm:grid-cols-2">
+      <div className="mb-8 grid gap-3 sm:grid-cols-3">
         <div className="border bg-card p-4"><p className="text-sm text-muted-foreground">Ödeme bekleyen</p><p className="text-2xl font-semibold tabular-nums">{formatCurrency(totals.pending)}</p></div>
+        <div className="border bg-card p-4"><p className="text-sm text-muted-foreground">Onaylanan</p><p className="text-2xl font-semibold tabular-nums">{formatCurrency(totals.approved)}</p></div>
         <div className="border bg-card p-4"><p className="text-sm text-muted-foreground">Ödenen</p><p className="text-2xl font-semibold tabular-nums">{formatCurrency(totals.paid)}</p></div>
       </div>
       <section className="mb-8">

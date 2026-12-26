@@ -32,11 +32,11 @@ export function DurationReviewForm({ eventId, approvalId, reported }: { eventId:
   );
 }
 
-export function PaymentStatusForm({ eventId, paymentId }: { eventId: string; paymentId: string }) {
+export function PaymentStatusForm({ eventId, paymentId, status }: { eventId: string; paymentId: string; status: "PENDING" | "APPROVED" }) {
   return (
     <AdminForm label="Güncelle" submit={(d) => updatePaymentStatusAction(eventId, paymentId, { status: d.get("status"), note: d.get("note") })}>
       <div className="grid gap-2 md:grid-cols-2">
-        <select aria-label="Ödeme durumu" name="status" className={selectClass}><option value="PAID">Ödendi</option><option value="CANCELLED">İptal et</option></select>
+        <select aria-label="Ödeme durumu" name="status" className={selectClass}>{status === "PENDING" ? <option value="APPROVED">Onayla</option> : <option value="PAID">Ödendi</option>}<option value="CANCELLED">İptal et</option></select>
         <Input aria-label="Açıklama" name="note" maxLength={1000} placeholder="Açıklama (iptalde zorunlu)" />
       </div>
     </AdminForm>

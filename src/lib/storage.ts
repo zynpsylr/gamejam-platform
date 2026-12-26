@@ -4,6 +4,7 @@ import { randomUUID, createHash } from "node:crypto";
 import { unzipSync } from "fflate";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { storage } from "@/lib/storage-backend";
+import { assertCleanFile } from "@/lib/virus-scan";
 import { MAX_TRANSCRIPT_BYTES } from "@/config/application-fields";
 
 export function validateTranscript(file: { name: string; type: string; size: number }, bytes: Uint8Array) {
@@ -26,6 +27,7 @@ const cleanName = (name: string) => path.basename(name).replace(/[\r\n\x00-\x1f"
 export async function stageTranscript(file: File) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   validateTranscript(file, bytes);
+  await assertCleanFile(bytes);
   const storageKey = randomUUID() + ".pdf";
   await storage().put(transcriptKey(storageKey), bytes);
   return { storageKey, originalName: cleanName(file.name), mimeType: "application/pdf", size: bytes.length, checksum: createHash("sha256").update(bytes).digest("hex") };
@@ -78,7 +80,7 @@ function imageKey(key: string) {
  * Görseli doğrular ve sunucuda WebP olarak yeniden kodlar: EXIF/konum gibi meta veriler ve görsele gömülü içerik atılır.
  * Yalnızca PNG/JPEG/WebP, en fazla 5 MB ve 40 megapiksel.
  */
-export async function storeImage(file: File, maxWidth = 1920) {
+export async function storeSizedImage(file: File, maxWidth = 1920) {
   if (file.size === 0 || file.size > MAX_IMAGE_BYTES) throw new ValidationError("Görsel boş olamaz ve en fazla 5 MB olabilir.");
   if (!IMAGE_TYPES.has(file.type)) throw new ValidationError("Görsel PNG, JPEG veya WebP olmalı.");
   const { default: sharp } = await import("sharp");
@@ -94,8 +96,9 @@ export async function storeImage(file: File, maxWidth = 1920) {
   }
   const key = randomUUID() + ".webp";
   await storage().put(imageKey(key), output);
-  return key;
+  return { key, size: output.length };
 }
+export const storeImage = async (file: File, maxWidth?: number) => (await storeSizedImage(file, maxWidth)).key;
 export const readImage = (key: string) => readRequired(imageKey(key));
 export async function discardImage(key: string) { await storage().remove(imageKey(key)).catch(() => console.error("[storage] Image cleanup failed")); }
 
@@ -141,6 +144,7 @@ export async function storeMaterial(file: File) {
   if (file.size > MAX_MATERIAL_BYTES) throw new ValidationError("Dosya en fazla 10 MB olabilir.", { file: ["En fazla 10 MB."] });
   const bytes = new Uint8Array(await file.arrayBuffer());
   const { extension, mimeType } = validateMaterial(file.name, bytes);
+  await assertCleanFile(bytes);
   const storageKey = randomUUID() + "." + extension;
   await storage().put(materialKey(storageKey), bytes);
   return { storageKey, originalName: cleanName(file.name), mimeType, size: bytes.length };

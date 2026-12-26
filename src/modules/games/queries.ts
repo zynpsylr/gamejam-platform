@@ -19,7 +19,7 @@ const PUBLIC_TTL = 6 * 60 * 60;
 export async function getTeamGame(actor: Actor, teamId: string, now = new Date()) {
   const access = await getTeamAccess(actor, teamId);
   const [team, event, game] = await Promise.all([
-    db.team.findUniqueOrThrow({ where: { id: teamId }, select: { id: true, name: true, number: true, githubUrl: true } }),
+    db.team.findUniqueOrThrow({ where: { id: teamId }, select: { id: true, name: true, number: true, githubUrl: true, members: { where: { leftAt: null }, orderBy: { joinedAt: "asc" }, select: { gameRole: true, category: true, user: PERSON } } } }),
     db.event.findUniqueOrThrow({ where: { id: access.team.eventId }, select: { id: true, name: true, competitionStartsAt: true, competitionEndsAt: true, submissionDeadline: true, juryStartsAt: true, publishStatus: true } }),
     db.game.findUnique({
       where: { teamId },
@@ -57,30 +57,38 @@ export async function getEventGamesAdmin(actor: Actor, eventId: string, now = ne
   };
 }
 
-export type GameFilters = { event?: string; engine?: string; q?: string };
+export type GameFilters = { event?: string; engine?: string; genre?: string; q?: string; page?: number };
 
-/** Genel oyun galerisi: yalnızca yayın onaylı oyunlar. */
+const GAME_CARD = { id: true, title: true, summary: true, genre: true, engine: true, coverKey: true, technologies: true, team: { select: { name: true } }, event: { select: { name: true, slug: true } } } as const;
+export const GAMES_PAGE_SIZE = 24;
+
+/** Genel oyun galerisi: yalnızca yayın onaylı oyunlar; sunucu tarafı filtre ve sayfalama. */
 export async function getPublicGames(filters: GameFilters) {
   const where: Prisma.GameWhereInput = {
     ...publicGameWhere,
     ...(filters.event ? { event: { ...PUBLIC_GAME_EVENT, slug: filters.event } } : {}),
     ...(filters.engine ? { engine: { equals: filters.engine, mode: "insensitive" as const } } : {}),
+    ...(filters.genre ? { genre: { equals: filters.genre, mode: "insensitive" as const } } : {}),
     ...(filters.q ? { OR: [{ title: { contains: filters.q, mode: "insensitive" as const } }, { summary: { contains: filters.q, mode: "insensitive" as const } }, { team: { name: { contains: filters.q, mode: "insensitive" as const } } }] } : {}),
   };
-  const [games, events, engines] = await Promise.all([
-    db.game.findMany({ where, orderBy: [{ publishedAt: "desc" }], take: 60, select: { id: true, title: true, summary: true, engine: true, coverKey: true, technologies: true, team: { select: { name: true } }, event: { select: { name: true, slug: true } } } }),
+  const total = await db.game.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / GAMES_PAGE_SIZE));
+  const page = Math.min(Math.max(1, filters.page ?? 1), pageCount);
+  const [games, events, engines, genres] = await Promise.all([
+    db.game.findMany({ where, orderBy: [{ publishedAt: "desc" }, { id: "asc" }], skip: (page - 1) * GAMES_PAGE_SIZE, take: GAMES_PAGE_SIZE, select: GAME_CARD }),
     db.event.findMany({ where: { games: { some: publicGameWhere } }, orderBy: { startsAt: "desc" }, select: { slug: true, name: true } }),
     db.game.findMany({ where: { ...publicGameWhere, engine: { not: null } }, distinct: ["engine"], select: { engine: true } }),
+    db.game.findMany({ where: { ...publicGameWhere, genre: { not: null } }, distinct: ["genre"], select: { genre: true } }),
   ]);
-  return { games, events, engines: engines.map((e) => e.engine!).sort((a, b) => a.localeCompare(b, "tr")) };
+  return { games, events, total, page, pageCount, engines: engines.map((e) => e.engine!).sort((a, b) => a.localeCompare(b, "tr")), genres: genres.map((g) => g.genre!).sort((a, b) => a.localeCompare(b, "tr")) };
 }
 
 export async function getLatestPublicGames(take: number) {
-  return db.game.findMany({ where: publicGameWhere, orderBy: { publishedAt: "desc" }, take, select: { id: true, title: true, summary: true, engine: true, coverKey: true, technologies: true, team: { select: { name: true } }, event: { select: { name: true, slug: true } } } });
+  return db.game.findMany({ where: publicGameWhere, orderBy: { publishedAt: "desc" }, take, select: GAME_CARD });
 }
 
 export async function getPublicEventGames(eventId: string) {
-  return db.game.findMany({ where: { ...publicGameWhere, eventId }, orderBy: { title: "asc" }, select: { id: true, title: true, summary: true, engine: true, coverKey: true, technologies: true, team: { select: { name: true } }, event: { select: { name: true, slug: true } } } });
+  return db.game.findMany({ where: { ...publicGameWhere, eventId }, orderBy: { title: "asc" }, select: GAME_CARD });
 }
 
 export async function getPublicGame(gameId: string) {
@@ -89,7 +97,7 @@ export async function getPublicGame(gameId: string) {
     include: {
       finalVersion: { select: { id: true, entryPath: true, number: true } },
       screenshots: { where: { removedAt: null }, orderBy: { position: "asc" } },
-      team: { select: { name: true, members: { where: { leftAt: null }, orderBy: { joinedAt: "asc" }, select: { user: { select: { name: true } } } } } },
+      team: { select: { name: true, logoUrl: true, members: { where: { leftAt: null }, orderBy: { joinedAt: "asc" }, select: { gameRole: true, user: { select: { name: true } } } } } },
       event: { select: { name: true, slug: true } },
     },
   });

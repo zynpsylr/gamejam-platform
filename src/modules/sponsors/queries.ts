@@ -17,13 +17,13 @@ export async function getSponsorsBudgetAdmin(actor: Actor, eventId: string) {
     db.sponsor.findMany({ where: { eventId }, orderBy: [{ isActive: "desc" }, { sortOrder: "asc" }, { name: "asc" }] }),
     db.budgetCategory.findMany({ where: { eventId }, orderBy: [{ kind: "asc" }, { isActive: "desc" }, { sortOrder: "asc" }] }),
     db.budgetTransaction.findMany({ where: { eventId }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }], include: { category: { select: { name: true, kind: true } }, sponsor: { select: { name: true } }, createdBy: { select: { name: true } } } }),
-    db.instructorPayment.findMany({ where: { eventId, status: { in: ["PENDING", "PAID"] } }, select: { amount: true, status: true } }),
+    db.instructorPayment.findMany({ where: { eventId, status: { not: "CANCELLED" } }, select: { amount: true, status: true } }),
   ]);
   const active = transactions.filter((t) => t.status === "ACTIVE");
   const byCategory = categories.map((c) => ({ ...c, actual: sum(active.filter((t) => t.categoryId === c.id)).toFixed(2) }));
   const income = sum(active.filter((t) => t.category.kind === "INCOME"));
   const expense = sum(active.filter((t) => t.category.kind === "EXPENSE"));
-  const instructor = { pending: sum(payments.filter((p) => p.status === "PENDING")).toFixed(2), paid: sum(payments.filter((p) => p.status === "PAID")).toFixed(2), total: sum(payments) };
+  const instructor = { pending: sum(payments.filter((p) => p.status !== "PAID")).toFixed(2), paid: sum(payments.filter((p) => p.status === "PAID")).toFixed(2), total: sum(payments) };
   const sponsorCash = sponsors.filter((s) => s.isActive && s.cashAmount).reduce((acc, s) => acc.plus(s.cashAmount!), ZERO());
   const sponsorReceived = sum(active.filter((t) => t.sponsorId));
   return {

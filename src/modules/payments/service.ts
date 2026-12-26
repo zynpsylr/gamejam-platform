@@ -67,17 +67,25 @@ export async function reviewDuration(actor: Actor, approvalId: string, raw: unkn
   });
 }
 
+/** Hakediş akışı: ödeme bekliyor → onaylandı → ödendi. Ödenmemiş kayıt gerekçeyle iptal edilebilir; ödenen kayıt değişmez. */
+const PAYMENT_TRANSITIONS = {
+  APPROVED: { from: ["PENDING"], action: "payment.approved", error: "Yalnızca ödeme bekleyen hakediş onaylanabilir." },
+  PAID: { from: ["APPROVED"], action: "payment.paid", error: "Yalnızca onaylanmış hakediş ödendi olarak işaretlenebilir." },
+  CANCELLED: { from: ["PENDING", "APPROVED"], action: "payment.cancelled", error: "Yalnızca ödenmemiş hakediş iptal edilebilir." },
+} as const;
+
 export async function updatePaymentStatus(actor: Actor, paymentId: string, raw: unknown, now = new Date()) {
   const payment = await db.instructorPayment.findUnique({ where: { id: paymentId }, select: { eventId: true, approvalId: true } });
   if (!payment) throw new NotFoundError();
   await requireEventOrganizer(actor, payment.eventId);
   const input = paymentUpdateSchema.parse(raw);
+  const transition = PAYMENT_TRANSITIONS[input.status];
   await db.$transaction(async (tx) => {
     await lockEditableEvent(tx, payment.eventId);
-    const changed = await tx.instructorPayment.updateMany({ where: { id: paymentId, status: "PENDING" }, data: { status: input.status, paidAt: input.status === "PAID" ? now : null, note: input.note || null } });
-    if (!changed.count) throw new ConflictError("Yalnızca bekleyen hakediş güncellenebilir.");
+    const changed = await tx.instructorPayment.updateMany({ where: { id: paymentId, status: { in: [...transition.from] } }, data: { status: input.status, paidAt: input.status === "PAID" ? now : null, note: input.note || null } });
+    if (!changed.count) throw new ConflictError(transition.error);
     // Düzeltme: iptal edilen hakedişin süre onayı yeniden açılır; eğitmen süreyi tekrar bildirir, organizatör yeniden onaylar.
     if (input.status === "CANCELLED") await tx.trainingDurationApproval.update({ where: { id: payment.approvalId }, data: { status: "REJECTED", reviewNote: "Hakediş iptal edildi: " + input.note, reviewedById: actor.id, reviewedAt: now } });
-    await writeAudit(tx, { actorId: actor.id, eventId: payment.eventId, action: input.status === "PAID" ? "payment.paid" : "payment.cancelled", entityType: "InstructorPayment", entityId: paymentId, metadata: { note: input.note || null } });
+    await writeAudit(tx, { actorId: actor.id, eventId: payment.eventId, action: transition.action, entityType: "InstructorPayment", entityId: paymentId, metadata: { note: input.note || null } });
   });
 }

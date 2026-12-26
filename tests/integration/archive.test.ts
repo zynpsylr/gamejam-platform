@@ -36,6 +36,7 @@ describe("etkinlik arşivi", () => {
     await expect(changePublishStatus(organizer, event.id, "ARCHIVED")).rejects.toThrow(/Ödenmemiş.*\(1\)/);
     expect((await db.event.findUniqueOrThrow({ where: { id: event.id } })).publishStatus).toBe("PUBLISHED");
 
+    await updatePaymentStatus(organizer, payment.id, { status: "APPROVED" });
     await updatePaymentStatus(organizer, payment.id, { status: "PAID" });
     await changePublishStatus(organizer, event.id, "ARCHIVED");
     const archived = await db.event.findUniqueOrThrow({ where: { id: event.id } });

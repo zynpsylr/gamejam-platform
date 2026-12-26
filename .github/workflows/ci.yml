@@ -1,0 +1,50 @@
+# Her pull request'te ve main dalında: lint, tip kontrolü, birim + entegrasyon testleri, üretim derlemesi ve tarayıcı testleri.
+# Buradaki parola ve anahtarlar yalnızca bu geçici test ortamı içindir.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gamejam
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: gamejam_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U gamejam" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Test ortamı
+        run: |
+          sed -e 's|^APP_ENV=.*|APP_ENV="test"|' \
+              -e 's|^DATABASE_URL=.*|DATABASE_URL="postgresql://gamejam:ci-only@localhost:5432/gamejam_test"|' \
+              -e 's|^APP_URL=.*|APP_URL="http://localhost:3100"|' \
+              -e 's|^STORAGE_DIR=.*|STORAGE_DIR="storage/test"|' \
+              -e "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=\"$(openssl rand -hex 32)\"|" \
+              -e 's|^SEED_ADMIN_EMAIL=.*|SEED_ADMIN_EMAIL="yonetici@kamp.test"|' \
+              -e "s|^SEED_ADMIN_PASSWORD=.*|SEED_ADMIN_PASSWORD=\"$(openssl rand -hex 12)\"|" .env.example > .env.test
+          cp .env.test .env
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run db:test:prepare
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

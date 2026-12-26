@@ -356,3 +356,12 @@ AuditLog *─1 User (actor), *─1 Event (opsiyonel)
 - **Excel**: `lib/xlsx.ts` `fflate` ile küçük bir .xlsx yazar; ek paket yok. `lib/export-route.ts` aynı tabloyu `?format=xlsx` veya CSV olarak verir.
 - **Saklama süresi** (`modules/retention`): `DATA_RETENTION_MONTHS` tanımlıysa e-posta işçisi günde bir kez, süresi dolan etkinliklerin başvurularını anonimleştirir. "Kalıcı kayıt silinmez" kuralının tek istisnası budur; satır istatistik için kalır, transkript kaydı ve dosyası silinir, denetim kaydı yazılır. Tanımlı değilse hiçbir şey yapmaz.
 - **Bakım komutları**: `admin:create` (yalnızca aktif yönetici yokken), `retention` ve `storage:cleanup` (ikisi de `--apply` olmadan yalnızca listeler).
+
+## Ödev tamamlama kararları — 26 Aralık 2026
+
+- **Yayın durumu ve aşama ayrımı**: "Yayında" yönetim terimidir (site görünürlüğü). Ziyaretçi etiketi `getPublicPhaseLabel` ile aşamadan üretilir. Takım, oyun ve galeri bölümleri `showsCompetitionContent` ile Game Jam aşamasından itibaren çizilir; organizatör içeriği önceden hazırlayabilir.
+- **Ana sayfa bölümleri** ayrı tablo yerine `EventTheme.homeSections` dizisindedir; anahtarlar `config/home-sections.ts` ile doğrulanır. Sıra ve görünürlük temayla birlikte kopyalanır.
+- **Zamanlanmış sonuç**: e-posta işçisi `publishDueResults` ile yayınlar; koşullar elle yayınla aynıdır.
+- **Virüs taraması**: `lib/virus-scan.ts` clamd INSTREAM protokolünü kullanır, yapılandırılmışsa kapalı hata verir.
+- **Medya kotası** etkinlik satırı kilitlenerek kontrol edilir; eş zamanlı yükleme aşamaz.
+- **Örnek veri** iki dosyadadır: `prisma/seed.ts` ve arşiv içeriği `prisma/seed-archive.ts`. Demo oyun kapakları oyunların kendi ekran görüntüleridir.

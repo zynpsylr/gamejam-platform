@@ -3,7 +3,9 @@ type Scored = { gameId: string; scores: { criterionId: string; score: number }[]
 
 /**
  * Onaylı değerlendirmelerden oyun puanı (0–100): her değerlendirme için Σ(puan/en yüksek × ağırlık) / Σ ağırlık × 100,
- * oyun puanı bu değerlerin ortalamasıdır. Eşitlikte daha çok değerlendirme alan, sonra alfabetik sıra.
+ * oyun puanı bu değerlerin ortalamasıdır.
+ * Eşitlik kuralı: puanlar eşitse ölçüt ortalamaları ağırlığı en yüksek ölçütten başlayarak karşılaştırılır (eşit ağırlıkta ölçüt sırası).
+ * Hepsi eşitse oyunlar aynı sırayı paylaşır ve alfabetik listelenir. `tieBroken`: sıra eşitlik kuralıyla belirlendi.
  */
 export function computeResults<G extends { id: string; title: string }>(games: G[], criteria: Criterion[], evaluations: Scored[]) {
   const totalWeight = criteria.reduce((n, c) => n + c.weight, 0);
@@ -21,12 +23,22 @@ export function computeResults<G extends { id: string; title: string }>(games: G
     });
     return { game, evaluations: own.length, score: values.length ? values.reduce((a, b) => a + b, 0) / values.length : null, perCriterion };
   });
-  rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.evaluations - a.evaluations || a.game.title.localeCompare(b.game.title, "tr"));
+  const priority = criteria.map((c, index) => ({ weight: c.weight, index })).sort((a, b) => b.weight - a.weight || a.index - b.index).map((c) => c.index);
+  const sameScore = (a: (typeof rows)[number], b: (typeof rows)[number]) => Math.abs((a.score ?? -1) - (b.score ?? -1)) <= 1e-9;
+  const compareCriteria = (a: (typeof rows)[number], b: (typeof rows)[number]) => {
+    for (const i of priority) {
+      const diff = (b.perCriterion[i].average ?? -1) - (a.perCriterion[i].average ?? -1);
+      if (Math.abs(diff) > 1e-9) return diff;
+    }
+    return 0;
+  };
+  rows.sort((a, b) => (sameScore(a, b) ? compareCriteria(a, b) || a.game.title.localeCompare(b.game.title, "tr") : (b.score ?? -1) - (a.score ?? -1)));
   let rank = 0;
   return rows.map((row, i) => {
-    if (row.score === null) return { ...row, rank: null };
-    if (i === 0 || Math.abs((rows[i - 1].score ?? -1) - row.score) > 1e-9) rank = i + 1;
-    return { ...row, rank };
+    if (row.score === null) return { ...row, rank: null, tieBroken: false };
+    if (i === 0 || !sameScore(rows[i - 1], row) || compareCriteria(rows[i - 1], row) !== 0) rank = i + 1;
+    const neighbours = [rows[i - 1], rows[i + 1]].filter((r) => r && r.score !== null);
+    return { ...row, rank, tieBroken: neighbours.some((r) => sameScore(r, row) && compareCriteria(r, row) !== 0) };
   });
 }
 

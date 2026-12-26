@@ -14,9 +14,10 @@ export async function storeUpload(file: File, maxWidth: number) {
  */
 export async function releaseUpload(url: string | null | undefined) {
   if (!url || !UPLOAD_URL.test(url)) return;
-  const [users, themes] = await Promise.all([
+  const [users, themes, teams] = await Promise.all([
     db.user.count({ where: { image: url } }),
     db.eventTheme.count({ where: { OR: [{ logoUrl: url }, { coverImageUrl: url }, { mascotImageUrl: url }] } }),
+    db.team.count({ where: { logoUrl: url } }),
   ]);
-  if (users + themes === 0) await discardImage(url.slice(UPLOAD_URL_PREFIX.length));
+  if (users + themes + teams === 0) await discardImage(url.slice(UPLOAD_URL_PREFIX.length));
 }

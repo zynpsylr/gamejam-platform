@@ -7,8 +7,8 @@ const visible = (page: import("@playwright/test").Page, text: string | RegExp) =
 
 test("katılımcı fotoğraf paylaşır, organizatör onaylar; galeride beğeni ve yorum; duvar yalnızca onaylıları gösterir", async ({ page }) => {
   await page.goto("/gallery");
-  await expect(page.getByRole("link", { name: /Tema açıklandığı an/ }).filter({ visible: true }).first()).toBeVisible();
-  expect(await page.content()).not.toContain("Takım fotoğrafı (onay bekliyor)");
+  await expect(page.getByRole("link", { name: /Ödül töreni akşamı/ }).filter({ visible: true }).first()).toBeVisible();
+  expect(await page.content()).not.toContain("Eğitimden bir kare (onay bekliyor)");
 
   await login(page, "katilimci2@kamp.test");
   await page.goto("/uploads");
@@ -40,5 +40,5 @@ test("katılımcı fotoğraf paylaşır, organizatör onaylar; galeride beğeni 
 
   await page.goto("/events/kis-game-jam-2026/wall");
   await expect(page.getByRole("img", { name: "E2E pizza gecesi" }).first()).toBeVisible();
-  expect(await page.content()).not.toContain("Takım fotoğrafı (onay bekliyor)");
+  expect(await page.content()).not.toContain("Eğitimden bir kare (onay bekliyor)");
 });

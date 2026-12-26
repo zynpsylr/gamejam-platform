@@ -153,8 +153,12 @@ describe("eğitim kampı", () => {
     await expect(getEventPayments(instructor, event.id)).rejects.toThrow();
     await expect(updatePaymentStatus(instructor, payment!.id, { status: "PAID" })).rejects.toThrow();
     await expect(updatePaymentStatus(organizer, payment!.id, { status: "CANCELLED", note: "" })).rejects.toThrow();
+    await expect(updatePaymentStatus(organizer, payment!.id, { status: "PAID" })).rejects.toThrow(/onaylanmış/);
+    await updatePaymentStatus(organizer, payment!.id, { status: "APPROVED" });
+    expect((await getEventPayments(organizer, event.id)).totals).toMatchObject({ approved: "1375.00", unpaid: "1375.00", pending: "0.00" });
     await updatePaymentStatus(organizer, payment!.id, { status: "PAID" });
-    await expect(updatePaymentStatus(organizer, payment!.id, { status: "PAID" })).rejects.toThrow(/bekleyen/);
+    await expect(updatePaymentStatus(organizer, payment!.id, { status: "PAID" })).rejects.toThrow(/onaylanmış/);
+    await expect(updatePaymentStatus(organizer, payment!.id, { status: "CANCELLED", note: "Geç iptal denemesi" })).rejects.toThrow(/ödenmemiş/i);
     expect((await db.instructorPayment.findUniqueOrThrow({ where: { id: payment!.id } })).paidAt).not.toBeNull();
     const [assistantApproval] = await db.trainingDurationApproval.findMany({ where: { instructorId: assistant.id } });
     await reviewDuration(organizer, assistantApproval.id, { decision: "REJECT", note: "Süre program dışı" });

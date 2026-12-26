@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { AssignAllButton, AssignmentToggle, AwardForm, CriterionForm, DefaultCriteriaButton, PublishResultsButton, ReopenEvaluationForm, UnpublishResultsForm } from "@/components/forms/jury-forms";
+import { AssignAllButton, AssignmentToggle, AwardForm, CriterionForm, DefaultCriteriaButton, PublishResultsButton, ReopenEvaluationForm, ScheduleResultsButton, UnpublishResultsForm } from "@/components/forms/jury-forms";
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getJuryAdmin } from "@/modules/jury/queries";
@@ -22,6 +22,7 @@ export default async function JuryAdminPage({ params }: PageProps<"/admin/events
   const { event, criteria, jury, games, assignments, awards, results, progress, window, vote, criteriaLocked } = data;
   const archived = event.publishStatus === "ARCHIVED";
   const published = !!event.resultsPublishedAt;
+  const ready = progress.active > 0 && progress.submitted >= progress.active;
   const assignment = (juryId: string, gameId: string) => assignments.find((a) => a.juryId === juryId && a.gameId === gameId);
   const evaluated = assignments.filter((a) => a.evaluation);
   return (
@@ -89,7 +90,7 @@ export default async function JuryAdminPage({ params }: PageProps<"/admin/events
             <tbody>
               {results.map((r) => (
                 <tr key={r.game.id} className="border-b">
-                  <td className="p-3 tabular-nums">{r.rank ?? "—"}</td>
+                  <td className="p-3 tabular-nums">{r.rank ?? "—"}{r.tieBroken ? <span title="Eşit puan; ölçüt ortalamalarıyla sıralandı"> *</span> : null}</td>
                   <td className="p-3">{r.game.title}</td>
                   <td className="p-3 font-semibold tabular-nums">{fmt(r.score)}</td>
                   <td className="p-3 tabular-nums">{r.evaluations}</td>
@@ -101,7 +102,7 @@ export default async function JuryAdminPage({ params }: PageProps<"/admin/events
           </table>
           {!results.length ? <p className="p-4 text-sm text-muted-foreground">Sonuç yok.</p> : null}
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Puan: her onaylı değerlendirmede Σ(puan ÷ en yüksek × ağırlık) ÷ Σ ağırlık × 100; oyun puanı bunların ortalaması. Yalnızca onaylanmış değerlendirmeler sayılır.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Puan: her onaylı değerlendirmede Σ(puan ÷ en yüksek × ağırlık) ÷ Σ ağırlık × 100; oyun puanı bunların ortalaması. Yalnızca onaylanmış değerlendirmeler sayılır. Eşitlikte ağırlığı en yüksek ölçütün ortalaması, sonra sıradaki ölçütler karşılaştırılır (* ile gösterilir); hepsi eşitse sıra paylaşılır.</p>
       </Section>
 
       {evaluated.length ? (
@@ -129,7 +130,11 @@ export default async function JuryAdminPage({ params }: PageProps<"/admin/events
         {published ? <div className="max-w-xl"><UnpublishResultsForm eventId={id} /></div> : (
           <>
             <p className="mb-3 text-sm text-muted-foreground">Yayınlandığında ödüller ve halkın favorisi etkinlik sayfasında ve oyun sayfalarında görünür; takımlara e-posta gider. Tüm etkin atamaların değerlendirmesi onaylanmış olmalı.</p>
-            <PublishResultsButton eventId={id} disabled={archived || progress.active === 0 || progress.submitted < progress.active} />
+            {event.resultsScheduled ? <Alert tone="info" className="mb-3">Sonuçlar {formatDateTime(event.resultsAt)} tarihinde kendiliğinden yayınlanacak. O sırada tamamlanmamış değerlendirme varsa yayın, değerlendirme tamamlanana kadar bekler.</Alert> : <p className="mb-3 text-sm text-muted-foreground">Takvimdeki açıklama tarihi: {event.resultsAt ? formatDateTime(event.resultsAt) : "girilmedi (“Kamp takvimi” sekmesi)"}.</p>}
+            <div className="flex flex-wrap gap-3">
+              <PublishResultsButton eventId={id} disabled={archived || !ready} />
+              <ScheduleResultsButton eventId={id} scheduled={event.resultsScheduled} disabled={archived || (!event.resultsScheduled && (!ready || !event.resultsAt))} />
+            </div>
           </>
         )}
       </Section>

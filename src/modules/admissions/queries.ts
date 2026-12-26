@@ -53,10 +53,15 @@ export async function loadRanking(client: DbTx, eventId: string, now: Date) {
         select: { studentNumber: true, createdAt: true },
       })
     : [];
+  const firstRejection = new Map<string, Date>();
+  for (const p of previous) {
+    const known = firstRejection.get(p.studentNumber);
+    if (!known || p.createdAt < known) firstRejection.set(p.studentNumber, p.createdAt);
+  }
   const candidates = pending.map((a) => ({
     ...a,
     gpa: Number(a.gpa),
-    previouslyNotAccepted: previous.some((p) => p.studentNumber === a.studentNumber && p.createdAt < a.createdAt),
+    previouslyNotAccepted: (firstRejection.get(a.studentNumber) ?? a.createdAt) < a.createdAt,
     reviews: a.reviews.map((r) => Object.fromEntries(r.scores.map((s) => [s.criterionId, s.score]))),
   })) satisfies RankingCandidate[];
   const categories = await Promise.all(

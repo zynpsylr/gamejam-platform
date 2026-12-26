@@ -1,6 +1,6 @@
 # Gereksinim karşılama raporu
 
-Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listesi. Durum 22 Aralık 2026'da kod, gerçek veritabanı testleri ve tarayıcı kontrolüyle doğrulandı.
+Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listesi. Durum 26 Aralık 2026'da kod, gerçek veritabanı testleri ve tarayıcı kontrolüyle doğrulandı.
 
 **Durum:** ✅ tamamlandı ve testli · 🟡 kısmen (eksik kısım LIMITATIONS.md'de) · ⛔ yapılmadı / dış kaynak bekliyor
 
@@ -48,15 +48,15 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 | Bölüm | Durum | Nerede |
 | --- | --- | --- |
 | §3 Katmanlı modüler monolit | ✅ | `src/modules/<modül>/{schemas,queries,service,actions}.ts`; sayfalar Prisma'yı import etmez |
-| §5 Veritabanı | ✅ | 75 model, 16 migration, CHECK ve kısmi benzersiz indeksler (DATA_MODEL.md) |
+| §5 Veritabanı | ✅ | 75 model, 19 migration, CHECK ve kısmi benzersiz indeksler (DATA_MODEL.md) |
 | §6 Kullanıcı ve yetki | ✅ | `lib/authorization.ts`, AUTHORIZATION.md; `authorization.test` |
 | §7 Dinamik etkinlik yönetimi | ✅ | CONFIGURATION.md; kopyalama `events.test` |
 | §9 UI/UX | ✅ | DESIGN_SYSTEM.md; açık/koyu tema, mobil menü, onay pencereleri, boş/yükleniyor/hata durumları, klavye odağı. 6 rolle 367 sayfa tarandı: kırık bağlantı, 500 hatası, konsol hatası ve mobilde yatay taşma yok. |
 | §10 İş kuralları (22 madde) | ✅ | Her biri servis katmanında; 24 kabul senaryosu TEST_REPORT.md |
-| §11 Dosya ve medya | 🟡 | `lib/storage.ts`, `lib/storage-backend.ts` (yerel disk veya S3; gerçek sağlayıcıyla denenmedi), `modules/uploads`, `modules/games/build.ts`, izole oyun origin'i; antivirüs yok |
+| §11 Dosya ve medya | ✅ | `lib/storage.ts`, `lib/storage-backend.ts` (yerel disk veya S3; gerçek sağlayıcıyla denenmedi), `lib/virus-scan.ts` (isteğe bağlı ClamAV), `modules/uploads`, `modules/games/build.ts`, izole oyun origin'i |
 | §12 E-posta ve arka plan işleri | ✅ | Kalıcı kuyruk `email_outbox`, `npm run mail:worker`, yeniden deneme, tekilleştirme |
 | §13 Güvenlik | ✅ | THREAT_MODEL.md, SECURITY_REPORT.md; veri saklama: `modules/retention` (süreyi kurum belirler) |
-| §14 Performans ve test | ✅ | Sayfalama, sunucu filtreleme; 194 Vitest + 48 Playwright testi geçti |
+| §14 Performans ve test | ✅ | Sayfalama, sunucu filtreleme; 247 Vitest + 56 Playwright testi geçti; PERFORMANCE_REPORT.md |
 
 ## Proje sahibinin 19 aşamalı listesi
 
@@ -69,6 +69,27 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 | 18 Arayüz kontrolü | ✅ Tarayıcı taraması ve ekran görüntüleri; 6 kritik işleme onay penceresi eklendi; yanıltıcı giriş hata mesajı düzeltildi |
 | 19 Demo verisi ve belgeler | ✅ Seed (3 etkinlik, 36 sentetik başvuru, eğitim, takım, oyun, jüri, sertifika, bütçe); README, DEPLOYMENT, BACKUP, DATA_MODEL, AUTHORIZATION, API, TEST_REPORT, LIMITATIONS. **Canlıya alma yapılmadı.** |
 
+## Dönem projesi metni (27 bölüm)
+
+26 Aralık 2026'da ödev metni kodla madde madde karşılaştırıldı. Eksik bulunup tamamlananlar:
+
+| Konu | Eklenen | Nerede |
+| --- | --- | --- |
+| Ana sayfa bölümleri | Sıra ve görünürlük ayarı, etkinlik logosu, jüri tanıtımı | `config/home-sections.ts`, etkinlik → Görsel tema |
+| Hakediş | "Onaylandı" ara durumu | `modules/payments` |
+| Oyunlar | Tür, üye görevleri, yükleme ilerlemesi, tür filtresi | `modules/games` |
+| Jüri | Eşitlik bozma, zamanlanmış sonuç açıklama | `modules/jury` |
+| Hatırlatmalar | Katılım onayı, başvuru, eğitim | `modules/announcements` |
+| Medya | Etkinlik kotası, tarih filtresi | `modules/media` |
+| Takım | Logo dosyası yükleme | `modules/teams` |
+| Hesap | Açık oturumları görme ve kapatma | `/profile` |
+| Eğitim | Aylık takvim | `/trainings` |
+| Güvenlik | Zararlı dosya taraması (isteğe bağlı), denetim kaydı ekranı | `lib/virus-scan.ts`, `/admin/audit` |
+| Örnek veri | Üç etkinlik ve her rol için demo erişimi | `prisma/seed.ts`, `prisma/seed-archive.ts`, README |
+| Test ve teslim | Yük ölçümü, eş zamanlı teslim testi, CI, sürüm notları | PERFORMANCE_REPORT.md, CHANGELOG.md |
+
+Açık kalan tek bölüm canlı URL'dir (proje sahibinin kararıyla en sona bırakıldı).
+
 ## Çalışmayan veya dış yapılandırma bekleyenler
 
-Ayrıntı: LIMITATIONS.md. Özet: canlı sunucu ve HTTPS, gerçek SMTP teslimatı, ayrı oyun alan adı, otomatik yedek, gerçek bir S3 sağlayıcısıyla deneme, kişisel veri saklama süresinin kurumca belirlenmesi, antivirüs taraması.
+Ayrıntı: LIMITATIONS.md. Özet: canlı sunucu ve HTTPS, gerçek SMTP teslimatı, ayrı oyun alan adı, otomatik yedek, gerçek bir S3 sağlayıcısıyla deneme, kişisel veri saklama süresinin kurumca belirlenmesi, gerçek bir ClamAV sunucusuyla deneme.

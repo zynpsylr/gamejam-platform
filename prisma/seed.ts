@@ -5,10 +5,11 @@
  *   npm run db:seed
  */
 import "dotenv/config";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { seedAcademicCatalog, seedApplicationForm } from "./application-defaults";
+import { seedArchiveContent, writeArtworkPhoto } from "./seed-archive";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { PrismaClient, type EventDisplayFont, type EventPhase, type EventPublishStatus, type Role } from "../src/generated/prisma/client";
@@ -194,28 +195,28 @@ async function seedCompetition(eventId: string, participantIds: string[], instru
  * Dosyalar STORAGE_DIR/games/<sürüm>/ altına yazılır. Tekrar çalıştırılabilir.
  */
 async function seedArchivedGame(eventId: string, organizerId: string, participantIds: string[]) {
-  await db.event.update({ where: { id: eventId }, data: { competitionStartsAt: at(-345), competitionEndsAt: at(-343), submissionDeadline: at(-343), juryStartsAt: at(-342), juryEndsAt: at(-341), resultsAt: at(-340), teamsPublishedAt: at(-346) } });
+  await db.event.update({ where: { id: eventId }, data: { competitionStartsAt: at(-385), competitionEndsAt: at(-383), submissionDeadline: at(-383), juryStartsAt: at(-382), juryEndsAt: at(-381), resultsAt: at(-380), teamsPublishedAt: at(-386) } });
   let team = await db.team.findFirst({ where: { eventId, number: 1 } });
   if (!team) {
-    team = await db.team.create({ data: { eventId, number: 1, name: "Kum Saati", bio: "2025 kampının fener sevdalısı takımı.", members: { create: participantIds.map((userId, k) => ({ eventId, userId, category: k === 0 ? "PROGRAMMER" as const : "DESIGNER" as const, changedById: organizerId, joinedAt: at(-346) })) } } });
+    team = await db.team.create({ data: { eventId, number: 1, name: "Kum Saati", bio: "2025 kampının fener sevdalısı takımı.", members: { create: participantIds.map((userId, k) => ({ eventId, userId, category: k === 0 ? "PROGRAMMER" as const : "DESIGNER" as const, changedById: organizerId, joinedAt: at(-386) })) } } });
   }
   if (await db.game.findUnique({ where: { teamId: team.id } })) return;
   const dir = path.join(import.meta.dirname, "demo-game");
   const names = await readdir(dir);
   const files = await Promise.all(names.map(async (name) => ({ name, data: await readFile(path.join(dir, name)) })));
   const game = await db.game.create({ data: {
-    eventId, teamId: team.id, title: "Kum Saati Feneri", summary: "Düşen kıvılcımları toplayıp feneri yanık tut.", engine: "HTML5 Canvas", technologies: ["JavaScript", "Canvas 2D"],
+    eventId, teamId: team.id, title: "Kum Saati Feneri", summary: "Düşen kıvılcımları toplayıp feneri yanık tut.", genre: "Arcade", engine: "HTML5 Canvas", technologies: ["JavaScript", "Canvas 2D"],
     description: "Kum saati ters döndüğünde kasabanın tek ışığı fenerdir. Gökten düşen kıvılcımları yakalayarak feneri yanık tut; beş kıvılcım kaçırırsan fener söner.\n\nBu oyun demo verisidir.",
     controls: "Ok tuşları veya A/D: hareket · Fare/dokunma: feneri sürükle · Boşluk: yeniden başla",
   } });
   const version = await db.gameVersion.create({ data: {
     gameId: game.id, number: 1, notes: "Game Jam teslimi", entryPath: "index.html", fileCount: files.length, totalBytes: files.reduce((n, f) => n + f.data.length, 0),
-    archiveBytes: files.reduce((n, f) => n + f.data.length, 0), checksum: createHash("sha256").update(Buffer.concat(files.map((f) => f.data))).digest("hex"), createdById: participantIds[0], createdAt: at(-344),
+    archiveBytes: files.reduce((n, f) => n + f.data.length, 0), checksum: createHash("sha256").update(Buffer.concat(files.map((f) => f.data))).digest("hex"), createdById: participantIds[0], createdAt: at(-384),
   } });
   const target = path.join(path.resolve(process.env.STORAGE_DIR ?? "storage"), "games", version.id);
   await mkdir(target, { recursive: true });
   for (const f of files) await writeFile(path.join(target, f.name), f.data);
-  await db.game.update({ where: { id: game.id }, data: { finalVersionId: version.id, submittedAt: at(-343), submittedById: participantIds[0], publishStatus: "APPROVED", publishedAt: at(-341), reviewedById: organizerId } });
+  await db.game.update({ where: { id: game.id }, data: { finalVersionId: version.id, submittedAt: at(-383), submittedById: participantIds[0], publishStatus: "APPROVED", publishedAt: at(-381), reviewedById: organizerId } });
 }
 
 /** Arşivlenmiş kampın jüri sonucu: önerilen ölçütler, onaylı değerlendirme, ödül, halk oyu ve yayınlanmış sonuçlar. Tekrar çalıştırılabilir. */
@@ -226,28 +227,23 @@ async function seedArchivedResults(eventId: string, juryId: string, voterIds: st
   const criteria = [];
   for (const [i, [name, weight]] of defaults.entries()) criteria.push(await db.evaluationCriterion.create({ data: { eventId, name, maxScore: 10, weight, sortOrder: (i + 1) * 10 } }));
   const assignment = await db.juryAssignment.create({ data: { eventId, juryId, gameId: game.id } });
-  await db.evaluation.create({ data: { assignmentId: assignment.id, gameVersionId: game.finalVersionId, status: "SUBMITTED", submittedAt: at(-341), comment: "Basit ama bağımlılık yapan bir döngü; tema güzel yorumlanmış.", scores: { create: criteria.map((c, i) => ({ criterionId: c.id, score: [9, 8, 7, 8, 8][i] })) } } });
+  await db.evaluation.create({ data: { assignmentId: assignment.id, gameVersionId: game.finalVersionId, status: "SUBMITTED", submittedAt: at(-381), comment: "Basit ama bağımlılık yapan bir döngü; tema güzel yorumlanmış.", scores: { create: criteria.map((c, i) => ({ criterionId: c.id, score: [9, 8, 7, 8, 8][i] })) } } });
   await db.award.create({ data: { eventId, name: "Birincilik", description: "Jüri puanı en yüksek oyun", sortOrder: 10, gameId: game.id } });
   for (const userId of voterIds) await db.publicVote.upsert({ where: { eventId_userId: { eventId, userId } }, update: {}, create: { eventId, gameId: game.id, userId } });
-  await db.event.update({ where: { id: eventId }, data: { publicVoteStartsAt: at(-343), publicVoteEndsAt: at(-341), resultsPublishedAt: at(-340) } });
+  await db.event.update({ where: { id: eventId }, data: { publicVoteStartsAt: at(-383), publicVoteEndsAt: at(-381), resultsPublishedAt: at(-380) } });
 }
 
-/** Galeri demo verisi: sentetik piksel desenli fotoğraflar (sharp ile üretilir), bir albüm ve bir onay bekleyen paylaşım. */
-async function seedMedia(eventId: string, organizerId: string, participantId: string, palette: string[]) {
-  if (await db.mediaItem.count({ where: { eventId } })) return;
-  const { default: sharp } = await import("sharp");
-  const { randomUUID } = await import("node:crypto");
-  const dir = path.join(path.resolve(process.env.STORAGE_DIR ?? "storage"), "images");
-  await mkdir(dir, { recursive: true });
-  const album = await db.mediaAlbum.create({ data: { eventId, title: "Game Jam anları", visibility: "PUBLIC", sortOrder: 10 } });
-  const captions = ["Tema açıklandığı an", "Gece yarısı hata ayıklama", "Ödül töreni", "Takım fotoğrafı (onay bekliyor)"];
-  for (const [i, caption] of captions.entries()) {
-    const cells = Array.from({ length: 48 }, (_, k) => `<rect x="${(k % 8) * 40}" y="${Math.floor(k / 8) * 40}" width="40" height="40" fill="${palette[(k * (i + 3)) % palette.length]}"/>`).join("");
-    const key = randomUUID() + ".webp";
-    await writeFile(path.join(dir, key), await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240">${cells}</svg>`)).resize(960).webp({ quality: 80 }).toBuffer());
-    const pending = i === 3;
-    await db.mediaItem.create({ data: { eventId, albumId: album.id, uploaderId: pending ? participantId : organizerId, storageKey: key, caption, visibility: "PUBLIC", status: pending ? "PENDING" : "APPROVED", moderatedAt: pending ? null : at(-1) } });
-  }
+/**
+ * Eğitimi süren etkinliğin medyası: Game Jam henüz başlamadığı için yayında fotoğraf yoktur, yalnızca onay bekleyen bir eğitim paylaşımı vardır.
+ * Eski seed'in Game Jam fotoğrafları (tema açıklaması, ödül töreni) aşamayla çeliştiği için önceden doldurulmuş veritabanlarında gizlenir.
+ */
+async function seedMedia(eventId: string, participantId: string) {
+  await db.mediaItem.updateMany({ where: { eventId, status: { in: ["APPROVED", "PENDING"] }, caption: { in: ["Tema açıklandığı an", "Gece yarısı hata ayıklama", "Ödül töreni", "Takım fotoğrafı (onay bekliyor)"] } }, data: { status: "HIDDEN" } });
+  await db.mediaAlbum.updateMany({ where: { eventId, title: "Game Jam anları" }, data: { visibility: "MEMBERS" } });
+  const caption = "Eğitimden bir kare (onay bekliyor)";
+  if (await db.mediaItem.count({ where: { eventId, caption } })) return;
+  const image = await writeArtworkPhoto("gamejam-campus-v2.webp");
+  await db.mediaItem.create({ data: { eventId, uploaderId: participantId, storageKey: image.key, sizeBytes: image.size, caption, visibility: "PUBLIC", status: "PENDING" } });
 }
 
 /** Arşivlenmiş kamp için örnek sertifikalar: katılım ve ödül belgeleri (biri iptal edilmiş). Tekrar çalıştırılabilir. */
@@ -256,7 +252,6 @@ async function seedCertificates(eventId: string, organizerId: string) {
   const event = await db.event.findUniqueOrThrow({ where: { id: eventId }, select: { name: true, year: true } });
   const members = await db.teamMember.findMany({ where: { eventId, leftAt: null }, select: { user: { select: { id: true, name: true } } } });
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const { randomBytes } = await import("node:crypto");
   const kinds = [
     { kind: "PARTICIPATION" as const, name: "Katılım belgesi", title: "Katılım Belgesi", detail: "", text: (n: string) => `${n}, ${event.name} etkinliğine katılımcı olarak katılmış ve Game Jam sürecini tamamlamıştır.` },
     { kind: "AWARD" as const, name: "Ödül belgesi", title: "Başarı Belgesi", detail: "Birincilik", text: (n: string) => `${n}, ${event.name} Game Jam yarışmasında takımıyla birlikte “Birincilik” ödülünü kazanmıştır.` },
@@ -268,12 +263,12 @@ async function seedCertificates(eventId: string, organizerId: string) {
       const [{ nextval }] = await db.$queryRaw<{ nextval: bigint }[]>`SELECT nextval('certificate_number_seq')`;
       const number = `BAUN-${event.year}-${String(nextval).padStart(6, "0")}`;
       const body = k.text(user.name);
-      const issuedAt = at(-339);
+      const issuedAt = at(-379);
       const revoked = k.kind === "AWARD" && i === 1;
       await db.certificate.create({ data: {
         number, verifyCode: [...randomBytes(20)].map((b) => alphabet[b % 32]).join(""), eventId, templateId: template.id, userId: user.id, recipientName: user.name, title: k.title, body, detail: k.detail, signatories,
         contentHash: createHash("sha256").update(JSON.stringify([number, user.name, k.title, body, k.detail, signatories, issuedAt.toISOString()])).digest("hex"), issuedAt, issuedById: organizerId,
-        ...(revoked ? { status: "REVOKED" as const, revokedAt: at(-338), revokedReason: "Demo: hatalı ad yazımı nedeniyle iptal edildi.", revokedById: organizerId } : {}),
+        ...(revoked ? { status: "REVOKED" as const, revokedAt: at(-378), revokedReason: "Demo: hatalı ad yazımı nedeniyle iptal edildi.", revokedById: organizerId } : {}),
       } });
     }
   }
@@ -333,7 +328,7 @@ async function seedApplicationHistory(runningId: string, archivedId: string, par
     ...running.slice(9, 15).map((r) => ({ ...r, status: "REJECTED" as const, admission: undefined, grade: Math.max(1, r.grade - 1) })),
     ...["Bora", "Ilgın", "Tuna", "Masal"].map((n, i) => ({ no: 41 + i, name: `${n} Aday`, category: (i % 2 ? "DESIGNER" : "PROGRAMMER") as Row["category"], grade: 3, status: "ACCEPTED" as const, admission: "CONFIRMED" as const })),
   ];
-  for (const [eventId, rows, base] of [[runningId, running, at(-50, 9)], [archivedId, archived, at(-390, 9)]] as const) {
+  for (const [eventId, rows, base] of [[runningId, running, at(-50, 9)], [archivedId, archived, at(-430, 9)]] as const) {
     for (const [i, r] of rows.entries()) {
       const createdAt = new Date(base.getTime() + i * 3 * 60 * 60 * 1000);
       const app = await db.application.create({ data: {
@@ -346,6 +341,49 @@ async function seedApplicationHistory(runningId: string, archivedId: string, par
       }
     }
   }
+}
+
+/** Transkript yerine geçen, tek satırlık geçerli PDF (sentetik; kişisel veri içermez). */
+function demoTranscriptPdf() {
+  const text = "BT /F1 16 Tf 60 760 Td (DEMO TRANSKRIPT - sentetik belge) Tj ET";
+  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>", `<< /Length ${text.length} >>\nstream\n${text}\nendstream`, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+  let body = "%PDF-1.4\n";
+  const offsets = objects.map((o, i) => { const at = body.length; body += `${i + 1} 0 obj\n${o}\nendobj\n`; return at; });
+  const xref = body.length;
+  body += `xref\n0 6\n0000000000 65535 f \n${offsets.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, "latin1");
+}
+
+/**
+ * Başvurusu açık etkinliğe sentetik başvurular (transkriptleriyle). İki aday önceki etkinlikte reddedilmiştir (öncelik kuralını göstermek için).
+ * Her çalıştırmada demo başvuru sahibi için yeni bir takip bağlantısı üretir ve döner.
+ */
+async function seedOpenApplications(event: { id: string; slug: string }) {
+  const people = [["Derya Aday", 51, "PROGRAMMER", 3, "3.42"], ["Koray Aday", 52, "DESIGNER", 2, "3.10"], ["Ela Aday", 53, "PROGRAMMER", 1, "2.85"], ["Doruk Aday", 54, "PROGRAMMER", 4, "3.65"], ["Yusuf Aday", 17, "PROGRAMMER", 3, "2.90"], ["Nehir Aday", 18, "PROGRAMMER", 3, "3.05"]] as const;
+  const email = (no: number) => `demo.aday${no}@kamp.test`;
+  const departments = await db.department.findMany({ where: { name: { in: ["Bilgisayar Mühendisliği", "Grafik Tasarımı"] } }, select: { id: true, name: true, facultyId: true } });
+  const fallback = await db.faculty.findFirstOrThrow({ orderBy: { name: "asc" }, select: { id: true } });
+  if (!(await db.application.count({ where: { eventId: event.id } }))) {
+    const pdf = demoTranscriptPdf();
+    const root = path.resolve(process.env.STORAGE_DIR ?? "storage");
+    await mkdir(root, { recursive: true });
+    for (const [i, [name, no, category, grade, gpa]] of people.entries()) {
+      const departmentName = category === "DESIGNER" ? "Grafik Tasarımı" : "Bilgisayar Mühendisliği";
+      const department = departments.find((d) => d.name === departmentName);
+      const storageKey = randomUUID() + ".pdf";
+      await writeFile(path.join(root, storageKey), pdf, { mode: 0o600 });
+      await db.application.create({ data: {
+        eventId: event.id, email: email(no), emailVerifiedAt: at(-3), fullName: name, studentNumber: String(20990000 + no), phone: "0555000" + String(1000 + no),
+        facultyId: department?.facultyId ?? fallback.id, departmentId: department?.id, departmentName, grade, gpa, category,
+        technologies: category === "DESIGNER" ? "Aseprite, Figma" : "JavaScript, Godot", motivation: "Takımla birlikte oynanabilir bir oyun bitirmek istiyorum.", createdAt: at(-3, 8 + i),
+        files: { create: { storageKey, originalName: "demo-transkript.pdf", mimeType: "application/pdf", size: pdf.length, checksum: createHash("sha256").update(pdf).digest("hex") } },
+      } });
+    }
+  }
+  const token = randomBytes(32).toString("base64url");
+  const access = { tokenHash: createHash("sha256").update(token).digest("hex"), tokenExpiresAt: at(30) };
+  await db.applicationAccess.upsert({ where: { eventId_email: { eventId: event.id, email: email(51) } }, update: access, create: { eventId: event.id, email: email(51), ...access } });
+  return `${process.env.APP_URL ?? "http://localhost:3000"}/events/${event.slug}/apply/track?token=${token}`;
 }
 
 async function main() {
@@ -395,10 +433,11 @@ async function main() {
       name: "Oyun Geliştirme Kampı 2025",
       year: 2025,
       summary: "Tamamlanmış ve arşivlenmiş ilk kamp.",
+      description: "İki hafta süren eğitimlerin ardından takımlar 48 saatte “Zaman Durduğunda” temasıyla oyun geliştirdi. Bütün oyunlar bu sayfadan tarayıcıda oynanabilir.",
       location: "Balıkesir Üniversitesi Çağış Yerleşkesi",
       publishStatus: "ARCHIVED",
       phase: "COMPLETED",
-      dates: { applicationOpensAt: at(-400), applicationClosesAt: at(-380), startsAt: at(-360), endsAt: at(-340) },
+      dates: { applicationOpensAt: at(-440), applicationClosesAt: at(-420), startsAt: at(-400), endsAt: at(-380) },
       theme: { primaryColor: "#FF8A3D", secondaryColor: "#8A2D1F", accentColor: "#FFD23F", backgroundColor: "#1A0F1F", surfaceColor: "#33192E", textColor: "#FFF4E8", displayFont: "JERSEY_10" },
       quotas: { programmerQuota: 25, designerQuota: 10 },
     },
@@ -411,13 +450,15 @@ async function main() {
   await seedApplicationForm(db, running.id);
   await seedApplicationForm(db, archived.id);
   await member(running.id, organizerA.id, "ORGANIZER");
-  await member(archived.id, organizerB.id, "ORGANIZER");
+  await member(archived.id, organizerB.id, "ORGANIZER", true);
+  await member(archived.id, instructor.id, "INSTRUCTOR", true);
   await member(running.id, instructor.id, "INSTRUCTOR");
   await member(open.id, instructor.id, "INSTRUCTOR", true);
   await member(running.id, jury.id, "JURY");
 
   const assistant = await upsertUser("yardimci.can@kamp.test", "Can Yardımcı Eğitmen", password);
   await member(running.id, assistant.id, "ASSISTANT_INSTRUCTOR");
+  await member(archived.id, assistant.id, "ASSISTANT_INSTRUCTOR", true);
   const participants = [];
   for (const [i, name] of ["Elif Katılımcı", "Burak Katılımcı", "Zehra Katılımcı", "Kaan Katılımcı"].entries()) {
     const user = await upsertUser(`katilimci${i + 1}@kamp.test`, name, password);
@@ -430,18 +471,23 @@ async function main() {
   await seedCompetition(running.id, participants.map((p) => p.id), instructor.id);
   for (const p of participants.slice(2)) await member(archived.id, p.id, "PARTICIPANT");
   await seedArchivedGame(archived.id, organizerB.id, participants.slice(2).map((p) => p.id));
-  await member(archived.id, jury.id, "JURY");
-  await seedMedia(running.id, organizerA.id, participants[0].id, ["#8FD3FF", "#3A4FC4", "#FFB347", "#0E1233", "#F2F4FF"]);
+  const juryTeam = [jury, await upsertUser("juri.bora@kamp.test", "Bora Jüri", password), await upsertUser("juri.lale@kamp.test", "Lale Jüri", password)];
+  for (const j of juryTeam) await member(archived.id, j.id, "JURY", true);
+  await seedMedia(running.id, participants[0].id);
   if (!(await db.announcement.count({ where: { eventId: running.id } }))) {
-    await db.announcement.create({ data: { eventId: running.id, title: "Game Jam salonu belli oldu", body: "Game Jam, Mühendislik Fakültesi B blok bilgisayar laboratuvarlarında yapılacak. Kendi bilgisayarını getirmek isteyenler için priz ve masa ayrıldı.", audience: "PUBLIC", status: "PUBLISHED", publishedAt: at(-1), pinned: true, createdById: organizerA.id } });
     await db.announcement.create({ data: { eventId: running.id, title: "Tema açıklama yayını", body: "Tema, yarışma başlangıcında canlı yayında açıklanacak.", audience: "PARTICIPANTS", status: "SCHEDULED", publishAt: at(1), createdById: organizerA.id } });
   }
+  // Eski seed'in herkese açık örnek duyurusu kaldırıldı; önceden doldurulmuş veritabanlarında da yayından çekilir.
+  await db.announcement.updateMany({ where: { eventId: running.id, title: "Game Jam salonu belli oldu", status: "PUBLISHED" }, data: { status: "ARCHIVED", pinned: false } });
   await seedArchivedResults(archived.id, jury.id, participants.slice(0, 2).map((p) => p.id));
   await seedCertificates(archived.id, organizerB.id);
+  await seedArchiveContent(db, { eventId: archived.id, organizerId: organizerB.id, instructorId: instructor.id, assistantId: assistant.id, juryIds: juryTeam.map((j) => j.id), at });
   await seedOperations(running.id, organizerA.id);
   await seedApplicationHistory(running.id, archived.id, participants);
+  const trackingLink = await seedOpenApplications(open);
 
-  console.info("Seed tamamlandı: 10 sentetik kullanıcı, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar, başvuru geçmişi (36 sentetik başvuru), sponsor/bütçe ve yayınlanmış demo oyunu.");
+  console.info("Seed tamamlandı: bütün roller için demo hesapları, 3 etkinlik (başvuruda, eğitimde, arşivlenmiş), eğitim programı, yoklama, takımlar, sentetik başvurular, sponsor/bütçe ve arşivde 4 oynanabilir oyun.");
+  console.info("Başvuru sahibi olarak denemek için (hesap gerekmez, kişisel takip bağlantısı):\n  " + trackingLink);
 }
 
 main()

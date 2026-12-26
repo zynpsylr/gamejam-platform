@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
-import { addDefaultCriteria, assignAllJury, castVote, publishResults, reopenEvaluation, saveAward, saveCriterion, saveEvaluation, setAssignment, unpublishResults } from "./service";
+import { addDefaultCriteria, assignAllJury, castVote, publishResults, reopenEvaluation, saveAward, saveCriterion, saveEvaluation, setAssignment, setResultsScheduled, unpublishResults } from "./service";
 
 const id = (v: string) => z.uuid().parse(v);
 const admin = (eventId: string) => revalidatePath("/admin/events/" + eventId + "/jury");
@@ -32,6 +32,9 @@ export async function saveAwardAction(eventId: string, awardId: string | null, i
 }
 export async function publishResultsAction(eventId: string) {
   return runAction(async () => { await publishResults(await requireActor(), id(eventId)); admin(eventId); revalidatePath("/events"); }, "Sonuçlar yayınlandı; takımlara bildirim kuyruğa alındı.");
+}
+export async function setResultsScheduledAction(eventId: string, scheduled: boolean) {
+  return runAction(async () => { await setResultsScheduled(await requireActor(), id(eventId), z.boolean().parse(scheduled)); admin(eventId); }, scheduled ? "Sonuçlar açıklama tarihinde kendiliğinden yayınlanacak." : "Zamanlanmış yayın iptal edildi.");
 }
 export async function unpublishResultsAction(eventId: string, input: unknown) {
   return runAction(async () => { await unpublishResults(await requireActor(), id(eventId), input); admin(eventId); }, "Sonuç yayını geri alındı.");

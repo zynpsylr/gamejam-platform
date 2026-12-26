@@ -35,6 +35,7 @@ const themeInput = (extra: Record<string, unknown> = {}) => ({
   mascotImageUrl: "",
   logoUrl: "",
   coverImageUrl: "",
+  homeSections: ["COUNTDOWN", "ABOUT"],
   ...extra,
 });
 

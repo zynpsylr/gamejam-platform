@@ -15,7 +15,6 @@ const optionalUrl = (host?: string) =>
   }, host ? `https://${host}/… biçiminde bir adres girin.` : "https:// ile başlayan geçerli bir adres girin.").transform((v) => v || null);
 export const teamProfileSchema = z.object({
   name: z.string().trim().min(2, "Takım adı en az 2 karakter olmalı.").max(60),
-  logoUrl: optionalUrl(),
   bio: z.string().trim().max(1000).default("").transform((v) => v || null),
   githubUrl: optionalUrl("github.com"),
   version: z.coerce.number().int().min(1),

@@ -21,6 +21,24 @@ export const EMAIL_TEMPLATES = {
     subject: "{{etkinlik}} · Yarışma teması açıklandı",
     body: "Yarışma teması: {{tema}}\n\nTakım çalışma alanından ayrıntılara ulaşabilirsin: {{baglanti}}",
   },
+  "admission-reminder": {
+    label: "Katılım onayı hatırlatması",
+    vars: ["etkinlik", "son_tarih", "baglanti"],
+    subject: "{{etkinlik}} · Katılımını onaylamayı unutma",
+    body: "Katılım davetin {{son_tarih}} tarihinde geçersiz olacak. O zamana kadar onaylamazsan yerin yedek adaya geçer.\n\nSana gelen kabul e-postasındaki kişisel bağlantıyı kullan ya da başvuru sayfasından yeni bağlantı iste: {{baglanti}}",
+  },
+  "application-reminder": {
+    label: "Başvuru son günü hatırlatması",
+    vars: ["etkinlik", "son_tarih", "baglanti"],
+    subject: "{{etkinlik}} · Başvuruların kapanmasına 24 saatten az kaldı",
+    body: "Başvurun bizde. Bilgilerini veya transkriptini güncellemek istersen son tarih: {{son_tarih}}.\n\nE-postandaki takip bağlantısını kullan ya da yenisini iste: {{baglanti}}",
+  },
+  "training-reminder": {
+    label: "Eğitim hatırlatması",
+    vars: ["etkinlik", "egitim", "baslangic", "konum", "baglanti"],
+    subject: "{{etkinlik}} · Yaklaşan eğitim: {{egitim}}",
+    body: "{{egitim}} eğitimi {{baslangic}} tarihinde başlıyor.\nKonum: {{konum}}\n\n{{baglanti}}",
+  },
   "submission-reminder": {
     label: "Teslim hatırlatması",
     vars: ["etkinlik", "son_tarih", "baglanti"],

@@ -9,7 +9,7 @@ test("yayınlanmış sonuçlar: ödül ve halkın favorisi etkinlik ve oyun sayf
   const results = page.getByRole("region", { name: "Sonuçlar ve ödüller" }).filter({ visible: true }).first();
   await expect(results).toContainText("Birincilik");
   await expect(results).toContainText("Halkın favorisi");
-  await expect(results).toContainText("2 oy");
+  await expect(results).toContainText("6 oy");
   await page.goto((await results.getByRole("link", { name: "Kum Saati Feneri" }).first().getAttribute("href"))!);
   await expect(visible(page, "Ödüller ve halk oylaması")).toBeVisible();
   await expect(visible(page, "Halk oylaması sona erdi.")).toBeVisible();

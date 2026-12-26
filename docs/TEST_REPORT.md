@@ -1,14 +1,15 @@
 # Test raporu
 
-Son koşu: 23 Aralık 2026, `claude/project-thread-0k7335` dalı. Bu rapordaki tüm sayılar gerçek çalıştırma çıktısından alınmıştır.
+Son koşu: 26 Aralık 2026, `claude/project-thread-9yo0ik` dalı. Bu rapordaki tüm sayılar gerçek çalıştırma çıktısından alınmıştır.
 
 | Komut | Sonuç |
 | --- | --- |
 | `npm run lint` | Temiz (0 hata, 0 uyarı) |
 | `npm run typecheck` | 0 hata |
-| `npm run test` (Vitest, gerçek `gamejam_test` PostgreSQL veritabanı) | **41 dosya, 226 test, 226 geçti** (iki paralel parçada; `announcements` dosyası bir parçada test adresi 3101 olduğu için düştü, testin beklediği 3100 adresiyle geçti) |
+| `npm run test` (Vitest, gerçek `gamejam_test` PostgreSQL veritabanı) | **46 dosya, 247 test, 247 geçti** (ayrı veritabanlarında üç paralel parça, `TEST_DATABASE_URL`) |
 | `npm run build` (üretim derlemesi, `.env.test` ile) | Başarılı |
-| `npm run test:e2e` (Playwright, Chromium, `next start` üzerinde, seed verisiyle) | **50 test, 50 geçti** (iki paralel parçada) |
+| `npm run test:e2e` (Playwright, Chromium, `next start` üzerinde, seed verisiyle) | **56 test, 56 geçti** (dört paralel parça, `E2E_ENV_FILE`) |
+| `npm run test:perf` | 9 sayfa, 1.800 istek, 0 hata ([PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md)) |
 
 **Kararsız test notu:** `tests/e2e/jury.spec.ts` içindeki "organizatör ölçüt ve atama yapar…" testi 22 Aralık'ta 4 tam koşuda "Taslak kaydedildi." mesajını 5 saniyede göremeyerek düştü. Hata anında form etkin ve puan girili, ama mesaj yoktu. Test tek başına ve alt kümelerle her seferinde geçti.
 
@@ -64,3 +65,9 @@ PLAYWRIGHT_CHROME_PATH=/path/to/chromium npm run test:e2e
 ```
 
 E2E global kurulumu test veritabanına migration uygular ve seed çalıştırır. Yardımcı SQL fonksiyonları yalnızca adı `_test` ile biten veritabanında çalışır.
+
+## 26 Aralık 2026 eklemeleri
+
+- `unit`: eğitim takvimi, ana sayfa bölüm düzeni, virüs taraması istemcisi, ziyaretçiye gösterilen aşama.
+- `integration`: denetim kaydı ekranı ve oturum kapatma, hakediş onay adımı, jüri eşitlik bozma ve zamanlanmış sonuç, hatırlatmalar, medya kotası, eş zamanlı oyun yükleme ve teslim.
+- `e2e/demo-content.spec.ts`: arşiv etkinliği ve oyun türü filtresi, takvim ve oturum kapatma, aşamasına uygun etkinlik sayfası, denetim kaydı yetkisi, örnek başvurular.

@@ -5,6 +5,7 @@ import type { Actor } from "@/lib/authorization";
 import { env } from "@/lib/env";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { discardGameBuild, discardImage, storeImage, writeGameBuild } from "@/lib/storage";
+import { assertCleanFile } from "@/lib/virus-scan";
 import { writeAudit } from "@/modules/audit/service";
 import { lockEditableEvent } from "@/modules/events/lock";
 import { enqueueEmail } from "@/modules/notifications/service";
@@ -12,7 +13,7 @@ import { getTeamAccess } from "@/modules/teams/access";
 import { requireGameOrganizer } from "./access";
 import { GAME_LIMITS, GameArchiveError, inspectGameArchive } from "./build";
 import { PUBLISH_TRANSITIONS, submissionWindow } from "./rules";
-import { finalVersionSchema, gameInfoSchema, overrideFinalSchema, publicationSchema, screenshotSchema, versionNotesSchema } from "./schemas";
+import { finalVersionSchema, gameInfoSchema, gameRolesSchema, overrideFinalSchema, publicationSchema, screenshotSchema, versionNotesSchema } from "./schemas";
 
 export const MAX_SCREENSHOTS = 6;
 
@@ -49,6 +50,19 @@ export async function saveGameInfo(actor: Actor, teamId: string, raw: unknown) {
   });
 }
 
+/** Ekip künyesi: her aktif üyenin oyundaki görevi. Ayrılan veya başka takımdaki kişi güncellenemez. */
+export async function saveGameRoles(actor: Actor, teamId: string, raw: unknown) {
+  const { roles } = gameRolesSchema.parse(raw);
+  await db.$transaction(async (tx) => {
+    const { access } = await lockTeamWindow(tx, actor, teamId);
+    for (const [userId, gameRole] of Object.entries(roles)) {
+      const changed = await tx.teamMember.updateMany({ where: { teamId, userId, leftAt: null }, data: { gameRole } });
+      if (!changed.count) throw new NotFoundError("Takım üyesi bulunamadı. Sayfayı yenileyin.");
+    }
+    await writeAudit(tx, { actorId: actor.id, eventId: access.team.eventId, action: "game.roles_updated", entityType: "Team", entityId: teamId });
+  });
+}
+
 /**
  * Yeni HTML5 sürümü. Arşiv önce bellekte doğrulanır, dosyalar yeni sürüm klasörüne yazılır, sonra kayıt transaction içinde oluşturulur.
  * Transaction başarısız olursa yazılan klasör silinir; kayıtlı sürümler hiçbir zaman değiştirilmez.
@@ -67,6 +81,7 @@ export async function uploadGameVersion(actor: Actor, teamId: string, file: File
     if (error instanceof GameArchiveError) throw new ValidationError(error.message);
     throw error;
   }
+  await assertCleanFile(bytes);
   const versionId = randomUUID();
   await writeGameBuild(versionId, build.files);
   try {

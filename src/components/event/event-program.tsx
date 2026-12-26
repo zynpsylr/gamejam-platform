@@ -4,14 +4,13 @@ import { formatDateTime } from "@/utils/format";
 
 type Program = {
   trainings: { id: string; title: string; startsAt: Date; endsAt: Date; location: string | null; instructors: { user: { name: string } }[] }[];
-  teams: { id: string; name: string; _count: { members: number } }[];
 };
 type Competition = { theme: string | null; themeDescription: string | null; revealAt: Date | null; competitionStartsAt: Date | null; competitionEndsAt: Date | null; submissionDeadline: Date | null; rules: string | null } | null;
 
-/** Etkinlik detayı: eğitim programı, yarışma (tema yalnızca açıklandıysa) ve yayınlanmış takımlar. Veri yoksa bölüm çizilmez. */
+/** Etkinlik detayı: eğitim programı, yarışma (tema yalnızca açıklandıysa) (takımların kendi bölümü vardır). Veri yoksa bölüm çizilmez. */
 export function EventProgram({ program, competition }: { program: Program; competition: Competition }) {
   const hasCompetition = !!competition && (competition.theme || competition.competitionStartsAt || competition.rules);
-  if (!program.trainings.length && !program.teams.length && !hasCompetition) return null;
+  if (!program.trainings.length && !hasCompetition) return null;
   return (
     <section aria-labelledby="program" className="py-12">
     <Container>
@@ -49,12 +48,6 @@ export function EventProgram({ program, competition }: { program: Program; compe
                 </dl>
                 {competition.rules ? <details className="mt-3"><summary className="cursor-pointer font-semibold">Yarışma kuralları</summary><p className="mt-2 whitespace-pre-line">{competition.rules}</p></details> : null}
               </div>
-            </div>
-          ) : null}
-          {program.teams.length ? (
-            <div>
-              <h3 className="mb-3 font-semibold">Takımlar</h3>
-              <ul className="grid gap-2 sm:grid-cols-2">{program.teams.map((t) => <li key={t.id} className="border bg-card p-3 text-sm"><span className="font-semibold">{t.name}</span> · {t._count.members} üye</li>)}</ul>
             </div>
           ) : null}
         </div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { EventThemeScope } from "@/components/event/event-theme-scope";
 import { AnimatedDino } from "@/components/brand/animated-dino";
-import { PHASE_LABELS } from "@/config/events";
+import { getPublicPhaseLabel } from "@/modules/events/public";
 import type { PublicEventCard } from "@/modules/events/queries";
 import { formatDate } from "@/utils/format";
 
@@ -10,7 +10,7 @@ import { formatDate } from "@/utils/format";
  * etkinliğin renkleriyle piksel bir sahne üretilir. Üzerine gelince kart yükselir, kapak piksel adımlarla yakınlaşır.
  * Başlık etkinlik detay sayfasına bağlanır; bağlantı tüm kartı kaplar (klavyede tek odak noktası).
  */
-export function EventCard({ event, status }: { event: Pick<PublicEventCard, "slug" | "name" | "year" | "summary" | "phase" | "startsAt" | "endsAt" | "theme">; status: "current" | "past" }) {
+export function EventCard({ event, status }: { event: Pick<PublicEventCard, "id" | "slug" | "name" | "year" | "summary" | "phase" | "applicationOpensAt" | "applicationClosesAt" | "startsAt" | "endsAt" | "theme">; status: "current" | "past" }) {
   return (
     <EventThemeScope theme={event.theme} as="article" className="camp-event-card group relative flex h-full flex-col border-2 border-secondary bg-surface shadow-pixel transition-transform duration-200 hover:-translate-y-1.5">
       <div className="relative aspect-[16/10] overflow-hidden border-b-2 border-secondary bg-stage">
@@ -24,7 +24,7 @@ export function EventCard({ event, status }: { event: Pick<PublicEventCard, "slu
           )}
         </div>
         <span className={status === "current" ? "absolute top-3 left-3 bg-accent px-2 py-0.5 font-display text-xs text-accent-foreground" : "absolute top-3 left-3 bg-stage-foreground px-2 py-0.5 font-display text-xs text-stage"}>
-          {status === "current" ? PHASE_LABELS[event.phase] : "Arşiv"}
+          {status === "current" ? getPublicPhaseLabel(event, new Date()) : "Arşiv"}
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">

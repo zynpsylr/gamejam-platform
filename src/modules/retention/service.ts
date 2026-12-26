@@ -81,7 +81,7 @@ const OWNED_KEY = new RegExp(`^(?:(?<transcript>${NAME}\\.pdf)|images/(?<image>$
 export async function cleanupOrphanFiles({ apply = false, now = new Date() } = {}) {
   const objects = (await storage().list()).filter((o) => now.getTime() - o.modifiedAt.getTime() > 24 * HOUR);
   // Kayıtlar depo listelendikten sonra okunur: arada eklenen bir dosya sahipsiz sayılmaz.
-  const [transcripts, media, sponsors, games, shots, versions, materials, users, themes] = await Promise.all([
+  const [transcripts, media, sponsors, games, shots, versions, materials, users, themes, teams] = await Promise.all([
     db.storedFile.findMany({ select: { storageKey: true } }),
     db.mediaItem.findMany({ where: { storageKey: { not: null } }, select: { storageKey: true } }),
     db.sponsor.findMany({ where: { logoKey: { not: null } }, select: { logoKey: true } }),
@@ -91,8 +91,9 @@ export async function cleanupOrphanFiles({ apply = false, now = new Date() } = {
     db.trainingMaterial.findMany({ where: { storageKey: { not: null } }, select: { storageKey: true } }),
     db.user.findMany({ where: { image: { startsWith: UPLOAD_URL_PREFIX } }, select: { image: true } }),
     db.eventTheme.findMany({ select: { logoUrl: true, coverImageUrl: true, mascotImageUrl: true } }),
+    db.team.findMany({ where: { logoUrl: { startsWith: UPLOAD_URL_PREFIX } }, select: { logoUrl: true } }),
   ]);
-  const uploads = [...users.map((u) => u.image), ...themes.flatMap((t) => [t.logoUrl, t.coverImageUrl, t.mascotImageUrl])]
+  const uploads = [...users.map((u) => u.image), ...teams.map((t) => t.logoUrl), ...themes.flatMap((t) => [t.logoUrl, t.coverImageUrl, t.mascotImageUrl])]
     .filter((url): url is string => !!url?.startsWith(UPLOAD_URL_PREFIX)).map((url) => url.slice(UPLOAD_URL_PREFIX.length));
   const known = {
     transcript: new Set(transcripts.map((f) => f.storageKey)),

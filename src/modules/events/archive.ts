@@ -11,7 +11,7 @@ export async function archiveReadiness(eventId: string, db: DbTx = defaultDb): P
   const base = `/admin/events/${eventId}`;
   const [durations, payments, games, media, reports, drafts, results, allocations, tasks, certificates, transactions] = await Promise.all([
     db.trainingDurationApproval.count({ where: { training: { eventId }, status: "REPORTED" } }),
-    db.instructorPayment.count({ where: { eventId, status: "PENDING" } }),
+    db.instructorPayment.count({ where: { eventId, status: { in: ["PENDING", "APPROVED"] } } }),
     db.game.count({ where: { eventId, finalVersionId: { not: null }, publishStatus: "PENDING" } }),
     db.mediaItem.count({ where: { eventId, status: "PENDING" } }),
     db.mediaReport.count({ where: { status: "OPEN", item: { eventId } } }),

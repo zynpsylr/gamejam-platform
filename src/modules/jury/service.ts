@@ -99,15 +99,17 @@ export async function assignAllJury(actor: Actor, eventId: string) {
     ]);
     let created = 0;
     for (const j of jury) {
+      let assigned = 0;
       for (const g of games) {
         if (g.team.members.some((m) => m.userId === j.userId)) continue;
         const existing = await tx.juryAssignment.findUnique({ where: { juryId_gameId: { juryId: j.userId, gameId: g.id } } });
         if (existing?.isActive) continue;
         if (existing) await tx.juryAssignment.update({ where: { id: existing.id }, data: { isActive: true } });
         else await tx.juryAssignment.create({ data: { eventId, juryId: j.userId, gameId: g.id } });
-        created += 1;
+        assigned += 1;
       }
-      if (created) await enqueueEmail(tx, { dedupeKey: `jury-assigned-all:${eventId}:${j.userId}:${new Date().toISOString().slice(0, 13)}`, to: j.user.email, subject: `${event.name} · Değerlendirme atamaları`, text: `Değerlendirmeniz için oyunlar atandı.\n\n${env().APP_URL}/jury` });
+      created += assigned;
+      if (assigned) await enqueueEmail(tx, { dedupeKey: `jury-assigned-all:${eventId}:${j.userId}:${new Date().toISOString().slice(0, 13)}`, to: j.user.email, subject: `${event.name} · Değerlendirme atamaları`, text: `Değerlendirmeniz için oyunlar atandı.\n\n${env().APP_URL}/jury` });
     }
     await writeAudit(tx, { actorId: actor.id, eventId, action: "jury.assigned_all", entityType: "Event", entityId: eventId, metadata: { created } });
     return { created };
@@ -187,23 +189,73 @@ export async function saveAward(actor: Actor, eventId: string, awardId: string |
   });
 }
 
-/** Sonuç yayını: tüm etkin atamalar onaylanmış olmalı. Takım üyelerine bildirim gider. */
+async function assertEvaluationsComplete(tx: DbTx, eventId: string) {
+  const [active, submitted] = await Promise.all([
+    tx.juryAssignment.count({ where: { eventId, isActive: true } }),
+    tx.juryAssignment.count({ where: { eventId, isActive: true, evaluation: { status: "SUBMITTED" } } }),
+  ]);
+  if (!active) throw new ConflictError("Jüri ataması olmadan sonuç yayınlanamaz.");
+  if (submitted < active) throw new ConflictError(`Tamamlanmamış ${active - submitted} değerlendirme var. Tüm değerlendirmeler onaylanınca sonuçları yayınlayın.`);
+}
+
+/** Sonuçları açar, zamanlamayı kapatır ve takım üyelerine bildirim gönderir. Koşullar çağrıdan önce denetlenir. */
+async function applyPublication(tx: DbTx, event: { id: string; name: string; slug: string }, actorId: string | null, now: Date) {
+  const eventId = event.id;
+  await tx.event.update({ where: { id: eventId }, data: { resultsPublishedAt: now, resultsScheduled: false } });
+  await writeAudit(tx, { actorId, eventId, action: actorId ? "results.published" : "results.published_scheduled", entityType: "Event", entityId: eventId });
+  const members = await tx.teamMember.findMany({ where: { eventId, leftAt: null }, select: { user: { select: { email: true } } } });
+  for (const m of members) await enqueueTemplatedEmail(tx, "results-published", { dedupeKey: `results-published:${eventId}:${m.user.email}`, to: m.user.email, vars: { etkinlik: event.name, baglanti: `${env().APP_URL}/events/${event.slug}#sonuclar` } });
+}
+
+/** Sonuç yayını: tüm etkin atamalar onaylanmış olmalı. */
 export async function publishResults(actor: Actor, eventId: string) {
   await requireEventOrganizer(actor, eventId);
   return db.$transaction(async (tx) => {
     const event = await lockEditableEvent(tx, eventId);
     assertResultsOpen(event);
-    const [active, submitted] = await Promise.all([
-      tx.juryAssignment.count({ where: { eventId, isActive: true } }),
-      tx.juryAssignment.count({ where: { eventId, isActive: true, evaluation: { status: "SUBMITTED" } } }),
-    ]);
-    if (!active) throw new ConflictError("Jüri ataması olmadan sonuç yayınlanamaz.");
-    if (submitted < active) throw new ConflictError(`Tamamlanmamış ${active - submitted} değerlendirme var. Tüm değerlendirmeler onaylanınca sonuçları yayınlayın.`);
-    await tx.event.update({ where: { id: eventId }, data: { resultsPublishedAt: new Date() } });
-    await writeAudit(tx, { actorId: actor.id, eventId, action: "results.published", entityType: "Event", entityId: eventId });
-    const members = await tx.teamMember.findMany({ where: { eventId, leftAt: null }, select: { user: { select: { email: true } } } });
-    for (const m of members) await enqueueTemplatedEmail(tx, "results-published", { dedupeKey: `results-published:${eventId}:${m.user.email}`, to: m.user.email, vars: { etkinlik: event.name, baglanti: `${env().APP_URL}/events/${event.slug}#sonuclar` } });
+    await assertEvaluationsComplete(tx, eventId);
+    await applyPublication(tx, event, actor.id, new Date());
   });
+}
+
+/**
+ * Sonuçların takvimdeki "Sonuç açıklama" tarihinde kendiliğinden yayınlanmasını açar veya kapatır.
+ * Koşullar hem burada hem yayın anında denetlenir; o arada bir değerlendirme geri açılırsa yayın bekler.
+ */
+export async function setResultsScheduled(actor: Actor, eventId: string, scheduled: boolean, now = new Date()) {
+  await requireEventOrganizer(actor, eventId);
+  return db.$transaction(async (tx) => {
+    const event = await lockEditableEvent(tx, eventId);
+    assertResultsOpen(event);
+    if (event.resultsScheduled === scheduled) return;
+    if (scheduled) {
+      if (!event.resultsAt || event.resultsAt <= now) throw new ConflictError("Önce “Kamp takvimi” sekmesinden ileri bir “Sonuç açıklama” tarihi girin.");
+      await assertEvaluationsComplete(tx, eventId);
+    }
+    await tx.event.update({ where: { id: eventId }, data: { resultsScheduled: scheduled } });
+    await writeAudit(tx, { actorId: actor.id, eventId, action: scheduled ? "results.scheduled" : "results.schedule_cancelled", entityType: "Event", entityId: eventId, metadata: { resultsAt: event.resultsAt?.toISOString() ?? null } });
+  });
+}
+
+/** İşçi: açıklama zamanı gelen sonuçları yayınlar. Satır kilidi sayesinde eş zamanlı işçilerde tek yayın olur. */
+export async function publishDueResults(now = new Date()) {
+  const due = await db.event.findMany({ where: { resultsScheduled: true, resultsPublishedAt: null, resultsAt: { lte: now }, publishStatus: "PUBLISHED" }, select: { id: true }, take: 20 });
+  let published = 0;
+  for (const { id } of due) {
+    try {
+      await db.$transaction(async (tx) => {
+        const event = await lockEditableEvent(tx, id);
+        if (!event.resultsScheduled || event.resultsPublishedAt || !event.resultsAt || event.resultsAt > now) return;
+        await assertEvaluationsComplete(tx, id);
+        await applyPublication(tx, event, null, now);
+        published += 1;
+      });
+    } catch (error) {
+      // Koşul bozulduysa (ör. değerlendirme yeniden açıldı) zamanlama açık kalır; tamamlanınca sonraki turda yayınlanır.
+      if (!(error instanceof ConflictError)) throw error;
+    }
+  }
+  return published;
 }
 
 export async function unpublishResults(actor: Actor, eventId: string, raw: unknown) {

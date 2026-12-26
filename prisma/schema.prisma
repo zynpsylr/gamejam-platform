@@ -1,4 +1,4 @@
-// Aşama 1 veritabanı şeması.
+// Veritabanı şeması.
 // Kurallar: UUID anahtarlar, UTC (timestamptz) zamanlar, tablolar snake_case çoğul.
 // Değişiklikler yalnızca `prisma migrate dev` ile yapılır.
 
@@ -228,6 +228,8 @@ model Event {
   publicVoteEndsAt      DateTime?          @db.Timestamptz(3)
   /// Sonuçlar (ödüller, sıralama, halkın favorisi) bu anda genel siteye açıldı.
   resultsPublishedAt    DateTime?          @db.Timestamptz(3)
+  /// Organizatör sonuçları `resultsAt` anında yayınlanmak üzere onayladı; işçi zamanı gelince (koşullar hâlâ sağlanıyorsa) yayınlar.
+  resultsScheduled      Boolean            @default(false)
   /// Takımlar katılımcılara bu anda açıldı (yayın sonrası yaratıcı girdiler takım içinde paylaşılır).
   teamsPublishedAt      DateTime?          @db.Timestamptz(3)
   publishedAt           DateTime?          @db.Timestamptz(3)
@@ -296,6 +298,8 @@ model EventSettings {
   teamCount            Int      @default(0)
   programmersPerTeam   Int      @default(0)
   designersPerTeam     Int      @default(0)
+  /// Etkinliğin galeri fotoğrafları için toplam depolama kotası (MB).
+  mediaQuotaMb         Int      @default(2048)
   createdAt            DateTime @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime @updatedAt @db.Timestamptz(3)
 
@@ -316,6 +320,8 @@ model EventTheme {
   displayFont     EventDisplayFont @default(PIXELIFY_SANS)
   /// Etkinliğe özel maskot görseli (https). Boşsa varsayılan maskot kullanılır. Dosya depolama gelince dosya kaydına taşınacak.
   mascotImageUrl  String?
+  /// Ana sayfa düzeni: görünen bölümler, sırasıyla (config/home-sections.ts). Boşsa varsayılan düzen.
+  homeSections    String[]         @default([])
   logoUrl         String?
   coverImageUrl   String?
   createdAt       DateTime         @default(now()) @db.Timestamptz(3)
@@ -882,6 +888,7 @@ enum DurationApprovalStatus {
 
 enum PaymentStatus {
   PENDING
+  APPROVED
   PAID
   CANCELLED
 }
@@ -1056,6 +1063,8 @@ model TeamMember {
   joinedAt    DateTime            @default(now()) @db.Timestamptz(3)
   leftAt      DateTime?           @db.Timestamptz(3)
   leftReason  String?
+  /// Üyenin oyundaki görevi (ör. "Oynanış programlama"); yayınlanan oyun sayfasında görünür.
+  gameRole    String?
   changedById String?             @db.Uuid
   changedBy   User?               @relation("TeamMemberChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
 
@@ -1182,6 +1191,8 @@ model Game {
   title           String
   summary         String?
   description     String?
+  /// Oyun türü (platform, bulmaca…); galeride filtrelenir.
+  genre           String?
   engine          String?
   technologies    String[]          @default([])
   controls        String?
@@ -1470,6 +1481,8 @@ model MediaItem {
   uploaderId  String?         @db.Uuid
   uploader    User?           @relation("MediaUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
   storageKey  String?         @unique
+  /// Depodaki dosyanın boyutu; etkinlik kotası hesabında kullanılır (video bağlantısında 0).
+  sizeBytes   Int             @default(0)
   videoUrl    String?
   caption     String?
   visibility  MediaVisibility @default(PUBLIC)

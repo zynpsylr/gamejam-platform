@@ -30,7 +30,7 @@ async function GameContent({ params }: Pick<PageProps<"/games/[id]">, "params">)
       <Container>
         <p className="mb-2 text-sm"><Link href="/games" className="underline">Oyunlar</Link> · <Link href={"/events/" + game.event.slug} className="underline">{game.event.name}</Link></p>
         <h1 className="font-display text-4xl font-semibold sm:text-5xl">{game.title}</h1>
-        <p className="mt-2 text-lg text-muted-foreground">{game.team.name}{game.engine ? " · " + game.engine : ""}</p>
+        <p className="mt-2 text-lg text-muted-foreground">{[game.team.name, game.genre, game.engine].filter(Boolean).join(" · ")}</p>
         {game.summary ? <p className="mt-3 max-w-2xl text-lg">{game.summary}</p> : null}
 
         <div className="mt-8">
@@ -67,7 +67,10 @@ async function GameContent({ params }: Pick<PageProps<"/games/[id]">, "params">)
           </div>
           <aside className="grid content-start gap-6 text-sm">
             <Suspense fallback={null}><GameVotePanel gameId={game.id} /></Suspense>
-            <section aria-labelledby="ekip"><h2 id="ekip" className="mb-2 font-semibold">Ekip</h2><ul>{game.team.members.map((m, i) => <li key={i}>{m.user.name}</li>)}</ul></section>
+            <section aria-labelledby="ekip"><h2 id="ekip" className="mb-2 font-semibold">Ekip</h2>
+              {/* eslint-disable-next-line @next/next/no-img-element -- yetki kontrollü görsel rotası */}
+              {game.team.logoUrl ? <img src={game.team.logoUrl} alt={game.team.name + " logosu"} className="mb-3 size-20 border bg-card object-contain" loading="lazy" /> : null}
+              <ul className="grid gap-1">{game.team.members.map((m, i) => <li key={i}>{m.user.name}{m.gameRole ? <span className="block text-xs text-muted-foreground">{m.gameRole}</span> : null}</li>)}</ul></section>
             {game.technologies.length ? <section aria-labelledby="tek"><h2 id="tek" className="mb-2 font-semibold">Teknolojiler</h2><p>{game.technologies.join(", ")}</p></section> : null}
             <section aria-labelledby="baglantilar" className="grid gap-1">
               <h2 id="baglantilar" className="mb-1 font-semibold">Bağlantılar</h2>

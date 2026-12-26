@@ -8,7 +8,7 @@ import { requireEventOrganizer } from "@/modules/trainings/access";
 import { computeResults, juryWindow, voteWindow } from "./rules";
 
 const PERSON = { select: { id: true, name: true } } as const;
-const SCHEDULE = { id: true, name: true, slug: true, juryStartsAt: true, juryEndsAt: true, resultsPublishedAt: true, publicVoteStartsAt: true, publicVoteEndsAt: true, publishStatus: true } as const;
+const SCHEDULE = { id: true, name: true, slug: true, juryStartsAt: true, juryEndsAt: true, resultsAt: true, resultsScheduled: true, resultsPublishedAt: true, publicVoteStartsAt: true, publicVoteEndsAt: true, publishStatus: true } as const;
 
 /** Organizatör jüri paneli: ölçütler, atama matrisi, ilerleme, hesaplanan sıralama, ödüller, halk oyu. Jüri adları ve puanları yalnızca burada. */
 export async function getJuryAdmin(actor: Actor, eventId: string, now = new Date()) {

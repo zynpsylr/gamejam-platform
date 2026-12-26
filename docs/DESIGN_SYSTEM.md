@@ -317,6 +317,7 @@ Referans sayfa 26 Aralık'ta tarayıcıda açılıp tasarımla karşılaştırı
 - `.night` verilen bölüm (sayaç, aşamalar, oyunlar, SSS) açık temada da gecedir; içindeki bileşenler token'ları otomatik gece karşılıklarıyla kullanır. Diğer bölümler temaya uyar.
 - Camgöbeği eylemi, lamba rengi ışığı ve önemli bilgiyi, lime yalnızca olumlu/açık durumu anlatır. Kartlar sırayla farklı renge boyanmaz.
 - Aşama haritasında geçilen ve mevcut durakların lambası yanar, sıradakiler sönüktür; dinozor mevcut durakta bekler. Durum metinle de yazılır.
+- SSS: başlık üstte, altında görsel ve soru kutuları aynı üst çizgiden başlar; kutular kapalıyken görselin alt kenarına kadar uzar (dar ekranda alt alta).
 - Sahne görselleri aynı çizimden kesilir: `campus-valley` (aşamalar), `campus-desk` (SSS), `campus-tower` (kapaksız etkinlik kartı, etkinliğin ikincil rengiyle karışır), `campus-path` (altbilgi).
 - Metin kontrastı en az 4.5:1'dir; `tests/unit/theme-contrast.test.ts` değerleri `globals.css`ten hesaplar.
 - Panel ve yönetim nötr kalır.

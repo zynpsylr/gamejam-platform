@@ -17,6 +17,7 @@ import { EventOverview } from "@/components/event/event-overview";
 
 /*
  * Ana sayfa. İçerik tamamen veritabanından gelir (yalnızca yayındaki ve arşivlenmiş etkinlikler).
+ * Bölüm sırası ve görünürlüğü öne çıkan etkinliğin tema ayarından gelir (config/home-sections.ts).
  * Öne çıkan etkinlik kuralı: modules/events/public.ts → selectFeaturedEvent.
  * Oyun vitrini yayın onaylı son oyunları gösterir; henüz yoksa ne zaman dolacağını anlatır.
  */
@@ -35,31 +36,40 @@ async function HomeContent() {
   const [{ featured, current, past }, contact, games] = await Promise.all([getHomePageData(now), getPublicContact(), getLatestPublicGames(3)]);
   const sponsors = featured ? await getPublicSponsors(featured.id) : [];
 
-  return (
-    <HomeMotion>
-      {featured ? <EventOverview event={featured} now={now} /> : <NoEventHero />}
+  const slots = {
+    EVENTS: current.length || past.length ? (
       <div className="camp-event-pair">
-      {current.length > 0 ? (
-        <EventGridSection id="diger-etkinlikler" title="Yayındaki diğer etkinlikler" events={current} showPhase />
-      ) : null}
-      {past.length > 0 ? (
-        <EventGridSection
-          id="gecmis-etkinlikler"
-          title="Geçmiş etkinlikler"
-          description="Önceki kamplar ve Game Jam'ler, her biri kendi döneminin temasıyla."
-          events={past}
-        />
-      ) : null}
+        {current.length > 0 ? <EventGridSection id="diger-etkinlikler" title="Devam eden ve yaklaşan etkinlikler" events={current} showPhase /> : null}
+        {past.length > 0 ? (
+          <EventGridSection
+            id="gecmis-etkinlikler"
+            title="Geçmiş etkinlikler"
+            description="Önceki kamplar ve Game Jam'ler, her biri kendi döneminin temasıyla."
+            events={past}
+          />
+        ) : null}
       </div>
+    ) : null,
+    GAMES: (
       <EventThemeScope theme={featured?.theme}>
         <section aria-labelledby="oyunlar" className="night camp-arcade" data-reveal>
           <Container><SectionHeader pixel id="oyunlar" title="Oyunlar" /><GamesShowcase games={games} /></Container>
         </section>
+      </EventThemeScope>
+    ),
+    SPONSORS: (
+      <EventThemeScope theme={featured?.theme}>
         <section aria-labelledby="sponsorlar" className="py-16" data-reveal>
           <Container><SponsorsBand contactEmail={contact?.contactEmail ?? null} sponsors={sponsors} /></Container>
         </section>
       </EventThemeScope>
-      {featured ? <EventFaqSection theme={featured.theme} faqs={featured.faqs} /> : null}
+    ),
+    FAQ: featured ? <EventFaqSection theme={featured.theme} faqs={featured.faqs} /> : null,
+  };
+
+  return (
+    <HomeMotion>
+      {featured ? <EventOverview event={featured} now={now} slots={slots} /> : <><NoEventHero />{slots.EVENTS}{slots.GAMES}{slots.SPONSORS}</>}
     </HomeMotion>
   );
 }

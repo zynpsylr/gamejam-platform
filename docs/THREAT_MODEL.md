@@ -39,6 +39,9 @@ STRIDE yaklaşımıyla, varlıklar ve güven sınırları üzerinden hazırlanm�
 | Bilgi ifşası | Medyada konum/EXIF | Görseller sharp ile yeniden kodlanır, meta veri silinir | `tests/integration/media.test.ts` |
 | Bilgi ifşası | Hata ayrıntısı | `AppError` dışındaki hatalar kullanıcıya genel mesajla döner; stack trace gösterilmez | `src/lib/action.ts` |
 | Hizmet engelleme | Büyük dosya / ZIP bombası | Boyut, dosya sayısı, açılmış toplam boyut ve sıkıştırma oranı sınırları; Content-Length ön kontrolü | `tests/unit/game-build.test.ts` |
+| Kurcalama | Zararlı yazılım içeren dosya | Tür, içerik ve arşiv denetimi; isteğe bağlı ClamAV taraması, tarayıcıya ulaşılamazsa yükleme reddedilir | `tests/unit/virus-scan.test.ts` |
+| Kimlik sahteciliği | Çalınan veya unutulan oturum | Kullanıcı açık oturumlarını görür ve kapatır | `tests/integration/audit-sessions.test.ts` |
+| Hizmet engelleme | Depoyu medya ile doldurma | Etkinlik kotası satır kilidiyle uygulanır | `tests/integration/media.test.ts` |
 | Hizmet engelleme | Yükleme spam'i | Kişi başı bekleyen medya sınırı, onay kuyruğu | `tests/integration/media.test.ts` |
 | Yetki yükseltme | Yüklenen oyunun uygulama oturumunu çalması | Oyunlar ayrı origin'den (`GAMES_ORIGIN`), CSP `sandbox` ve imzalı, süreli adresle sunulur; ana sitede `frame-ancestors` sınırlı | `tests/e2e/games.spec.ts` |
 | Yetki yükseltme | Menü gizli ama aksiyon açık | Yetki menüde değil servis katmanında; her `"use server"` aksiyonu oturumu doğrular (başvuru akışı hariç: o akış imzalı başvuru çerezini doğrular) | kod taraması (bkz. güvenlik raporu) |

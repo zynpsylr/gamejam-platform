@@ -4,22 +4,26 @@ import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
 import { INSTRUCTOR_ROLE_LABELS, TRAINING_STATUS_LABELS, TRAINING_STATUS_TONES } from "@/config/training";
+import { TrainingCalendar } from "@/components/training/training-calendar";
+import { parseMonth } from "@/utils/calendar";
 import { requireActor } from "@/lib/authorization";
 import { listMyTrainings } from "@/modules/trainings/queries";
 import { formatDateTime } from "@/utils/format";
 
 export const metadata: Metadata = { title: "Eğitimlerim" };
 
-export default async function MyTrainingsPage() {
+export default async function MyTrainingsPage({ searchParams }: PageProps<"/trainings">) {
   const actor = await requireActor();
   const trainings = await listMyTrainings(actor);
   const now = new Date();
+  const { month } = await searchParams;
   const upcoming = trainings.filter((t) => t.endsAt >= now && t.status !== "CANCELLED");
   const past = trainings.filter((t) => !upcoming.includes(t));
   return (
     <>
       <PageHeader title="Eğitimlerim" description="Katıldığın veya verdiğin eğitimler. Saatler Türkiye saatiyle gösterilir." />
       {!trainings.length ? <EmptyState title="Henüz eğitim yok" description="Yer aldığın etkinliğin eğitim programı yayınlandığında burada görünür." /> : null}
+      {trainings.length ? <TrainingCalendar month={parseMonth(month, now)} now={now} basePath="/trainings" items={trainings.map((t) => ({ id: t.id, title: t.title, startsAt: t.startsAt, endsAt: t.endsAt, cancelled: t.status === "CANCELLED", href: "/trainings/" + t.id }))} /> : null}
       {[["Yaklaşan ve süren", upcoming], ["Geçmiş ve iptal edilen", past]].map(([title, list]) =>
         (list as typeof trainings).length ? (
           <section key={title as string} className="mb-8">

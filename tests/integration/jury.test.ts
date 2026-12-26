@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
-import { addDefaultCriteria, assignAllJury, castVote, publishResults, reopenEvaluation, saveAward, saveCriterion, saveEvaluation, setAssignment, unpublishResults } from "@/modules/jury/service";
+import { addDefaultCriteria, assignAllJury, castVote, publishDueResults, publishResults, reopenEvaluation, saveAward, saveCriterion, saveEvaluation, setAssignment, setResultsScheduled, unpublishResults } from "@/modules/jury/service";
 import { getGameVoteState, getJuryAdmin, getJuryEvaluation, getMyJuryAssignments, getPublicResults } from "@/modules/jury/queries";
 import { createActor, createTestEvent, resetDatabase } from "../helpers/factories";
 
@@ -100,5 +100,41 @@ describe("jüri, ödüller ve halk oylaması", () => {
     expect(await getPublicResults(event.id)).toBeNull();
     await db.event.update({ where: { id: event.id }, data: { publicVoteEndsAt: new Date(Date.now() - 1000) } });
     await expect(castVote(visitor, games[0].id)).rejects.toThrow(/açık değil/);
+  });
+
+  it("sonuçlar planlanan zamanda tek kez yayınlanır; değerlendirme geri açılırsa yayın bekler", async () => {
+    const { event, organizer, juryA, games } = await setup();
+    await addDefaultCriteria(organizer, event.id);
+    await setAssignment(organizer, event.id, { juryId: juryA.id, gameId: games[0].id, active: true });
+    await expect(setResultsScheduled(organizer, event.id, true)).rejects.toThrow(/Sonuç açıklama/);
+    const resultsAt = new Date(Date.now() + 30 * H);
+    await db.event.update({ where: { id: event.id }, data: { resultsAt } });
+    await expect(setResultsScheduled(organizer, event.id, true)).rejects.toThrow(/Tamamlanmamış 1/);
+    const a = (await getMyJuryAssignments(juryA))[0];
+    const crit = await db.evaluationCriterion.findMany({ where: { eventId: event.id } });
+    const scores = Object.fromEntries(crit.map((c) => [c.id, 9]));
+    await saveEvaluation(juryA, a.id, { scores, submit: true, version: 0 });
+    await expect(setResultsScheduled(juryA, event.id, true)).rejects.toThrow(/bulunamadı/);
+    await setResultsScheduled(organizer, event.id, true);
+    expect(await publishDueResults()).toBe(0);
+
+    const later = new Date(resultsAt.getTime() + 60_000);
+    const evaluation = await db.evaluation.findFirstOrThrow({ where: { assignmentId: a.id } });
+    await reopenEvaluation(organizer, evaluation.id, { reason: "Puanlar yeniden girilecek" });
+    expect(await publishDueResults(later)).toBe(0);
+    await db.evaluation.update({ where: { id: evaluation.id }, data: { status: "SUBMITTED", submittedAt: new Date() } });
+    const runs = await Promise.all([publishDueResults(later), publishDueResults(later)]);
+    expect(runs[0] + runs[1]).toBe(1);
+    expect(await getPublicResults(event.id)).not.toBeNull();
+    expect(await db.event.findUniqueOrThrow({ where: { id: event.id } })).toMatchObject({ resultsScheduled: false });
+    expect(await db.auditLog.count({ where: { action: "results.published_scheduled", actorId: null } })).toBe(1);
+  });
+
+  it("toplu atamada yalnızca yeni ataması olan jüri üyesine e-posta gider", async () => {
+    const { event, organizer, juryA, juryB, games } = await setup();
+    await setAssignment(organizer, event.id, { juryId: juryB.id, gameId: games[0].id, active: true });
+    expect((await assignAllJury(organizer, event.id)).created).toBe(2);
+    const mails = await db.emailOutbox.findMany({ where: { dedupeKey: { startsWith: "jury-assigned-all:" } } });
+    expect(mails.map((m) => m.to)).toEqual([juryA.email]);
   });
 });

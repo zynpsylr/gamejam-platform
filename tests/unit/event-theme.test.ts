@@ -14,6 +14,7 @@ const base = {
   mascotImageUrl: "",
   logoUrl: "",
   coverImageUrl: "",
+  homeSections: ["ABOUT" as const],
 };
 
 describe("renk kontrastı", () => {

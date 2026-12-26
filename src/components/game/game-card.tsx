@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PixelSprite } from "@/components/pixel/pixel-sprite";
 import { GAMEPAD } from "@/components/pixel/sprites";
 
-export type GameCardData = { id: string; title: string; summary: string | null; engine: string | null; coverKey: string | null; technologies: string[]; team: { name: string }; event: { name: string } };
+export type GameCardData = { id: string; title: string; summary: string | null; genre: string | null; engine: string | null; coverKey: string | null; technologies: string[]; team: { name: string }; event: { name: string } };
 
 export function GameCard({ game }: { game: GameCardData }) {
   return (
@@ -20,7 +20,7 @@ export function GameCard({ game }: { game: GameCardData }) {
           <h3 className="font-display text-xl font-semibold group-hover:underline">{game.title}</h3>
           <p className="text-sm text-muted-foreground">{game.team.name} · {game.event.name}</p>
           {game.summary ? <p className="mt-1 text-sm">{game.summary}</p> : null}
-          {game.engine ? <p className="mt-auto pt-3 text-xs text-muted-foreground">{game.engine}{game.technologies.length ? " · " + game.technologies.slice(0, 3).join(", ") : ""}</p> : null}
+          {game.genre || game.engine ? <p className="mt-auto pt-3 text-xs text-muted-foreground">{[game.genre, game.engine, game.technologies.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}</p> : null}
         </div>
       </Link>
     </li>

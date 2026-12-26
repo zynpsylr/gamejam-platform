@@ -43,6 +43,13 @@ export class ConflictError extends AppError {
   }
 }
 
+/** Gerekli bir yardımcı servis (ör. virüs tarayıcı) geçici olarak çalışmıyor. */
+export class ServiceUnavailableError extends AppError {
+  constructor(message = "Bu işlem şu anda yapılamıyor. Biraz sonra yeniden deneyin.") {
+    super(message, "SERVICE_UNAVAILABLE");
+  }
+}
+
 /** Prisma benzersizlik ihlali (P2002) mi? */
 export function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && (error as { code: unknown }).code === "P2002";

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { runAction } from "@/lib/action";
 import { requireActor } from "@/lib/authorization";
 import { ValidationError } from "@/lib/errors";
-import { addScreenshot, overrideFinalVersion, removeScreenshot, reviewPublication, saveGameInfo, setGameCover, submitFinalVersion } from "./service";
+import { addScreenshot, overrideFinalVersion, removeScreenshot, reviewPublication, saveGameInfo, saveGameRoles, setGameCover, submitFinalVersion } from "./service";
 
 const id = (v: string) => z.uuid().parse(v);
 const teamPaths = (teamId: string) => { revalidatePath("/team/" + teamId + "/game"); revalidatePath("/team/" + teamId); };
@@ -17,6 +17,9 @@ function imageFrom(form: FormData) {
 
 export async function saveGameInfoAction(teamId: string, input: unknown) {
   return runAction(async () => { await saveGameInfo(await requireActor(), id(teamId), input); teamPaths(teamId); }, "Oyun bilgileri kaydedildi.");
+}
+export async function saveGameRolesAction(teamId: string, input: unknown) {
+  return runAction(async () => { await saveGameRoles(await requireActor(), id(teamId), input); teamPaths(teamId); }, "Ekip görevleri kaydedildi.");
 }
 export async function submitFinalVersionAction(teamId: string, input: unknown) {
   return runAction(async () => { await submitFinalVersion(await requireActor(), id(teamId), input); teamPaths(teamId); }, "Nihai teslim kaydedildi; takıma bildirim kuyruğa alındı.");

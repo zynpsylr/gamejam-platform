@@ -32,8 +32,8 @@ export default async function EventPaymentsPage({ params }: PageProps<"/admin/ev
   return (
     <>
       <PageHeader title="Eğitmen hakedişleri" description={data.event.name} actions={<><Link href={"/admin/events/" + id} className="text-sm underline">Etkinliğe dön</Link><ExportLinks href={"/admin/events/" + id + "/payments/export"} /></>} />
-      <div className="mb-8 grid gap-3 sm:grid-cols-3">
-        {[["Toplam eğitim maliyeti", data.totals.cost], ["Ödeme bekleyen", data.totals.pending], ["Ödenen", data.totals.paid]].map(([label, value]) => (
+      <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[["Toplam eğitim maliyeti", data.totals.cost], ["Ödeme bekleyen", data.totals.pending], ["Onaylanan", data.totals.approved], ["Ödenen", data.totals.paid]].map(([label, value]) => (
           <div key={label} className="border bg-card p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-semibold tabular-nums">{formatCurrency(value)}</p></div>
         ))}
       </div>
@@ -65,7 +65,7 @@ export default async function EventPaymentsPage({ params }: PageProps<"/admin/ev
               <td className="p-3 tabular-nums">{formatCurrency(p.hourlyRate.toString())}</td>
               <td className="p-3 font-semibold tabular-nums">{formatCurrency(p.amount.toString())}</td>
               <td className="p-3"><Badge tone={PAYMENT_STATUS_TONES[p.status]}>{PAYMENT_STATUS_LABELS[p.status]}</Badge>{p.paidAt ? <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(p.paidAt)}</p> : null}{p.note ? <p className="mt-1 text-xs text-muted-foreground">{p.note}</p> : null}</td>
-              <td className="p-3">{p.status === "PENDING" && !archived ? <PaymentStatusForm eventId={id} paymentId={p.id} /> : null}</td>
+              <td className="p-3">{(p.status === "PENDING" || p.status === "APPROVED") && !archived ? <PaymentStatusForm eventId={id} paymentId={p.id} status={p.status} /> : null}</td>
             </tr>
           ))}
         </Table>
