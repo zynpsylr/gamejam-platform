@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { AdminEventSelector } from "@/components/layout/admin-event-selector";
 import { AppShell, type NavSection } from "@/components/layout/app-shell";
+import { ThemeProvider } from "@/components/layout/theme-provider";
 import { LoadingState } from "@/components/shared/states";
 import { canAccessAdmin, getCurrentActor, isSystemAdmin } from "@/lib/authorization";
 import { listEventOptions } from "@/modules/events/queries";
@@ -40,8 +41,10 @@ async function AdminGate({ children }: { children: React.ReactNode }) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<LoadingState />}>
-      <AdminGate>{children}</AdminGate>
-    </Suspense>
+    <ThemeProvider area="panel">
+      <Suspense fallback={<LoadingState />}>
+        <AdminGate>{children}</AdminGate>
+      </Suspense>
+    </ThemeProvider>
   );
 }

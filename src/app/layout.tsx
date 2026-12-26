@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Instrument_Sans, Jersey_10, Pixelify_Sans, Tiny5 } from "next/font/google";
-import { ThemeProvider } from "@/components/layout/theme-provider";
 import "./globals.css";
 
 /** Piksel font: yalnızca marka kimliği ve özel başlıklar (docs/DESIGN_SYSTEM.md §4). */
@@ -24,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="tr" suppressHydrationWarning className={`${pixel.variable} ${jersey.variable} ${tiny.variable} ${body.variable}`}>
       <body className="min-h-dvh">
-        <ThemeProvider>{children}</ThemeProvider>
+        {children}
       </body>
     </html>
   );
