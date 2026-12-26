@@ -57,6 +57,8 @@ test("organizatör ekipman tahsis edip iade alır, görev ekleyip tamamlar; tak�
   try {
     await login(page, "organizator.ayse@kamp.test");
     await page.goto(`/admin/events/${eventId}/resources`);
+    // Envanter ekranına yetkisi olmayan organizatöre 404 veren bağlantı gösterilmez.
+    await expect(page.getByRole("link", { name: "Envanter", exact: true })).toHaveCount(0);
     await page.getByLabel("Ekipman", { exact: true }).selectOption({ label: "VR gözlüğü (2 müsait)" });
     await page.getByLabel("Adet").fill("2");
     await page.getByLabel("Not", { exact: true }).first().fill("E2E tahsis");

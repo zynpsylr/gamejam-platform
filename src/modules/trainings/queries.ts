@@ -7,11 +7,11 @@ import { getTrainingAccess, requireEventOrganizer } from "./access";
 
 const PERSON = { select: { id: true, name: true } } as const;
 
-/** Panel: kullanıcının yer aldığı (yayında) etkinliklerin eğitimleri. Organizatör taslak etkinliğinkileri de görür. */
+/** Panel: kullanıcının açabildiği eğitimler (kural: getTrainingAccess; jüri üyeliği yetmez). Organizatör taslak etkinliğinkileri de görür. */
 export async function listMyTrainings(actor: Actor) {
   const memberships = await db.eventMembership.findMany({ where: { userId: actor.id }, select: { eventId: true, role: true } });
   const organizerOf = memberships.filter((m) => m.role === "ORGANIZER").map((m) => m.eventId);
-  const memberOf = [...new Set(memberships.map((m) => m.eventId))];
+  const memberOf = [...new Set(memberships.filter((m) => m.role === "PARTICIPANT" || m.role === "INSTRUCTOR" || m.role === "ASSISTANT_INSTRUCTOR").map((m) => m.eventId))];
   return db.training.findMany({
     where: { OR: [{ eventId: { in: organizerOf } }, { eventId: { in: memberOf }, event: { publishStatus: { not: "DRAFT" } } }, { instructors: { some: { userId: actor.id } } }] },
     orderBy: [{ startsAt: "asc" }],
