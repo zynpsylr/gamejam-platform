@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { heldSessionIds } from "@/modules/attendance/queries";
 import { isBelowRequirement, summarizeAttendance } from "@/modules/attendance/rules";
 import { requireEventOrganizer } from "@/modules/trainings/access";
+import type { YearRange } from "./schemas";
 import { countBy, countByDay, percent, topWithOther } from "./rules";
 
 const APPLICATION_STATUS = { SUBMITTED: "Gönderildi", UNDER_REVIEW: "İncelemede", ACCEPTED: "Kabul", WAITLISTED: "Yedek", REJECTED: "Ret" } as const;
@@ -17,7 +18,7 @@ export async function getEventReport(actor: Actor, eventId: string, now = new Da
   await requireEventOrganizer(actor, eventId);
   const event = await db.event.findUniqueOrThrow({ where: { id: eventId }, select: { id: true, name: true, year: true, publishStatus: true, settings: { select: { minAttendanceRate: true } } } });
   const [applications, admissions, trainings, held, participants, payments, teams, games, assignments, evaluations, votes, transactions] = await Promise.all([
-    db.application.findMany({ where: { eventId }, select: { status: true, category: true, grade: true, studentNumber: true, createdAt: true, faculty: { select: { name: true } } } }),
+    db.application.findMany({ where: { eventId }, select: { status: true, category: true, grade: true, studentNumber: true, createdAt: true, departmentName: true, faculty: { select: { name: true } } } }),
     db.admission.findMany({ where: { application: { eventId } }, select: { status: true } }),
     db.training.findMany({ where: { eventId, status: { not: "CANCELLED" } }, select: { startsAt: true, endsAt: true, status: true } }),
     heldSessionIds(eventId, now),
@@ -58,6 +59,7 @@ export async function getEventReport(actor: Actor, eventId: string, now = new Da
       byStatus: countBy(applications, (a) => APPLICATION_STATUS[a.status], Object.values(APPLICATION_STATUS)),
       byCategory: countBy(applications, (a) => CATEGORY[a.category], Object.values(CATEGORY)),
       byFaculty: topWithOther(countBy(applications, (a) => a.faculty.name), 6),
+      byDepartment: topWithOther(countBy(applications, (a) => a.departmentName), 8),
       byGrade: countBy(applications, (a) => a.grade + ". sınıf", ["1. sınıf", "2. sınıf", "3. sınıf", "4. sınıf", "5. sınıf", "6. sınıf"]).filter((b, i) => i < 4 || b.value > 0),
     },
     admissions: { byStatus: countBy(admissions, (a) => ADMISSION[a.status], Object.values(ADMISSION)), confirmed: admissions.filter((a) => a.status === "CONFIRMED").length },
@@ -93,6 +95,7 @@ export function reportRows(r: EventReport): [string, string, string][] {
     ...r.applications.byStatus.map((b) => ["Başvuru", "Durum: " + b.label, n(b.value)] as [string, string, string]),
     ...r.applications.byCategory.map((b) => ["Başvuru", "Kategori: " + b.label, n(b.value)] as [string, string, string]),
     ...r.applications.byFaculty.map((b) => ["Öğrenci dağılımı", "Fakülte: " + b.label, n(b.value)] as [string, string, string]),
+    ...r.applications.byDepartment.map((b) => ["Öğrenci dağılımı", "Bölüm: " + b.label, n(b.value)] as [string, string, string]),
     ...r.applications.byGrade.map((b) => ["Öğrenci dağılımı", "Sınıf: " + b.label, n(b.value)] as [string, string, string]),
     ["Başvuru", "Kabul oranı", n(r.applications.acceptanceRate, "%")],
     ["Başvuru", "Daha önce başvurmuş öğrenci", n(r.applications.repeat)],
@@ -120,11 +123,11 @@ export function reportRows(r: EventReport): [string, string, string][] {
   ];
 }
 
-/** Yıllık karşılaştırma: kullanıcının yönetebildiği etkinlikler, yıla göre. */
-export async function getYearlyComparison(actor: Actor) {
+/** Yıllık karşılaştırma: kullanıcının yönetebildiği etkinlikler, yıla göre; istenirse yıl aralığıyla süzülür. */
+export async function getYearlyComparison(actor: Actor, { from, to }: YearRange = {}) {
   const where: Prisma.EventWhereInput = isSystemAdmin(actor) ? {} : { memberships: { some: { userId: actor.id, role: "ORGANIZER" } } };
   const events = await db.event.findMany({
-    where: { AND: [where, { publishStatus: { not: "DRAFT" } }] },
+    where: { AND: [where, { publishStatus: { not: "DRAFT" } }, { year: { gte: from, lte: to } }] },
     orderBy: [{ year: "asc" }, { startsAt: "asc" }],
     select: {
       id: true, name: true, year: true,

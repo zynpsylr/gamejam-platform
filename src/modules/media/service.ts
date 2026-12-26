@@ -131,6 +131,24 @@ export async function removeTag(actor: Actor, itemId: string, userId: string) {
   await db.mediaTag.deleteMany({ where: { itemId, userId } });
 }
 
+/** Takım etiketi: yükleyen veya organizatör, etkinliğin yayınlanmış takımını etiketler; aktif üyelere bildirim gider. */
+export async function tagTeam(actor: Actor, itemId: string, teamId: string) {
+  const { item, isOrganizer } = await interactable(actor, itemId);
+  if (!isOrganizer && item.uploaderId !== actor.id) throw new NotFoundError("İçerik bulunamadı.");
+  const team = await db.team.findFirst({ where: { id: teamId, eventId: item.eventId, event: { teamsPublishedAt: { not: null } } }, select: { name: true, members: { where: { leftAt: null }, select: { userId: true } } } });
+  if (!team) throw new ValidationError("Yalnızca bu etkinliğin yayınlanmış takımları etiketlenebilir.");
+  await db.$transaction(async (tx) => {
+    const tag = await tx.mediaTeamTag.upsert({ where: { itemId_teamId: { itemId, teamId } }, update: {}, create: { itemId, teamId } });
+    for (const { userId } of team.members) if (userId !== actor.id) await createNotification(tx, { userId, dedupeKey: `media-team-tag:${tag.id}:${userId}`, title: "Takımın bir paylaşımda etiketlendi", body: `${actor.name}, ${team.name} takımını etiketledi. İstemezseniz takım üyeleri etiketi kaldırabilir.`, link: `/gallery/${itemId}` });
+  });
+}
+export async function removeTeamTag(actor: Actor, itemId: string, teamId: string) {
+  const { item, isOrganizer } = await getViewableItem(actor, itemId);
+  const allowed = isOrganizer || item.uploaderId === actor.id || (await db.teamMember.findFirst({ where: { teamId, userId: actor.id, leftAt: null }, select: { id: true } }));
+  if (!allowed) throw new NotFoundError("Etiket bulunamadı.");
+  await db.mediaTeamTag.deleteMany({ where: { itemId, teamId } });
+}
+
 export async function reportContent(actor: Actor, itemId: string, raw: unknown) {
   await getViewableItem(actor, itemId);
   const { reason, commentId } = reportSchema.parse(raw);

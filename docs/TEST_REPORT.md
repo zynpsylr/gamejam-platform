@@ -1,14 +1,14 @@
 # Test raporu
 
-Son koşu: 26 Aralık 2026, `claude/project-thread-9yo0ik` dalı. Bu rapordaki tüm sayılar gerçek çalıştırma çıktısından alınmıştır.
+Son koşu: 26 Aralık 2026, `claude/project-thread-9owr1q` dalı. Bu rapordaki tüm sayılar gerçek çalıştırma çıktısından alınmıştır.
 
 | Komut | Sonuç |
 | --- | --- |
 | `npm run lint` | Temiz (0 hata, 0 uyarı) |
 | `npm run typecheck` | 0 hata |
-| `npm run test` (Vitest, gerçek `gamejam_test` PostgreSQL veritabanı) | **46 dosya, 247 test, 247 geçti** (ayrı veritabanlarında üç paralel parça, `TEST_DATABASE_URL`) |
+| `npm run test` (Vitest, gerçek `gamejam_test` PostgreSQL veritabanı) | **49 dosya, 260 test, 260 geçti** (ayrı veritabanlarında üç paralel parça, `TEST_DATABASE_URL`) |
 | `npm run build` (üretim derlemesi, `.env.test` ile) | Başarılı |
-| `npm run test:e2e` (Playwright, Chromium, `next start` üzerinde, seed verisiyle) | **56 test, 56 geçti** (dört paralel parça, `E2E_ENV_FILE`) |
+| `npm run test:e2e` (Playwright, Chromium, `next start` üzerinde, seed verisiyle) | **59 test, 59 geçti** (dört paralel parça, `E2E_ENV_FILE`) |
 | `npm run test:perf` | 9 sayfa, 1.800 istek, 0 hata ([PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md)) |
 
 **Kararsız test notu:** `tests/e2e/jury.spec.ts` içindeki "organizatör ölçüt ve atama yapar…" testi 22 Aralık'ta 4 tam koşuda "Taslak kaydedildi." mesajını 5 saniyede göremeyerek düştü. Hata anında form etkin ve puan girili, ama mesaj yoktu. Test tek başına ve alt kümelerle her seferinde geçti.
@@ -30,11 +30,11 @@ Bundan sonraki 2 tam koşuda 48/48 geçti. Kök neden kesin bulunamadı. Sayfa y
 
 | # | Senaryo | Test(ler) |
 | --- | --- | --- |
-| 1 | Mükerrer başvuru engellenir | `integration/applications.test.ts`: "aynı öğrenci numarasının başka doğrulanmış e-postayla mükerrer başvurusunu engeller", "eşzamanlı gönderimde tek kayıt oluşturur…" |
+| 1 | Mükerrer başvuru engellenir | `integration/applications.test.ts`: "aynı öğrenci numarasının başka e-postayla mükerrer başvurusunu engeller", "eşzamanlı gönderimde tek kayıt oluşturur…" |
 | 2 | Son kontenjana eş zamanlı kabulde kontenjan aşılmaz | `integration/admissions.test.ts`: "aynı anda iki yayın kontenjanı aşamaz", "eşzamanlı yedek daveti kontenjanı aşmaz" |
 | 3 | Önceki yıllarda reddedilmiş aday tespit edilir | `integration/admissions.test.ts`: "önceki etkinlikte kabul edilmeyen aday için öncelik puanı…"; `unit/ranking.test.ts`; `integration/reports.test.ts` (tekrar başvuru) |
 | 4 | E-posta hatasında kabul kaydı korunur, tekrar gönderilir | `integration/acceptance.test.ts` #4; `integration/applications.test.ts`: "SMTP hatasında yeniden dener ve beşinci denemede başarısız işaretler"; `integration/users.test.ts`: "e-posta gönderimi başarısız olsa da…" |
-| 5 | Tek kullanımlık aktivasyon yeniden kullanılamaz | `integration/users.test.ts`: "aktivasyon bağlantısı … tek kullanımlıktır", "süresi dolmuş aktivasyon bağlantısı kullanılamaz"; `integration/applications.test.ts`: "tek kullanımlık doğrulama ve farklı hashlenmiş oturum kullanır…" |
+| 5 | Tek kullanımlık aktivasyon yeniden kullanılamaz | `integration/users.test.ts`: "aktivasyon bağlantısı … tek kullanımlıktır", "süresi dolmuş aktivasyon bağlantısı kullanılamaz"; `integration/applications.test.ts`: "süresi dolan, yenisiyle değişen bağlantıyı ve süresi dolan oturumu reddeder" |
 | 6 | Başkasının transkriptine erişilemez | `integration/applications.test.ts`: "organizatörün etkinlik ve dosya erişimini sınırlar; transkript public değildir"; `e2e/application.spec.ts` (özel transkript) |
 | 7 | Yetkisiz etkinliğe erişilemez | `integration/authorization.test.ts` (8 test); `e2e/auth-and-access.spec.ts`: "organizatör yalnızca kendi etkinliğini görür…" |
 | 8 | Süresi dolmuş QR reddedilir | `unit/training-rules.test.ts`: "süresi dolmuş veya kapalı QR kullanılamaz"; `integration/training-camp.test.ts`: "QR yoklama: … süresi dolmuş kod engeli" |
@@ -71,3 +71,6 @@ E2E global kurulumu test veritabanına migration uygular ve seed çalıştırır
 - `unit`: eğitim takvimi, ana sayfa bölüm düzeni, virüs taraması istemcisi, ziyaretçiye gösterilen aşama.
 - `integration`: denetim kaydı ekranı ve oturum kapatma, hakediş onay adımı, jüri eşitlik bozma ve zamanlanmış sonuç, hatırlatmalar, medya kotası, eş zamanlı oyun yükleme ve teslim.
 - `e2e/demo-content.spec.ts`: arşiv etkinliği ve oyun türü filtresi, takvim ve oturum kapatma, aşamasına uygun etkinlik sayfası, denetim kaydı yetkisi, örnek başvurular.
+- `integration`: takım etiketleme, bölüm raporu ve yıl filtresi, yazma işlemi hız sınırı, üretimde demo verisi izni.
+- `e2e`: galeride takım etiketi, yıllık karşılaştırmada yıl filtresi.
+- Üretim ayarlarıyla deneme (`APP_ENV=production`, boş veritabanı): migration, izinli demo verisi, sayfalar, beş demo hesabı ve yönetici girişi, `Secure` çerez ve güvenlik başlıkları çalıştı. Gerçek HTTPS alan adı ve gerçek SMTP ile denenmedi.

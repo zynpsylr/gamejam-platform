@@ -77,8 +77,7 @@ test("eğitmen yalnızca kendi hakedişini görür; organizatör süre bildirimi
   await page.getByRole("link", { name: "Eğitmen hakedişleri" }).filter({ visible: true }).first().click();
   await expect(page.getByText("Onay bekleyen süre bildirimleri (1)").filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Kararı kaydet" }).filter({ visible: true }).first().click();
-  await expect(page.getByText("Süre bildirimi değerlendirildi.").filter({ visible: true })).toBeVisible();
-  await page.reload();
+  // Onaylanan bildirim listeden kalktığı için formdaki mesaj kaybolabilir; sonucu listede doğrula.
   await expect(page.getByText("Onay bekleyen süre bildirimleri (0)").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "₺2.250,00" }).or(page.getByRole("cell", { name: "2.250,00 ₺" })).first()).toBeVisible();
 });

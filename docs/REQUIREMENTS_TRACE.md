@@ -48,7 +48,7 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 | Bölüm | Durum | Nerede |
 | --- | --- | --- |
 | §3 Katmanlı modüler monolit | ✅ | `src/modules/<modül>/{schemas,queries,service,actions}.ts`; sayfalar Prisma'yı import etmez |
-| §5 Veritabanı | ✅ | 75 model, 19 migration, CHECK ve kısmi benzersiz indeksler (DATA_MODEL.md) |
+| §5 Veritabanı | ✅ | 76 model, 21 migration, CHECK ve kısmi benzersiz indeksler (DATA_MODEL.md) |
 | §6 Kullanıcı ve yetki | ✅ | `lib/authorization.ts`, AUTHORIZATION.md; `authorization.test` |
 | §7 Dinamik etkinlik yönetimi | ✅ | CONFIGURATION.md; kopyalama `events.test` |
 | §9 UI/UX | ✅ | DESIGN_SYSTEM.md; açık/koyu tema, mobil menü, onay pencereleri, boş/yükleniyor/hata durumları, klavye odağı. 6 rolle 367 sayfa tarandı: kırık bağlantı, 500 hatası, konsol hatası ve mobilde yatay taşma yok. |
@@ -56,7 +56,7 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 | §11 Dosya ve medya | ✅ | `lib/storage.ts`, `lib/storage-backend.ts` (yerel disk veya S3; gerçek sağlayıcıyla denenmedi), `lib/virus-scan.ts` (isteğe bağlı ClamAV), `modules/uploads`, `modules/games/build.ts`, izole oyun origin'i |
 | §12 E-posta ve arka plan işleri | ✅ | Kalıcı kuyruk `email_outbox`, `npm run mail:worker`, yeniden deneme, tekilleştirme |
 | §13 Güvenlik | ✅ | THREAT_MODEL.md, SECURITY_REPORT.md; veri saklama: `modules/retention` (süreyi kurum belirler) |
-| §14 Performans ve test | ✅ | Sayfalama, sunucu filtreleme; 247 Vitest + 56 Playwright testi geçti; PERFORMANCE_REPORT.md |
+| §14 Performans ve test | ✅ | Sayfalama, sunucu filtreleme; 260 Vitest + 59 Playwright testi geçti; PERFORMANCE_REPORT.md |
 
 ## Proje sahibinin 19 aşamalı listesi
 
@@ -85,6 +85,9 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 | Hesap | Açık oturumları görme ve kapatma | `/profile` |
 | Eğitim | Aylık takvim | `/trainings` |
 | Güvenlik | Zararlı dosya taraması (isteğe bağlı), denetim kaydı ekranı | `lib/virus-scan.ts`, `/admin/audit` |
+| Medya | Takım etiketleme | `modules/media`, `/gallery/[id]` |
+| Raporlar | Bölüm dağılımı, yıllık karşılaştırmada yıl filtresi | `modules/reports` |
+| Güvenlik | Oturum açmış kullanıcının tüm yazma işlemlerinde ortak hız sınırı | `lib/rate-limit.ts` |
 | Örnek veri | Üç etkinlik ve her rol için demo erişimi | `prisma/seed.ts`, `prisma/seed-archive.ts`, README |
 | Test ve teslim | Yük ölçümü, eş zamanlı teslim testi, CI, sürüm notları | PERFORMANCE_REPORT.md, CHANGELOG.md |
 

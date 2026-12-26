@@ -38,6 +38,10 @@ test("katılımcı fotoğraf paylaşır, organizatör onaylar; galeride beğeni 
   await page.getByRole("button", { name: "Yorum yap" }).click();
   await expect(visible(page, "Ne güzel bir akşamdı!")).toBeVisible();
 
+  await page.getByLabel("Takım", { exact: true }).selectOption({ index: 0 });
+  await page.getByRole("button", { name: "Takımı etiketle" }).click();
+  await expect(visible(page, "(takım)")).toBeVisible();
+
   await page.goto("/events/kis-game-jam-2026/wall");
   await expect(page.getByRole("img", { name: "E2E pizza gecesi" }).first()).toBeVisible();
   expect(await page.content()).not.toContain("Eğitimden bir kare (onay bekliyor)");

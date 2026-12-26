@@ -1,6 +1,6 @@
 # Veri modeli
 
-Kaynak: `prisma/schema.prisma` (75 model, 19 migration). Diyagramlar şemadan otomatik çıkarılmıştır; okunabilirlik için alanlar yazılmamış, yalnızca ilişkiler ve yabancı anahtar adı gösterilmiştir. İşlemi yapan kişiyi tutan alanlar (`createdById`, `reviewedById` vb.) diyagramlarda gösterilmez.
+Kaynak: `prisma/schema.prisma` (76 model, 21 migration). Diyagramlar şemadan otomatik çıkarılmıştır; okunabilirlik için alanlar yazılmamış, yalnızca ilişkiler ve yabancı anahtar adı gösterilmiştir. İşlemi yapan kişiyi tutan alanlar (`createdById`, `reviewedById` vb.) diyagramlarda gösterilmez.
 
 Temel ilkeler:
 
@@ -130,6 +130,8 @@ erDiagram
   MediaItem }o--o| MediaAlbum : "albumId"
   MediaTag }o--|| MediaItem : "itemId"
   MediaTag }o--|| User : "userId"
+  MediaTeamTag }o--|| MediaItem : "itemId"
+  MediaTeamTag }o--|| Team : "teamId"
   MediaLike }o--|| MediaItem : "itemId"
   MediaLike }o--|| User : "userId"
   MediaComment }o--|| MediaItem : "itemId"

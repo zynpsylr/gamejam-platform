@@ -41,17 +41,21 @@ export async function getEventGalleryPreview(eventId: string) {
 /** Tek içerik: beğeni, yorum, etiket; yetkiye göre etiketleme/moderasyon seçenekleri. */
 export async function getMediaItem(actor: Actor | null, itemId: string) {
   const v = await getViewableItem(actor, itemId);
-  const [likes, likedByMe, comments, tags, members] = await Promise.all([
+  const canTag = !!actor && v.item.status === "APPROVED" && (v.isOrganizer || v.own);
+  const [likes, likedByMe, comments, tags, members, teamTags, teams] = await Promise.all([
     db.mediaLike.count({ where: { itemId } }),
     actor ? db.mediaLike.findUnique({ where: { itemId_userId: { itemId, userId: actor.id } }, select: { id: true } }) : null,
     db.mediaComment.findMany({ where: { itemId, ...(v.isOrganizer ? {} : { isHidden: false }) }, orderBy: { createdAt: "asc" }, select: { id: true, body: true, isHidden: true, createdAt: true, author: { select: { id: true, name: true } } } }),
     db.mediaTag.findMany({ where: { itemId }, select: { user: { select: { id: true, name: true } } } }),
     actor && (v.isOrganizer || v.own) ? db.eventMembership.findMany({ where: { eventId: v.item.eventId, user: { isActive: true } }, distinct: ["userId"], orderBy: { user: { name: "asc" } }, select: { user: { select: { id: true, name: true } } } }) : [],
+    db.mediaTeamTag.findMany({ where: { itemId }, orderBy: { team: { number: "asc" } }, select: { team: { select: { id: true, name: true, members: { where: { leftAt: null, userId: actor?.id ?? "00000000-0000-0000-0000-000000000000" }, select: { id: true } } } } } }),
+    canTag ? db.team.findMany({ where: { eventId: v.item.eventId, event: { teamsPublishedAt: { not: null } } }, orderBy: { number: "asc" }, select: { id: true, name: true } }) : [],
   ]);
   return {
     item: v.item, likes, likedByMe: !!likedByMe, comments, tags: tags.map((t) => t.user),
-    loggedIn: !!actor, canInteract: !!actor && v.item.status === "APPROVED", canTag: !!actor && v.item.status === "APPROVED" && (v.isOrganizer || v.own), isOrganizer: v.isOrganizer,
-    members: members.map((m) => m.user), actorId: actor?.id ?? null,
+    teamTags: teamTags.map(({ team }) => ({ id: team.id, name: team.name, canRemove: canTag || team.members.length > 0 })),
+    loggedIn: !!actor, canInteract: !!actor && v.item.status === "APPROVED", canTag, isOrganizer: v.isOrganizer,
+    members: members.map((m) => m.user), teams, actorId: actor?.id ?? null,
   };
 }
 

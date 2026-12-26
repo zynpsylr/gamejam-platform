@@ -1,6 +1,7 @@
 /**
  * Güvenli demo verisi: yalnızca SENTETİK kişiler ve etkinlikler oluşturur (gerçek öğrenci verisi yok).
- * Tekrar çalıştırılabilir (upsert). Üretim ortamında çalışmayı reddeder.
+ * Tekrar çalıştırılabilir (upsert). Üretimde yalnızca ALLOW_DEMO_SEED=true ile, bilinçli olarak çalışır (demo/teslim sunucusu);
+ * o zaman demo rol hesapları yönetici şifresinden farklı bir SEED_DEMO_PASSWORD kullanmak zorundadır.
  *
  *   npm run db:seed
  */
@@ -14,18 +15,29 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { PrismaClient, type EventDisplayFont, type EventPhase, type EventPublishStatus, type Role } from "../src/generated/prisma/client";
 
-if (process.env.NODE_ENV === "production") {
-  console.error("Seed üretim ortamında çalıştırılamaz.");
+const { DATABASE_URL, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD } = process.env;
+const isProduction = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
+if (isProduction && process.env.ALLOW_DEMO_SEED !== "true") {
+  console.error("Demo verisi üretim ortamında çalıştırılamaz. Demo/teslim sunucusu kuruyorsanız ALLOW_DEMO_SEED=true verin (docs/DEPLOYMENT.md).");
+  process.exit(1);
+}
+if (isProduction && process.env.STORAGE_DRIVER === "s3") {
+  console.error("Demo verisi dosyaları yerel diske (STORAGE_DIR) yazar; STORAGE_DRIVER=s3 ile kullanılamaz.");
   process.exit(1);
 }
 
-const { DATABASE_URL, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD } = process.env;
 if (!DATABASE_URL || !SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD) {
   console.error("DATABASE_URL, SEED_ADMIN_EMAIL ve SEED_ADMIN_PASSWORD tanımlı olmalı (.env).");
   process.exit(1);
 }
 if (SEED_ADMIN_PASSWORD.length < 10) {
   console.error("SEED_ADMIN_PASSWORD en az 10 karakter olmalı.");
+  process.exit(1);
+}
+/** Yönetici dışındaki demo hesaplarının şifresi. Üretimde ayrı olmak zorundadır: demo şifresi başkalarıyla paylaşılır. */
+const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD || SEED_ADMIN_PASSWORD;
+if (DEMO_PASSWORD.length < 10 || (isProduction && DEMO_PASSWORD === SEED_ADMIN_PASSWORD)) {
+  console.error("SEED_DEMO_PASSWORD en az 10 karakter olmalı ve üretimde SEED_ADMIN_PASSWORD'den farklı olmalı.");
   process.exit(1);
 }
 
@@ -425,13 +437,12 @@ async function seedOpenApplications(event: { id: string; slug: string }) {
 }
 
 async function main() {
-  const password = SEED_ADMIN_PASSWORD!;
-  const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", password, ["SYSTEM_ADMIN"]);
-  // Demo kullanıcıları sentetiktir ve .test alan adını kullanır. Rol başına tek hesap giriş yapabilir (aynı geliştirme şifresiyle); diğer kişiler yalnızca içerikte görünür.
-  const organizerA = await upsertUser("organizator.ayse@kamp.test", "Ayşe Organizatör", password);
+  const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", SEED_ADMIN_PASSWORD!, ["SYSTEM_ADMIN"]);
+  // Demo kullanıcıları sentetiktir ve .test alan adını kullanır. Rol başına tek hesap giriş yapabilir (ortak demo şifresiyle); diğer kişiler yalnızca içerikte görünür.
+  const organizerA = await upsertUser("organizator.ayse@kamp.test", "Ayşe Organizatör", DEMO_PASSWORD);
   const organizerB = await upsertPerson("organizator.mert@kamp.test", "Mert Organizatör");
-  const instructor = await upsertUser("egitmen.deniz@kamp.test", "Deniz Eğitmen", password);
-  const jury = await upsertUser("juri.ece@kamp.test", "Ece Jüri", password);
+  const instructor = await upsertUser("egitmen.deniz@kamp.test", "Deniz Eğitmen", DEMO_PASSWORD);
+  const jury = await upsertUser("juri.ece@kamp.test", "Ece Jüri", DEMO_PASSWORD);
 
   const open = await upsertEvent(
     {
@@ -494,12 +505,12 @@ async function main() {
   await member(open.id, instructor.id, "INSTRUCTOR", true);
   await member(running.id, jury.id, "JURY");
 
-  const assistant = await upsertUser("yardimci.can@kamp.test", "Can Yardımcı Eğitmen", password);
+  const assistant = await upsertUser("yardimci.can@kamp.test", "Can Yardımcı Eğitmen", DEMO_PASSWORD);
   await member(running.id, assistant.id, "ASSISTANT_INSTRUCTOR");
   await member(archived.id, assistant.id, "ASSISTANT_INSTRUCTOR", true);
   const participants = [];
   for (const [i, { name, category }] of PARTICIPANTS.entries()) {
-    const user = i === 0 ? await upsertUser("katilimci1@kamp.test", name, password) : await upsertPerson(`katilimci${i + 1}@kamp.test`, name);
+    const user = i === 0 ? await upsertUser("katilimci1@kamp.test", name, DEMO_PASSWORD) : await upsertPerson(`katilimci${i + 1}@kamp.test`, name);
     await member(running.id, user.id, "PARTICIPANT");
     await db.eventMembership.update({ where: { eventId_userId_role: { eventId: running.id, userId: user.id, role: "PARTICIPANT" } }, data: { category } });
     participants.push(user);

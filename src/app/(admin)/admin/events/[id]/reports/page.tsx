@@ -35,6 +35,7 @@ export default async function EventReportsPage({ params }: PageProps<"/admin/eve
           <BarList title="Başvuru durumu" bars={r.applications.byStatus} />
           <BarList title="Kategori" bars={r.applications.byCategory} />
           <BarList title="Fakülte dağılımı" bars={r.applications.byFaculty} />
+          <BarList title="Bölüm dağılımı" bars={r.applications.byDepartment} />
           <BarList title="Sınıf dağılımı" bars={r.applications.byGrade} />
           <BarList title="Kabul daveti sonuçları" bars={r.admissions.byStatus} />
         </div>

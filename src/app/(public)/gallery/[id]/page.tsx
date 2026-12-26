@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { Container } from "@/components/layout/container";
 import { LoadingState } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
-import { CommentForm, HideCommentButton, LikeButton, RemoveTagButton, ReportForm, TagForm } from "@/components/forms/media-forms";
+import { CommentForm, HideCommentButton, LikeButton, RemoveTagButton, RemoveTeamTagButton, ReportForm, TagForm, TeamTagForm } from "@/components/forms/media-forms";
 import { getCurrentActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { embedVideoUrl } from "@/modules/games/schemas";
@@ -45,8 +45,10 @@ async function MediaItemContent({ params }: Pick<PageProps<"/gallery/[id]">, "pa
             </div>
             <section aria-labelledby="etiketler">
               <h2 id="etiketler" className="mb-1 font-semibold">Etiketlenenler</h2>
-              {data.tags.length ? <ul className="grid gap-1">{data.tags.map((t) => <li key={t.id} className="flex items-center justify-between gap-2">{t.name}{data.actorId && (data.canTag || t.id === data.actorId) ? <RemoveTagButton itemId={item.id} userId={t.id} label={t.id === data.actorId ? "Etiketimi kaldır" : "Kaldır"} /> : null}</li>)}</ul> : <p className="text-muted-foreground">Kimse etiketlenmedi.</p>}
+              {data.teamTags.length ? <ul className="mb-1 grid gap-1">{data.teamTags.map((t) => <li key={t.id} className="flex items-center justify-between gap-2"><span>{t.name} <span className="text-muted-foreground">(takım)</span></span>{t.canRemove ? <RemoveTeamTagButton itemId={item.id} teamId={t.id} /> : null}</li>)}</ul> : null}
+              {data.tags.length ? <ul className="grid gap-1">{data.tags.map((t) => <li key={t.id} className="flex items-center justify-between gap-2">{t.name}{data.actorId && (data.canTag || t.id === data.actorId) ? <RemoveTagButton itemId={item.id} userId={t.id} label={t.id === data.actorId ? "Etiketimi kaldır" : "Kaldır"} /> : null}</li>)}</ul> : data.teamTags.length ? null : <p className="text-muted-foreground">Kimse etiketlenmedi.</p>}
               {data.canTag && data.members.length ? <div className="mt-2"><TagForm itemId={item.id} members={data.members} /></div> : null}
+              {data.teams.length ? <div className="mt-2"><TeamTagForm itemId={item.id} teams={data.teams} /></div> : null}
             </section>
             <section aria-labelledby="yorumlar">
               <h2 id="yorumlar" className="mb-2 font-semibold">Yorumlar ({data.comments.filter((c) => !c.isHidden).length})</h2>

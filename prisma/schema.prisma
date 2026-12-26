@@ -1042,6 +1042,7 @@ model Team {
   equipmentAllocations EquipmentAllocation[]
   workspace            WorkspaceAllocation?
   game                 Game?
+  mediaTags            MediaTeamTag[]
   createdAt            DateTime              @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
 
@@ -1492,6 +1493,7 @@ model MediaItem {
   showOnWall  Boolean         @default(true)
   moderatedAt DateTime?       @db.Timestamptz(3)
   tags        MediaTag[]
+  teamTags    MediaTeamTag[]
   likes       MediaLike[]
   comments    MediaComment[]
   reports     MediaReport[]
@@ -1512,6 +1514,20 @@ model MediaTag {
 
   @@unique([itemId, userId])
   @@map("media_tags")
+}
+
+/// Takım etiketi: yalnızca takımlar yayınlandıktan sonra, aynı etkinliğin takımı.
+model MediaTeamTag {
+  id        String    @id @default(uuid()) @db.Uuid
+  itemId    String    @db.Uuid
+  item      MediaItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  teamId    String    @db.Uuid
+  team      Team      @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([itemId, teamId])
+  @@index([teamId])
+  @@map("media_team_tags")
 }
 
 model MediaLike {
