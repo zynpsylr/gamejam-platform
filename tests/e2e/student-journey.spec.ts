@@ -134,6 +134,7 @@ test("kabul edilen öğrenci daveti onaylar, şifresini belirler, yaratıcı gir
   await student.getByLabel("Sorumlu").last().selectOption({ index: 1 });
   await student.getByRole("button", { name: "Görev ekle" }).click();
   await expect(visible(student, "Görev eklendi.")).toBeVisible();
+  await expect(student.locator("[data-slot=badge]", { hasText: "Yapılacak" }).filter({ visible: true })).toBeVisible();
   await student.getByLabel("Başlık", { exact: true }).fill("İlk gün");
   await student.getByLabel("Neler yaptınız?").fill("Harita ekranının ilk taslağı hazır.");
   await student.getByRole("button", { name: "Devlog paylaş" }).click();
@@ -153,5 +154,6 @@ test("kabul edilen öğrenci daveti onaylar, şifresini belirler, yaratıcı gir
   }
   await student.getByRole("button", { name: "Nihai teslim olarak gönder" }).filter({ visible: true }).first().click();
   await expect(visible(student, /Teslim edildi · 2\. sürüm/)).toBeVisible();
+  await expect(student.locator("[data-slot=badge]", { hasText: "Yayın onayı bekliyor" }).filter({ visible: true })).toBeVisible();
   await shot(student, "5-oyun-teslimi");
 });

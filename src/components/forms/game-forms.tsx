@@ -12,9 +12,7 @@ import { ActionButton, selectClass } from "@/components/forms/training-forms";
 import {
   addLinkVersionAction, addScreenshotAction, overrideFinalVersionAction, removeScreenshotAction, reviewPublicationAction, saveGameInfoAction, saveGameRolesAction, setGameCoverAction, submitFinalVersionAction,
 } from "@/modules/games/actions";
-
-export const PUBLISH_LABELS = { PENDING: "Yayın onayı bekliyor", APPROVED: "Yayında", REJECTED: "Reddedildi", HIDDEN: "Gizlendi" } as const;
-export const PUBLISH_TONES = { PENDING: "warning", APPROVED: "success", REJECTED: "danger", HIDDEN: "neutral" } as const;
+import { PUBLISH_LABELS } from "@/modules/games/schemas";
 
 type GameValues = { title: string; summary: string | null; description: string | null; genre: string | null; engine: string | null; technologies: string[]; controls: string | null; githubUrl: string | null; videoUrl: string | null; downloadUrl: string | null; version: number };
 

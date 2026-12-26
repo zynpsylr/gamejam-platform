@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+/** Sunucu sayfaları da kullanır: "use client" dosyasından alınan sabit sunucuda boş görünür. */
+export const PUBLISH_LABELS = { PENDING: "Yayın onayı bekliyor", APPROVED: "Yayında", REJECTED: "Reddedildi", HIDDEN: "Gizlendi" } as const;
+export const PUBLISH_TONES = { PENDING: "warning", APPROVED: "success", REJECTED: "danger", HIDDEN: "neutral" } as const;
+
 const text = (max: number) => z.string().trim().max(max).default("").transform((v) => v || null);
 const httpsUrl = (message: string, pattern = /^https:\/\/[^\s]+$/) => z.string().trim().max(500).default("").refine((v) => !v || pattern.test(v), message).transform((v) => v || null);
 

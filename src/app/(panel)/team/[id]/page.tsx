@@ -4,11 +4,12 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Countdown } from "@/components/home/countdown";
 import { TeamProfileForm } from "@/components/forms/team-forms";
-import { CloseSupportButton, DevlogForm, HideDevlogButton, SupportForm, SupportReplyForm, TASK_STATUS_LABELS, TaskForm } from "@/components/forms/workspace-forms";
+import { CloseSupportButton, DevlogForm, HideDevlogButton, SupportForm, SupportReplyForm, TaskForm } from "@/components/forms/workspace-forms";
 import { TeamOverview } from "@/components/team/team-overview";
 import { requireActor } from "@/lib/authorization";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getTeamWorkspace } from "@/modules/workspace/queries";
+import { TASK_STATUS_LABELS } from "@/modules/workspace/schemas";
 import { toLocalDateTimeInput } from "@/utils/datetime";
 import { formatDateTime } from "@/utils/format";
 
