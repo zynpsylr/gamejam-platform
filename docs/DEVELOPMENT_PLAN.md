@@ -316,6 +316,15 @@ Proje sahibinin geri bildirimi: seviye renkleri beğenilmedi, dinozorlar her yer
 - **Taslak ön izleme**: `/events/[slug]/preview`, yalnızca etkinliğin organizatörü ve sistem yöneticisi.
 - **Doğrulama**: Vitest 42 dosya, 226 test; Playwright 51 test geçti.
 
+## Aşama 9 — Ödev tamamlama ✅ (26 Aralık 2026)
+
+Proje sahibinin isteği: dönem projesi metnindeki eksikleri ve örnekleri tamamlamak; canlıya almayı en sona bırakmak.
+
+- **Özellikler, örnek veri, ölçüm**: CHANGELOG.md 1.0.0 ve REQUIREMENTS_TRACE.md "Dönem projesi metni" bölümü.
+- **Geri bildirim**: başlamamış yarışmanın sayfasında takım, oyun ve galeri görünmez; ziyaretçi etiketi gerçek aşamayı yazar; SSS kutuları görselle aynı hizada; örnek duyuru kaldırıldı.
+- **Migration'lar**: `spec_gaps`, `payment_approval`.
+- **Doğrulama**: Vitest 247 test, Playwright 56 test geçti; PERFORMANCE_REPORT.md.
+
 ## Sonraki adımlar (proje sahibinin kararına bağlı)
 
 1. Kurum sunucusu, alan adları ve SMTP hazırlanınca DEPLOYMENT.md'ye göre canlıya alma. **Bu yapılmadı.**

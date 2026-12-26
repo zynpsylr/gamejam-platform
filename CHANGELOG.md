@@ -1,0 +1,31 @@
+# Sürüm notları
+
+## 1.0.0 — 26 Aralık 2026 (ödev teslimi)
+
+Dönem projesi metnindeki eksikler tamamlandı. Uygulama canlıya alınmadı.
+
+**Eklenenler**
+- Örnek veri: 2025 arşivinde dört oynanabilir oyun, dört takım, üç jüri, ödüller, halk oyu, eğitim programı, sponsorlar ve galeri; 2027 kampında transkriptli başvurular ve başvuru sahibi için takip bağlantısı.
+- Etkinlik sayfasında bölüm sırası ve görünürlüğü, logo, jüri.
+- Hakediş onay adımı: bekliyor, onaylandı, ödendi.
+- Oyun türü, takım üyelerinin oyundaki görevi, yükleme ilerlemesi, takım logosu yükleme, galerilerde filtre ve sayfalama.
+- Jüride eşitlik bozma ve zamanlanmış sonuç açıklama.
+- Katılım onayı, son başvuru ve eğitim hatırlatmaları.
+- Etkinlik başına medya kotası, isteğe bağlı ClamAV taraması.
+- Eğitim takvimi, açık oturumları görme ve kapatma, sistem yöneticisi için denetim kaydı ekranı.
+- Yük ölçümü (`npm run test:perf`) ve pull request kontrolleri (GitHub Actions).
+
+**Değişenler**
+- Etkinlik sayfası aşamasına uygun içerik gösterir: takımlar, oyunlar ve galeri Game Jam başlayınca açılır. Ziyaretçi "Yayında" yerine "Başvurular açık", "Eğitimler sürüyor" gibi gerçek durumu görür.
+- SSS bölümünde görsel ile soru kutuları aynı hizada.
+- Herkese açık örnek duyuru kaldırıldı.
+- Etkinlik raporu ve aday sıralaması büyük veride yaklaşık dört kat hızlandı.
+
+## 0.3.0 — 24 Aralık 2026
+Gece kampüsü teması, tek adımda başvuru, başvuru arama ve filtreleri, taslak ön izleme.
+
+## 0.2.0 — 23 Aralık 2026
+Dosya yüklemeleri, Excel çıktısı, S3 desteği, kişisel veri saklama süresi.
+
+## 0.1.0 — 22 Aralık 2026
+Etkinlik, başvuru, kabul, eğitim, yoklama, hakediş, takım, yarışma, oyun, jüri, duyuru, medya, sertifika, sponsor, arşiv ve rapor modülleri.

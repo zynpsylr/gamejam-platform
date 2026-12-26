@@ -14,17 +14,17 @@ Server action'lar Next.js tarafından CSRF'e karşı Origin kontrolüyle korunur
 
 | Modül | Action'lar |
 | --- | --- |
-| users | createUserAction, updateUserAction, setUserActiveAction, setSystemAdminAction, resendActivationAction, updateOwnProfileAction, updateOwnPhotoAction, changeOwnPasswordAction |
+| users | createUserAction, updateUserAction, setUserActiveAction, setSystemAdminAction, resendActivationAction, updateOwnProfileAction, updateOwnPhotoAction, changeOwnPasswordAction, revokeOwnSessionAction, revokeOtherSessionsAction |
 | events | createEventAction, updateEventGeneralAction, updateEventDatesAction, updateEventSettingsAction, updateEventThemeAction, updateEventThemeImageAction, updateEventScheduleAction, changePublishStatusAction, changePhaseAction, addFaqAction, updateFaqAction, deleteFaqAction, addMemberAction, setMemberVisibilityAction, removeMemberAction |
 | applications | requestTrackingLinkAction, openTrackingLinkAction, submitApplicationAction, leaveApplicationAction, saveApplicationSettingsAction, saveApplicationFieldAction, saveAcademicCatalogAction, reviewStudentStatusAction, publishApplicationResultAction |
 | admissions | saveCriterionAction, saveAdmissionRulesAction, saveReviewAction, setManualDecisionAction, publishRankedResultsAction, inviteFromWaitlistAction, respondToAdmissionAction |
 | trainings | createTrainingAction, updateTrainingAction, cancelTrainingAction, completeTrainingAction, addMaterialAction, setMaterialActiveAction, askQuestionAction, answerQuestionAction, hideQuestionAction, saveFeedbackAction |
 | attendance | createSessionAction, openQrAction, closeQrAction, setManualAttendanceAction, checkInAction, sendAttendanceWarningsAction |
 | payments | setInstructorRateAction, reportDurationAction, reviewDurationAction, updatePaymentStatusAction |
-| teams | saveTeamRulesAction, previewTeamsAction, finalizeTeamsAction, publishTeamsAction, changeMemberAction, updateTeamProfileAction, saveCreativeFieldAction, addDefaultCreativeFieldsAction, saveMyCreativeInputsAction |
+| teams | saveTeamRulesAction, previewTeamsAction, finalizeTeamsAction, publishTeamsAction, changeMemberAction, updateTeamProfileAction, updateTeamLogoAction, saveCreativeFieldAction, addDefaultCreativeFieldsAction, saveMyCreativeInputsAction |
 | workspace | saveTaskAction, addDevlogAction, hideDevlogAction, createSupportRequestAction, replySupportAction, closeSupportAction, saveCompetitionAction, extendCompetitionAction |
-| games | saveGameInfoAction, submitFinalVersionAction, setGameCoverAction, addScreenshotAction, removeScreenshotAction, reviewPublicationAction, overrideFinalVersionAction |
-| jury | saveCriterionAction, addDefaultCriteriaAction, setAssignmentAction, assignAllJuryAction, saveEvaluationAction, reopenEvaluationAction, saveAwardAction, publishResultsAction, unpublishResultsAction, castVoteAction |
+| games | saveGameInfoAction, saveGameRolesAction, submitFinalVersionAction, setGameCoverAction, addScreenshotAction, removeScreenshotAction, reviewPublicationAction, overrideFinalVersionAction |
+| jury | saveCriterionAction, addDefaultCriteriaAction, setAssignmentAction, assignAllJuryAction, saveEvaluationAction, reopenEvaluationAction, saveAwardAction, publishResultsAction, unpublishResultsAction, setResultsScheduledAction, castVoteAction |
 | announcements | saveAnnouncementAction, publishAnnouncementAction, archiveAnnouncementAction, markNotificationReadAction, markAllNotificationsReadAction, saveEmailTemplateAction, resetEmailTemplateAction, retryFailedEmailsAction |
 | media | saveAlbumAction, uploadMediaAction, moderateMediaAction, toggleLikeAction, addCommentAction, hideCommentAction, tagUserAction, removeTagAction, reportContentAction, resolveReportAction |
 | certificates | saveTemplateAction, addDefaultTemplatesAction, issueCertificatesAction, revokeCertificateAction |

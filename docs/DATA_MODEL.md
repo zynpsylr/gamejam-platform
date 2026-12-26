@@ -1,6 +1,6 @@
 # Veri modeli
 
-Kaynak: `prisma/schema.prisma` (75 model, 15 migration). Diyagramlar şemadan otomatik çıkarılmıştır; okunabilirlik için alanlar yazılmamış, yalnızca ilişkiler ve yabancı anahtar adı gösterilmiştir. İşlemi yapan kişiyi tutan alanlar (`createdById`, `reviewedById` vb.) diyagramlarda gösterilmez.
+Kaynak: `prisma/schema.prisma` (75 model, 19 migration). Diyagramlar şemadan otomatik çıkarılmıştır; okunabilirlik için alanlar yazılmamış, yalnızca ilişkiler ve yabancı anahtar adı gösterilmiştir. İşlemi yapan kişiyi tutan alanlar (`createdById`, `reviewedById` vb.) diyagramlarda gösterilmez.
 
 Temel ilkeler:
 
@@ -168,3 +168,11 @@ erDiagram
 - `TrainingMaterial`: `url` boş olabilir; dosya yüklenmişse `storageKey` (tekil), `originalName`, `mimeType`, `size` doludur. Veritabanı kısıtı ikisinden tam olarak birini zorunlu tutar.
 - `Application.anonymizedAt`: saklama süresi dolunca kişisel verilerin silindiği an.
 - `User.image`, `EventTheme.logoUrl/coverImageUrl/mascotImageUrl`: https bağlantısı veya `/media/uploads/<uuid>.webp`.
+
+## Ödev tamamlama alanları (26 Aralık 2026)
+
+- `Event.resultsScheduled`: sonuçlar `resultsAt` gelince işçi tarafından yayınlanır.
+- `EventSettings.mediaQuotaMb` ve `MediaItem.sizeBytes`: etkinlik medya kotası ve içerik boyutu.
+- `EventTheme.homeSections`: ana sayfa bölümlerinin sırası ve görünürlüğü.
+- `Game.genre`, `TeamMember.gameRole`: oyun türü ve üyenin oyundaki görevi.
+- `PaymentStatus`: `PENDING` → `APPROVED` → `PAID` (veya gerekçeyle `CANCELLED`).

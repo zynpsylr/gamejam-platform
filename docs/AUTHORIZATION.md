@@ -24,6 +24,7 @@ Yetkisiz kayıt isteğinde kaydın varlığı sızdırılmaz; "bulunamadı" (404
 | Aşama ilerletme / geri alma | ✓ / ✓ | ✓ / – | – | – | – | – | – |
 | Ekip ataması (eğitmen, jüri, katılımcı) / organizatör ataması | ✓ / ✓ | ✓ / – | – | – | – | – | – |
 | E-posta şablonları, gönderim kuyruğu, başarısızları yeniden deneme | ✓ | – | – | – | – | – | – |
+| Denetim kaydını görme (`/admin/audit`) | ✓ | – | – | – | – | – | – |
 | Ekipman envanteri (etkinlikler arası) | ✓ | – | – | – | – | – | – |
 | Raporlar, Excel/CSV/PDF dışa aktarma | ✓ | ✓ | – | – | – | – | – |
 | Yıllık karşılaştırma | ✓ (tüm etkinlikler) | ✓ (yalnızca kendi etkinlikleri) | – | – | – | – | – |
@@ -81,4 +82,6 @@ Yetkisiz kayıt isteğinde kaydın varlığı sızdırılmaz; "bulunamadı" (404
 
 ## Arşivlenmiş etkinlik
 
-Arşivlenmiş etkinlikte hiçbir rol kayıt değiştiremez (etkinlik satırı kilitlenerek kontrol edilir). Tek istisna, ödünç verilen ekipmanın iade alınmasıdır. Herkese açık arşiv sayfası yalnızca istatistik, takım adları, yayınlanmış oyunlar ve sonuçları gösterir; kişi adı göstermez.
+Arşivlenmiş etkinlikte hiçbir rol kayıt değiştiremez (etkinlik satırı kilitlenerek kontrol edilir). Tek istisna, ödünç verilen ekipmanın iade alınmasıdır. Herkese açık arşiv sayfası yalnızca istatistik, takım adları, yayınlanmış oyunlar ve sonuçları gösterir. Kişi adı olarak yalnızca görünürlüğü açılmış ekip ve jüri üyeleri yer alır; jüri adları sonuçlar yayınlanmadan görünmez.
+
+Herkes yalnızca kendi açık oturumlarını görür ve kapatır (`/profile`).

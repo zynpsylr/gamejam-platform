@@ -1,6 +1,6 @@
 # Bilinen sınırlamalar ve dış yapılandırma bekleyenler
 
-Bu liste 23 Aralık 2026 itibarıyla dürüst durumu gösterir. "Yapılmadı" yazan maddeler uygulamada **yoktur**; arayüzde de varmış gibi gösterilmez.
+Bu liste 26 Aralık 2026 itibarıyla dürüst durumu gösterir. "Yapılmadı" yazan maddeler uygulamada **yoktur**; arayüzde de varmış gibi gösterilmez.
 
 ## Dış kaynak bekleyenler (kod hazır, ortam yok)
 
@@ -17,9 +17,10 @@ Bu liste 23 Aralık 2026 itibarıyla dürüst durumu gösterir. "Yapılmadı" ya
 
 | Gereksinim | Mevcut durum |
 | --- | --- |
-| Takım logosu | Takım logosu hâlâ bağlantı (URL) olarak girilir. Profil fotoğrafı, etkinlik logosu, kapak ve maskot dosya olarak yüklenebilir. |
 | Oyun indirme | HTML5 derleme sitede oynatılır; masaüstü sürümü harici bağlantıyla verilir, sunucuda çalıştırılabilir dosya barındırılmaz (güvenlik gereği). |
-| Zararlı dosya kontrolü | Uzantı, gerçek içerik (sihirli bayt), boyut, ZIP yol/bomba denetimi, Office/ZIP materyallerinde makro ve çalıştırılabilir dosya kontrolü (yalnızca dosya adlarına bakar) ve görsellerin yeniden kodlanması var; antivirüs taraması yok. |
+| Zararlı dosya kontrolü | Uzantı, gerçek içerik (sihirli bayt), boyut, ZIP yol/bomba denetimi, Office/ZIP materyallerinde makro ve çalıştırılabilir dosya kontrolü (yalnızca dosya adlarına bakar) ve görsellerin yeniden kodlanması var. ClamAV taraması isteğe bağlıdır (`CLAMAV_HOST`); boşken tarama yapılmaz. Tanımlı ama ulaşılamıyorsa yükleme reddedilir. Protokol sahte bir sunucuyla test edildi, gerçek bir clamd ile **denenmedi**. clamd `StreamMaxLength` en az 80 MB olmalıdır. |
+| Medya kotası | Kota özelliğinden önce yüklenmiş içerikler 0 bayt sayılır. |
+| Büyük aday listesi | Sıralama ekranı kategori başına ilk 200 adayı çizer; tam liste dışa aktarımdadır. |
 | Kişisel veri silmenin kapsamı | Yalnızca başvurular, transkriptler, başvuru erişimleri ve eski e-posta kayıtları silinir. Kullanıcı hesapları, sertifikalar ve hakedişler korunur. Verisi silinen başvuru sahibi sonraki yıllarda "önceki yıl başvurdu" önceliği alamaz. Yedeklerdeki kopyalar yedek süresi dolunca silinir. |
 | Grafikler | Etkinlik raporunda yatay çubuk grafikler ve günlük başvuru sütun grafiği var; yıllık karşılaştırma çubuk grafik ve tablo olarak. Etkileşimli zaman serisi yok. |
 

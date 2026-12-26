@@ -2,7 +2,7 @@
 
 Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam etkinliklerinin başvurudan arşive kadar yönetildiği web uygulaması.
 
-**Durum (22 Aralık 2026):** gereksinimlerdeki 34 ekranın tamamı ve 19 aşamalı listenin tümü geliştirildi; 194 birim/entegrasyon ve 48 uçtan uca test geçiyor. Uygulama henüz canlıya alınmadı. SMTP, sunucu ve ayrı oyun alan adı kurum tarafında hazırlanmalıdır.
+**Durum (26 Aralık 2026):** dönem projesi metnindeki 27 bölüm karşılandı; 247 birim/entegrasyon ve 56 uçtan uca test geçiyor. Uygulama henüz canlıya alınmadı. SMTP, sunucu ve ayrı oyun alan adı kurum tarafında hazırlanmalıdır.
 
 | Belge | İçerik |
 | --- | --- |
@@ -15,6 +15,8 @@ Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam etkinliklerinin ba�
 | [Yapılandırma](docs/CONFIGURATION.md) | Panelden yönetilen değerler, ortam değişkenleri |
 | [Tehdit modeli](docs/THREAT_MODEL.md) · [Güvenlik raporu](docs/SECURITY_REPORT.md) | Güvenlik incelemesi |
 | [Test raporu](docs/TEST_REPORT.md) | Gerçek test sonuçları, 24 kabul senaryosu |
+| [Performans raporu](docs/PERFORMANCE_REPORT.md) | Yük ölçümü ve eşzamanlılık testleri |
+| [Sürüm notları](CHANGELOG.md) | Sürümler ve değişiklikler |
 | [Canlıya alma](docs/DEPLOYMENT.md) · [Yedekleme](docs/BACKUP.md) | Sunucu kurulumu, yedek ve geri yükleme |
 | [Sınırlamalar](docs/LIMITATIONS.md) | Kısmi özellikler ve dış yapılandırma bekleyenler |
 | [Tasarım sistemi](docs/DESIGN_SYSTEM.md) · [Geliştirme planı](docs/DEVELOPMENT_PLAN.md) | Arayüz kuralları, aşama geçmişi |
@@ -86,17 +88,20 @@ Tüm demo kullanıcıları sentetiktir ve `SEED_ADMIN_PASSWORD` ile giriş yapar
 |---|---|
 | `SEED_ADMIN_EMAIL` | Sistem yöneticisi |
 | `organizator.ayse@kamp.test` | 2027 Kampı ve Kış Game Jam 2026 organizatörü |
+| Ziyaretçi | Hesap gerekmez; ana sayfa, etkinlikler, oyunlar ve galeri açıktır |
+| Başvuru sahibi | Hesap gerekmez; seed sonunda yazılan kişisel takip bağlantısını açın |
 | `organizator.mert@kamp.test` | Arşivlenmiş 2025 Kampı organizatörü |
 | `egitmen.deniz@kamp.test` | Eğitmen (2027 Kampı, Kış Game Jam) |
-| `juri.ece@kamp.test` | Jüri (Kış Game Jam) |
+| `juri.ece@kamp.test` | Jüri (2025 Kampı sonuçları ve Kış Game Jam) |
+| `juri.bora@kamp.test`, `juri.lale@kamp.test` | Jüri (2025 Kampı) |
 | `yardimci.can@kamp.test` | Yardımcı eğitmen (Kış Game Jam) |
 | `katilimci1@kamp.test` … `katilimci4@kamp.test` | Katılımcı (Kış Game Jam; iki takımda). 3 ve 4 aynı zamanda 2025 Kampı katılımcısı (sertifikalı). |
 
 Demo etkinlikleri:
 
-- **Oyun Geliştirme Kampı 2027:** başvurular açık. Başvuru formunu `@baun.edu.tr` biçiminde bir adresle deneyebilirsiniz; SMTP tanımlı değilse takip bağlantısı e-posta işçisinin (`npm run mail:worker`) günlüğüne yazılır.
-- **Kış Game Jam 2026:** eğitim aşamasında. Eğitimler, QR ve elle yoklama, onaylı ve bekleyen hakediş, iki takım, yaratıcı girdiler, takım görevleri ve Devlog, sponsorlar, bütçe, ekipman, ikram, organizasyon görevleri, duyurular, medya ve 18 sentetik başvuruyla raporlar.
-- **Oyun Geliştirme Kampı 2025:** arşivlenmiş. Yayınlanmış demo oyun (sitede oynanabilir), jüri sonuçları, halk oyu, sertifikalar (biri iptal edilmiş) ve önceki yıl başvuruları.
+- **Oyun Geliştirme Kampı 2027:** başvurular açık. Başvuru formunu `@baun.edu.tr` biçiminde bir adresle deneyebilirsiniz; SMTP tanımlı değilse takip bağlantısı e-posta işçisinin (`npm run mail:worker`) günlüğüne yazılır. Demo transkriptli altı sentetik başvuru vardır; ikisi önceki etkinlikte kabul edilmemiş adaydır.
+- **Kış Game Jam 2026:** eğitim aşamasında. Eğitimler, QR ve elle yoklama, onaylı ve bekleyen hakediş, iki takım, yaratıcı girdiler, takım görevleri ve Devlog, sponsorlar, bütçe, ekipman, ikram, organizasyon görevleri, onay bekleyen bir fotoğraf ve 18 sentetik başvuruyla raporlar.
+- **Oyun Geliştirme Kampı 2025:** arşivlenmiş. Dört takım, dört oynanabilir oyun, üç jürinin puanları, ödüller, halk oyu, eğitim programı, sponsorlar, galeri, sertifikalar (biri iptal edilmiş) ve önceki yıl başvuruları.
 
 Belge doğrulamayı denemek için `/verify` sayfasına katılımcı 3 veya 4 ile girip **Belgelerim**'deki numarayı yazın.
 
@@ -112,6 +117,7 @@ QR yoklama: eğitmen `/trainings/<id>/attendance` sayfasında QR üretir; katıl
 | `npm run lint` | ESLint |
 | `npm test` | Vitest birim + entegrasyon testleri (gerçek `gamejam_test` veritabanı; migration'lar otomatik uygulanır) |
 | `npm run test:e2e` | Playwright uçtan uca testleri (önce `npm run build`; test veritabanını boşaltıp seed eder) |
+| `npm run test:perf` | Yük ölçümü (önce `npm run build`; test veritabanını boşaltır) |
 | `npm run db:migrate` | Şema değişikliği için yeni migration (`-- --name <ad>`) |
 | `npm run db:deploy` | Migration'ları uygular (üretim) |
 | `npm run db:seed` | Sentetik demo verisi (üretimde çalışmaz) |
@@ -126,7 +132,7 @@ src/modules/<modül>/ schemas.ts · queries.ts · service.ts · actions.ts
 src/lib/             db, auth, authorization, env, errors, mail, action
 src/config/          roller ve etkinlik aşamaları (etiketler, sıralama)
 src/utils/           tarih/saat (Europe/Istanbul), biçimlendirme
-tests/               unit · integration · e2e
+tests/               unit · integration · e2e · performance
 docs/                gereksinim, mimari, veri modeli, yetki, test, dağıtım belgeleri
 ```
 

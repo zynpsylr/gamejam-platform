@@ -19,6 +19,8 @@ Gereksinim (REQUIREMENTS §7): etkinliğe göre değişen değerler kaynak koda 
 | Ödül kategorileri | Jüri ve sonuçlar → Ödüller | `awards` |
 | Sertifika türleri, metinleri, imzacılar; devam koşulu | Sertifikalar → Şablonlar (eşik: devam zorunluluğu) | `certificate_templates`, `event_settings` |
 | Görsel tema (renkler, yazı tipi, logo, kapak ve maskot yükleme) | Etkinlik → Görsel tema | `event_themes` |
+| Ana sayfa bölümlerinin sırası ve görünürlüğü | Etkinlik → Görsel tema | `event_themes` |
+| Medya kotası (MB) | Etkinlik → Kontenjan ve iletişim | `event_settings` |
 | Görünürlük: ana sayfada gösterilen ekip, sponsorlar, medya, duyuru hedefi | Ekip / Sponsor ve bütçe / Medya / Duyurular | ilgili tablolar |
 | E-posta metinleri | E-posta şablonları (sistem yöneticisi) | `email_templates` |
 | Bütçe kategorileri ve planlanan tutarlar | Sponsor ve bütçe | `budget_categories` |
@@ -37,4 +39,4 @@ Gereksinim (REQUIREMENTS §7): etkinliğe göre değişen değerler kaynak koda 
 
 ## Ortam değişkenleri
 
-Yalnızca `src/lib/env.ts` üzerinden okunur ve ilk kullanımda doğrulanır. Üretimde (`APP_ENV=production`) şunlar zorunludur ve test edilir (`tests/integration/env.test.ts`): https `APP_URL`, ondan farklı https `GAMES_ORIGIN`, `SMTP_HOST`, örnek değer olmayan rastgele `BETTER_AUTH_SECRET`. `STORAGE_DRIVER=s3` seçilirse kova adı ve anahtarlar zorunludur. `DATA_RETENTION_MONTHS` isteğe bağlıdır; boşken otomatik silme kapalıdır, 6 aydan kısa süre kabul edilmez. Demo verisi (`npm run db:seed`) üretimde çalışmayı reddeder; demo şifresi yalnızca geliştirme `.env` dosyasındadır.
+Yalnızca `src/lib/env.ts` üzerinden okunur ve ilk kullanımda doğrulanır. Üretimde (`APP_ENV=production`) şunlar zorunludur ve test edilir (`tests/integration/env.test.ts`): https `APP_URL`, ondan farklı https `GAMES_ORIGIN`, `SMTP_HOST`, örnek değer olmayan rastgele `BETTER_AUTH_SECRET`. `STORAGE_DRIVER=s3` seçilirse kova adı ve anahtarlar zorunludur. `DATA_RETENTION_MONTHS` isteğe bağlıdır; boşken otomatik silme kapalıdır, 6 aydan kısa süre kabul edilmez. `CLAMAV_HOST`/`CLAMAV_PORT` isteğe bağlıdır; tanımlanırsa transkript, materyal ve oyun ZIP'leri taranır. Demo verisi (`npm run db:seed`) üretimde çalışmayı reddeder; demo şifresi yalnızca geliştirme `.env` dosyasındadır.

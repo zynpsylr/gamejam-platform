@@ -48,3 +48,10 @@ Bu rapor bir kod incelemesi ve otomatik testlerin sonucudur; harici bir sızma t
 - SMTP hesabı (SPF/DKIM).
 - Düzenli veritabanı ve dosya yedeği: [BACKUP.md](BACKUP.md).
 - İsteğe bağlı: harici sızma testi.
+
+## 26 Aralık 2026 eklemeleri
+
+- Transkript, eğitim materyali ve oyun ZIP'leri `CLAMAV_HOST` tanımlıysa ClamAV ile taranır; tarama yapılamazsa dosya kabul edilmez. Gerçek bir clamd ile deneme yapılmadı.
+- Kullanıcı açık oturumlarını görüp kapatabilir; başka kullanıcının oturumuna erişim testle engellenir.
+- Denetim kaydı ekranı yalnızca sistem yöneticisine açıktır ve salt okunurdur.
+- Jüri adları yalnızca izinle ve sonuçlar yayınlandıktan sonra görünür.
