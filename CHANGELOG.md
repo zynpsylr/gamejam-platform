@@ -2,6 +2,7 @@
 
 ## Yayınlanmamış
 
+- Bütün oyun sayfaları aynı düzende: küçük kapak ve yanında oyunu açan düğme. Sitede oynanan HTML5 oyunlar sayfaya gömülmez, "Oyunu oyna" ile yeni sekmede yalıtılmış açılır.
 - Örnek kişilere (`@kamp.test`) e-posta gönderilmez; gönderen hesaba "adrese ulaşılamadı" iletileri dönmez.
 - Altbilgideki dinozor şeridi oynanabilir: boşluk veya dokunmayla zıplama, engeller, skor ve yeniden başlatma.
 - Giriş ekranında altı rol için şifresiz "Demo hesaplar" kutusu (`DEMO_LOGIN`, varsayılan kapalı). Ayrı ve sınırlı bir demo yöneticisi; kapatılınca üretimde bütün demo erişimi biter.

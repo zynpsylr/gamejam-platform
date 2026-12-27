@@ -7,24 +7,24 @@ import { eventIdBySlug, login, resetRateLimits, testDbQuery } from "./helpers";
 test.beforeEach(resetRateLimits);
 const visible = (page: import("@playwright/test").Page, text: string | RegExp) => page.getByText(text).filter({ visible: true }).first();
 
-test("yayınlanmış oyun galeride; HTML5 oyun yalıtılmış çerçevede çalışır, imzasız/kurcalanmış adres 404", async ({ page, request }) => {
+const FORBIDDEN_SANDBOX = ["allow-same-origin", "allow-top-navigation", "allow-popups", "allow-forms", "allow-modals"];
+
+test("yayınlanmış HTML5 oyunun sayfası da küçük kapaklı düzendedir; oyun yeni sekmede yalıtılmış çalışır, imzasız/kurcalanmış adres 404", async ({ page, request }) => {
   await page.goto("/games");
   await page.goto((await page.getByRole("link", { name: /Kum Saati Feneri/ }).filter({ visible: true }).first().getAttribute("href"))!);
   await expect(page.getByRole("heading", { name: "Kum Saati Feneri", level: 1 }).filter({ visible: true })).toBeVisible();
-  const iframe = page.locator("iframe[title='Kum Saati Feneri — oyun']").filter({ visible: true }).first();
-  const sandbox = await iframe.getAttribute("sandbox");
-  expect(sandbox).toContain("allow-scripts");
-  for (const forbidden of ["allow-same-origin", "allow-top-navigation", "allow-popups", "allow-forms", "allow-modals"]) expect(sandbox).not.toContain(forbidden);
-  const src = (await iframe.getAttribute("src"))!;
-  const frame = page.frameLocator("iframe[title='Kum Saati Feneri — oyun'] >> visible=true").first();
-  await expect(frame.locator("canvas#game")).toBeVisible();
-  // Oyun çerçevesi opak origin'dedir: ana sayfanın DOM'una ve çerezlerine erişemez.
-  const handle = await iframe.elementHandle();
-  const inner = await handle!.contentFrame();
-  expect(await inner!.evaluate(() => { try { return window.parent.document.title; } catch { return "engellendi"; } })).toBe("engellendi");
-  expect(await inner!.evaluate(() => { try { return document.cookie; } catch { return "engellendi"; } })).toBe("engellendi");
+  await expect(page.getByRole("img", { name: "Kum Saati Feneri kapak görseli" }).filter({ visible: true })).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  const play = page.getByRole("link", { name: "Oyunu oyna" }).filter({ visible: true });
+  await expect(play).toHaveAttribute("rel", /noopener/);
+  const src = new URL((await play.getAttribute("href"))!, page.url()).href;
+  const [gamePage] = await Promise.all([page.waitForEvent("popup"), play.click()]);
+  await expect(gamePage.locator("canvas#game")).toBeVisible();
+  // Oyun sekmesi opak origin'dedir: siteyi açan sayfaya ve çerezlere erişemez.
+  expect(await gamePage.evaluate(() => window.opener)).toBeNull();
+  expect(await gamePage.evaluate(() => { try { return document.cookie; } catch { return "engellendi"; } })).toBe("engellendi");
   // Oyun betiği CSP altında gerçekten çalışıyor: fener (turuncu) tuvale çizilmiş.
-  await expect.poll(() => inner!.evaluate(() => {
+  await expect.poll(() => gamePage.evaluate(() => {
     const c = document.getElementById("game") as HTMLCanvasElement;
     const d = c.getContext("2d")!.getImageData(0, c.height - 14, c.width, 1).data;
     for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 138) return true;
@@ -35,6 +35,7 @@ test("yayınlanmış oyun galeride; HTML5 oyun yalıtılmış çerçevede çalı
   expect(response.status()).toBe(200);
   const csp = response.headers()["content-security-policy"];
   expect(csp).toContain("sandbox allow-scripts");
+  for (const forbidden of FORBIDDEN_SANDBOX) expect(csp).not.toContain(forbidden);
   expect(csp).toContain("frame-ancestors");
   expect(response.headers()["x-frame-options"]).toBeUndefined();
   const tampered = src.replace(/\/(\d{10})\.([\w-]{32})\//, (_m, exp) => `/${exp}.${"A".repeat(32)}/`);
@@ -69,6 +70,9 @@ test("takım HTML5 derlemesi yükler ve nihai teslim yapar; organizatör yayınl
     await page.getByRole("button", { name: "Nihai teslim olarak gönder" }).filter({ visible: true }).first().click();
     await expect(visible(page, /Teslim edildi · 1\. sürüm/)).toBeVisible();
     await expect(page.frameLocator("iframe[title='Saat Kedisi Koşusu — oyun'] >> visible=true").first().locator("canvas#game")).toBeVisible();
+    const sandbox = await page.locator("iframe[title='Saat Kedisi Koşusu — oyun']").filter({ visible: true }).first().getAttribute("sandbox");
+    expect(sandbox).toContain("allow-scripts");
+    for (const forbidden of FORBIDDEN_SANDBOX) expect(sandbox).not.toContain(forbidden);
 
     // Harici sayfada yayınlanan oyun bağlantıyla yeni sürüm olur; nihai teslim takım seçmeden değişmez.
     await page.getByLabel("Oyun sayfası bağlantısı").fill("https://example.com/itch-io/saat-kedisi");

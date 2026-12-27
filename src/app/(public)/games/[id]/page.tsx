@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { Container } from "@/components/layout/container";
 import { LoadingState } from "@/components/shared/states";
 import { ExternalGame } from "@/components/game/external-game";
-import { GameFrame } from "@/components/game/game-frame";
+import { GameLaunch } from "@/components/game/game-launch";
 import { GameVotePanel } from "@/components/game/vote-panel";
 import { or404, uuidParamOr404 } from "@/lib/route";
 import { getPublicGame } from "@/modules/games/queries";
@@ -25,6 +25,7 @@ async function GameContent({ params }: Pick<PageProps<"/games/[id]">, "params">)
   await connection();
   const id = uuidParamOr404((await params).id);
   const game = await or404(getPublicGame(id));
+  const coverUrl = game.coverKey ? `/media/games/${game.id}/${game.coverKey}` : null;
   const video = embedVideoUrl(game.videoUrl);
   return (
     <article className="py-10">
@@ -36,11 +37,10 @@ async function GameContent({ params }: Pick<PageProps<"/games/[id]">, "params">)
 
         <div className="mt-8">
           {game.playUrl ? (
-            <>
-              <GameFrame src={game.playUrl} sandbox={game.sandbox} title={game.title} />
-              <p className="mt-2 text-xs text-muted-foreground">Oyun, siteden yalıtılmış ayrı bir ortamda çalışır; hesabınıza veya site verilerine erişemez.</p>
-            </>
-          ) : game.externalUrl ? <ExternalGame url={game.externalUrl} title={game.title} coverUrl={game.coverKey ? `/media/games/${game.id}/${game.coverKey}` : null} /> : null}
+            <GameLaunch url={game.playUrl} title={game.title} coverUrl={coverUrl} label="Oyunu oyna">
+              Oyun yeni sekmede, siteden yalıtılmış ayrı bir ortamda açılır; hesabınıza veya site verilerine erişemez.
+            </GameLaunch>
+          ) : game.externalUrl ? <ExternalGame url={game.externalUrl} title={game.title} coverUrl={coverUrl} /> : null}
         </div>
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_18rem]">
@@ -81,7 +81,6 @@ async function GameContent({ params }: Pick<PageProps<"/games/[id]">, "params">)
               <h2 id="baglantilar" className="mb-1 font-semibold">Bağlantılar</h2>
               {game.githubUrl ? <a href={game.githubUrl} target="_blank" rel="noopener noreferrer" className="underline">GitHub deposu</a> : null}
               {game.downloadUrl ? <a href={game.downloadUrl} target="_blank" rel="noopener noreferrer" className="underline">Masaüstü sürümünü indir (harici sayfa)</a> : null}
-              {game.playUrl ? <a href={game.playUrl} target="_blank" rel="noopener noreferrer" className="underline">Tam sayfada oyna</a> : null}
               {game.externalUrl ? <a href={game.externalUrl} target="_blank" rel="noopener noreferrer" className="underline">Oyun sayfası (harici)</a> : null}
               {!game.githubUrl && !game.downloadUrl && !game.externalUrl ? <span className="text-muted-foreground">Ek bağlantı yok.</span> : null}
             </section>
