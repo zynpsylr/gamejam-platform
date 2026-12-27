@@ -18,6 +18,7 @@ test.describe("demo hesaplar kutusu", () => {
       // Akışla gelen içerik yerine oturana kadar sayfada gizli bir kopyası bulunur; yalnızca görünene bakılır.
       const heading = page.getByText("Demo hesaplar").filter({ visible: true });
       await expect(heading).toBeVisible();
+      await expect(page.getByText("Siteyi bu bölümden şifresiz deneyebilirsiniz.").filter({ visible: true })).toBeVisible();
       await expect(role).toBeHidden();
       await heading.click();
       await role.click();

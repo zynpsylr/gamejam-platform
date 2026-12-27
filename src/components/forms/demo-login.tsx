@@ -31,10 +31,13 @@ export function DemoLogin() {
   return (
     <details className="group mt-6 border-t-2 border-border pt-4">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1 font-semibold hover:text-link [&::-webkit-details-marker]:hidden">
-        Demo hesaplar
+        <span>
+          <span className="block">Demo hesaplar</span>
+          <span className="block text-sm font-normal text-muted-foreground">Siteyi bu bölümden şifresiz deneyebilirsiniz.</span>
+        </span>
         <ChevronDown aria-hidden="true" size={18} className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
-      <p className="mb-3 mt-1 text-sm text-muted-foreground">Bir role tıkla, şifresiz gir. Rol değiştirmek için çıkış yapıp buraya dön.</p>
+      <p className="mb-3 mt-1 text-sm text-muted-foreground">Bir role tıkla. Rol değiştirmek için çıkış yapıp buraya dön.</p>
       {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
       <ul className="grid gap-2">
         {DEMO_ACCOUNTS.map(({ role, label, hint }) => (
