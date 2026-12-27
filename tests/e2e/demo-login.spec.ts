@@ -36,6 +36,6 @@ test.describe("demo hesaplar kutusu", () => {
 
   test("başvuru formu demo sitesinde gerçek bilgi girilmemesi için uyarır", async ({ page }) => {
     await page.goto("/events/oyun-gelistirme-kampi-2027/apply");
-    await expect(page.getByText("Bu bir demo sitesidir")).toBeVisible();
+    await expect(page.getByText("Bu bir demo sitesidir").filter({ visible: true })).toBeVisible();
   });
 });
