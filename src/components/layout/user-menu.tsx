@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { LayoutDashboard, LogOut, Settings2 } from "lucide-react";
-import { authClient } from "@/lib/auth-client";
+import { signOutToLogin } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,7 +25,6 @@ function initials(name: string) {
 }
 
 export function UserMenu({ user }: { user: MenuUser }) {
-  const router = useRouter();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -57,11 +55,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
         ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onSelect={async () => {
-            await authClient.signOut();
-            router.push("/login");
-            router.refresh();
-          }}
+          onSelect={() => signOutToLogin()}
         >
           <LogOut /> Çıkış yap
         </DropdownMenuItem>

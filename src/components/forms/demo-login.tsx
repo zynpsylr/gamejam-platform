@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { DEMO_ACCOUNTS, type DemoRole } from "@/config/demo-accounts";
@@ -15,10 +15,14 @@ export function DemoLogin() {
   const [pending, setPending] = useState<DemoRole | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Girişten sonra bu sayfa silinmez, gizlenir (cacheComponents). Gizlenirken sıfırlanmazsa geri dönüldüğünde düğmeler kilitli kalır.
+  useLayoutEffect(() => () => setPending(null), []);
+
   async function signIn(role: DemoRole) {
     setPending(role);
     setError(null);
-    const { error: failure } = await authClient.$fetch("/demo/sign-in", { method: "POST", body: { role } });
+    // Bağlantı koparsa istek hata fırlatır; bu durumda da düğmeler yeniden açılmalıdır.
+    const { error: failure } = await authClient.$fetch("/demo/sign-in", { method: "POST", body: { role } }).catch(() => ({ error: { status: 0 } }));
     if (failure) {
       setPending(null);
       setError(failure.status === 429 ? "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin." : "Demo hesabı açılamadı. Lütfen biraz sonra tekrar deneyin.");
