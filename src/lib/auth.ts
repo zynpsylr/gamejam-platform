@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { SITE_NAME } from "@/config/site";
 import { db } from "@/lib/db";
 import { demoSignIn, isBlockedDemoAccount } from "@/lib/demo";
 import { env } from "@/lib/env";
@@ -15,7 +16,7 @@ export const ACCOUNT_ACTIVATION_TTL_SECONDS = 60 * 60 * 72; // 72 saat
 const config = env();
 
 export const auth = betterAuth({
-  appName: "Oyun Geliştirme Kampı",
+  appName: SITE_NAME,
   baseURL: config.APP_URL,
   secret: config.BETTER_AUTH_SECRET,
   trustedOrigins: [config.APP_URL],

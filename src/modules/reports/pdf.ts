@@ -1,4 +1,5 @@
 import "server-only";
+import { SITE_NAME } from "@/config/site";
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { loadPdfFonts } from "@/lib/pdf";
@@ -18,7 +19,7 @@ export async function renderReportPdf(report: EventReport, generatedAt = new Dat
   let page = doc.addPage([595.28, 841.89]);
   let y = 790;
   const header = () => {
-    page.drawText("Balıkesir Üniversitesi · Oyun Geliştirme Kampı", { x: 50, y, size: 9, font: regular, color: muted });
+    page.drawText(`Balıkesir Üniversitesi · ${SITE_NAME}`, { x: 50, y, size: 9, font: regular, color: muted });
     y -= 26;
   };
   header();

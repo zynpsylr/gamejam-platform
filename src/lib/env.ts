@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { SITE_NAME } from "@/config/site";
 
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 
@@ -47,7 +48,7 @@ const envSchema = z
       .transform((value) => value === "true"),
     SMTP_USER: z.preprocess(emptyToUndefined, z.string().optional()),
     SMTP_PASSWORD: z.preprocess(emptyToUndefined, z.string().optional()),
-    MAIL_FROM: z.string().min(1).default("Oyun Gelistirme Kampi <no-reply@localhost>"),
+    MAIL_FROM: z.string().min(1).default(`${SITE_NAME} <no-reply@localhost>`),
   })
   .superRefine((value, ctx) => {
     if (value.STORAGE_DRIVER === "s3") {

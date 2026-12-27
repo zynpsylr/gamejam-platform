@@ -2,6 +2,7 @@
 
 ## Yayınlanmamış
 
+- Sitenin adı "Balıkesir Game Jam" oldu (sekme başlığı, üst menü, altbilgi, e-posta, rapor ve belgeler). Next.js simgesinin yerine piksel oyun kolu simgesi geldi.
 - Demo hesabından çıkıp başka role geçerken giriş kutusunun "Giriliyor…" yazısında kilitli kalması düzeltildi. Çıkış artık giriş ekranını baştan yükler; önceki kullanıcının ekranları ve forma yazdığı bilgiler sekmede kalmaz.
 - Bütün oyun sayfaları aynı düzende: küçük kapak ve yanında oyunu açan düğme. Sitede oynanan HTML5 oyunlar sayfaya gömülmez, "Oyunu oyna" ile yeni sekmede yalıtılmış açılır.
 - Örnek kişilere (`@kamp.test`) e-posta gönderilmez; gönderen hesaba "adrese ulaşılamadı" iletileri dönmez.

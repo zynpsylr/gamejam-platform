@@ -2,6 +2,7 @@ import "server-only";
 import { PDFDocument, degrees, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
+import { SITE_NAME } from "@/config/site";
 import { hexToRgb, loadPdfFonts as loadFonts, wrapText as wrap } from "@/lib/pdf";
 import { env } from "@/lib/env";
 import { formatDate } from "@/utils/format";
@@ -17,7 +18,7 @@ export async function renderCertificatePdf(c: CertificatePdfInput) {
   doc.registerFontkit(fontkit);
   doc.setTitle(`${c.title} · ${c.recipientName}`);
   doc.setSubject(c.eventName);
-  doc.setProducer("BAÜN Oyun Geliştirme Kampı platformu");
+  doc.setProducer(SITE_NAME);
   doc.setCreationDate(c.issuedAt);
   doc.setModificationDate(c.issuedAt);
   const [regularBytes, boldBytes] = await loadFonts();
