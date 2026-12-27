@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { DEMO_ACCOUNTS, type DemoRole } from "@/config/demo-accounts";
 import { authClient } from "@/lib/auth-client";
 import { Alert } from "@/components/ui/alert";
@@ -28,8 +29,11 @@ export function DemoLogin() {
   }
 
   return (
-    <section aria-labelledby="demo-login-title" className="mt-6 border-t-2 border-border pt-5">
-      <h2 id="demo-login-title" className="font-semibold">Demo hesaplar</h2>
+    <details className="group mt-6 border-t-2 border-border pt-4">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1 font-semibold hover:text-link [&::-webkit-details-marker]:hidden">
+        Demo hesaplar
+        <ChevronDown aria-hidden="true" size={18} className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+      </summary>
       <p className="mb-3 mt-1 text-sm text-muted-foreground">Bir role tıkla, şifresiz gir. Rol değiştirmek için çıkış yapıp buraya dön.</p>
       {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
       <ul className="grid gap-2">
@@ -49,6 +53,6 @@ export function DemoLogin() {
         ))}
       </ul>
       <p className="mt-3 text-xs text-muted-foreground">Bu hesapları herkes kullanabilir ve içerikleri herkes görür. Gerçek kişisel bilgi veya belge girme.</p>
-    </section>
+    </details>
   );
 }

@@ -14,7 +14,13 @@ test.describe("demo hesaplar kutusu", () => {
   ]) {
     test(`${button} rolüyle tek tıkla girilir ve yetkiler aynen geçerlidir`, async ({ page }) => {
       await page.goto("/login");
-      await page.getByRole("region", { name: "Demo hesaplar" }).getByRole("button", { name: new RegExp("^" + button) }).click();
+      const role = page.getByRole("button", { name: new RegExp("^" + button) });
+      // Akışla gelen içerik yerine oturana kadar sayfada gizli bir kopyası bulunur; yalnızca görünene bakılır.
+      const heading = page.getByText("Demo hesaplar").filter({ visible: true });
+      await expect(heading).toBeVisible();
+      await expect(role).toBeHidden();
+      await heading.click();
+      await role.click();
       await expect(page).toHaveURL(/\/dashboard/);
       await expect(page.getByText(name).first()).toBeVisible();
       await page.goto(allowed);

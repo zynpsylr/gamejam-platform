@@ -64,7 +64,7 @@ npm run db:seed
 
 ### Şifresiz deneme: "Demo hesaplar" kutusu
 
-`DEMO_LOGIN=true` iken giriş ekranında altı rol (yönetici, organizatör, eğitmen, yardımcı eğitmen, jüri, öğrenci) için tek tıkla giriş kutusu çıkar. Siteyi açan **herkes** bu hesapları kullanabilir; bu yüzden:
+`DEMO_LOGIN=true` iken giriş ekranında altı rol (yönetici, organizatör, eğitmen, yardımcı eğitmen, jüri, öğrenci) için kapalı duran bir "Demo hesaplar" başlığı çıkar; tıklayınca açılır ve role basınca giriş yapılır. Siteyi açan **herkes** bu hesapları kullanabilir; bu yüzden:
 
 - Yalnızca ödev/demo sunucusunda açın. Varsayılan `false`'tur.
 - Demo yöneticisi ayrı bir hesaptır (`yonetici.demo@kamp.test`, şifresi yoktur). Yalnızca `@kamp.test` ile biten örnek hesapları yönetir: sizin yönetici hesabınıza, demo giriş hesaplarına ve gerçek e-posta adreslerine dokunamaz, gerçek adresleri kullanıcı ekranında göremez.
