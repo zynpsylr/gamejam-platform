@@ -56,7 +56,7 @@ Kaynak: `docs/REQUIREMENTS.md` ve proje sahibinin 19 aşamalı gereksinim listes
 | §11 Dosya ve medya | ✅ | `lib/storage.ts`, `lib/storage-backend.ts` (yerel disk veya S3; gerçek sağlayıcıyla denenmedi), `lib/virus-scan.ts` (isteğe bağlı ClamAV), `modules/uploads`, `modules/games/build.ts`, izole oyun origin'i |
 | §12 E-posta ve arka plan işleri | ✅ | Kalıcı kuyruk `email_outbox`, `npm run mail:worker`, yeniden deneme, tekilleştirme |
 | §13 Güvenlik | ✅ | THREAT_MODEL.md, SECURITY_REPORT.md; veri saklama: `modules/retention` (süreyi kurum belirler) |
-| §14 Performans ve test | ✅ | Sayfalama, sunucu filtreleme; 268 Vitest + 59 Playwright testi geçti; PERFORMANCE_REPORT.md |
+| §14 Performans ve test | ✅ | Sayfalama, sunucu filtreleme; 277 Vitest + 66 Playwright testi geçti; PERFORMANCE_REPORT.md |
 
 ## Proje sahibinin 19 aşamalı listesi
 

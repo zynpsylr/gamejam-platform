@@ -6,9 +6,9 @@ Son koşu: 26 Aralık 2026, `claude/project-thread-9owr1q` dalı. Bu rapordaki t
 | --- | --- |
 | `npm run lint` | Temiz (0 hata, 0 uyarı) |
 | `npm run typecheck` | 0 hata |
-| `npm run test` (Vitest, gerçek `gamejam_test` PostgreSQL veritabanı) | **51 dosya, 268 test, 268 geçti** (ayrı veritabanlarında üç paralel parça, `TEST_DATABASE_URL`) |
+| `npm run test` (Vitest, gerçek `gamejam_test` PostgreSQL veritabanı) | **52 dosya, 277 test, 277 geçti** (27 Aralık 2026) |
 | `npm run build` (üretim derlemesi, `.env.test` ile) | Başarılı |
-| `npm run test:e2e` (Playwright, Chromium, `next start` üzerinde, seed verisiyle) | **59 test, 59 geçti** (dört paralel parça, `E2E_ENV_FILE`) |
+| `npm run test:e2e` (Playwright, Chromium, `next start` üzerinde, seed verisiyle) | **66 test, 66 geçti** (üç paralel parça, `E2E_ENV_FILE`) |
 | `npm run test:perf` | 9 sayfa, 1.800 istek, 0 hata ([PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md)) |
 
 **Kararsız test notu:** `tests/e2e/jury.spec.ts` içindeki "organizatör ölçüt ve atama yapar…" testi 22 Aralık'ta 4 tam koşuda "Taslak kaydedildi." mesajını 5 saniyede göremeyerek düştü. Hata anında form etkin ve puan girili, ama mesaj yoktu. Test tek başına ve alt kümelerle her seferinde geçti.

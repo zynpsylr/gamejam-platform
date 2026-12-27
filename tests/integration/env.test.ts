@@ -28,4 +28,12 @@ describe("ortam yapılandırması", () => {
     expect(issues({ ...prod, DATA_RETENTION_MONTHS: "24" })).toEqual([]);
     expect(issues({ ...prod, DATA_RETENTION_MONTHS: "1" })).toEqual(["DATA_RETENTION_MONTHS"]);
   });
+  it("tek tıkla demo girişi varsayılan olarak kapalıdır, yalnızca açıkça true yazılınca açılır", () => {
+    const demoLogin = (value?: string) => parseEnv({ ...prod, ...(value === undefined ? {} : { DEMO_LOGIN: value }) }).data?.DEMO_LOGIN;
+    expect(demoLogin()).toBe(false);
+    expect(demoLogin("")).toBe(false);
+    expect(demoLogin("false")).toBe(false);
+    expect(demoLogin("true")).toBe(true);
+    expect(issues({ ...prod, DEMO_LOGIN: "evet" })).toEqual(["DEMO_LOGIN"]);
+  });
 });

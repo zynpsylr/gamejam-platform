@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import type { Role } from "@/generated/prisma/enums";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isBlockedDemoAccount } from "@/lib/demo";
 import { ForbiddenError, NotFoundError, UnauthorizedError } from "@/lib/errors";
 
 /** Oturumdaki kullanıcının yetki kontrolleri için gereken dar görünümü. */
@@ -20,7 +21,7 @@ export async function loadActor(userId: string): Promise<Actor | null> {
     where: { id: userId },
     select: { id: true, name: true, email: true, isActive: true, roles: { select: { role: true } } },
   });
-  if (!user || !user.isActive) return null;
+  if (!user || !user.isActive || isBlockedDemoAccount(user.email)) return null;
   return { id: user.id, name: user.name, email: user.email, globalRoles: user.roles.map((r) => r.role) };
 }
 

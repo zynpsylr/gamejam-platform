@@ -2,6 +2,7 @@
 
 ## Yayınlanmamış
 
+- Giriş ekranında altı rol için şifresiz "Demo hesaplar" kutusu (`DEMO_LOGIN`, varsayılan kapalı). Ayrı ve sınırlı bir demo yöneticisi; kapatılınca üretimde bütün demo erişimi biter.
 - Vercel'de yayınlama desteği: özel Vercel Blob deposu, büyük dosyaların tarayıcıdan doğrudan yüklenmesi, işlem sonrası e-posta gönderimi ve zamanlanmış çağrılar (`/api/cron`), `vercel.json`.
 - Demo verisi seçili dosya deposuna yazılır (yerel disk, S3 veya Vercel Blob).
 - Galeri: paylaşımda takım etiketleme (takımlar açıklandıktan sonra); takım üyeleri etiketi kaldırabilir.

@@ -4,6 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/lib/db";
+import { demoSignIn, isBlockedDemoAccount } from "@/lib/demo";
 import { env } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
 
@@ -56,6 +57,7 @@ export const auth = betterAuth({
     max: 100,
     customRules: {
       "/sign-in/email": { window: 60, max: 10 },
+      "/demo/sign-in": { window: 60, max: 30 },
       "/request-password-reset": { window: 300, max: 5 },
       "/reset-password": { window: 300, max: 10 },
     },
@@ -69,8 +71,8 @@ export const auth = betterAuth({
     session: {
       create: {
         before: async (session) => {
-          const user = await db.user.findUnique({ where: { id: session.userId }, select: { isActive: true } });
-          if (!user?.isActive) {
+          const user = await db.user.findUnique({ where: { id: session.userId }, select: { isActive: true, email: true } });
+          if (!user?.isActive || isBlockedDemoAccount(user.email)) {
             throw new APIError("FORBIDDEN", { code: "ACCOUNT_INACTIVE", message: "Hesabınız aktif değil. Lütfen yöneticinizle iletişime geçin." });
           }
         },
@@ -78,7 +80,7 @@ export const auth = betterAuth({
     },
   },
   // Server action içinden yapılan auth çağrılarında cookie'lerin set edilmesi için (en sonda olmalı).
-  plugins: [nextCookies()],
+  plugins: [demoSignIn(), nextCookies()],
 });
 
 /**

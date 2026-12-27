@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { createActivationToken, ACCOUNT_ACTIVATION_TTL_SECONDS } from "@/lib/auth";
 import { type Actor, requireSystemAdmin } from "@/lib/authorization";
 import { ConflictError, NotFoundError, ValidationError, isUniqueViolation } from "@/lib/errors";
+import { assertDemoCanManage } from "@/lib/demo";
 import { env } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
 import { writeAudit } from "@/modules/audit/service";
@@ -42,6 +43,7 @@ async function sendActivationEmail(actor: Actor, user: { id: string; name: strin
 export async function createUser(actor: Actor, raw: unknown) {
   requireSystemAdmin(actor);
   const input = createUserSchema.parse(raw);
+  assertDemoCanManage(actor, input.email);
   let user;
   try {
     user = await db.$transaction(async (tx) => {
@@ -72,8 +74,9 @@ export async function createUser(actor: Actor, raw: unknown) {
 export async function updateUser(actor: Actor, userId: string, raw: unknown) {
   requireSystemAdmin(actor);
   const input = updateUserSchema.parse(raw);
-  const existing = await db.user.findUnique({ where: { id: userId }, select: { id: true } });
+  const existing = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
   if (!existing) throw new NotFoundError("Kullanıcı bulunamadı.");
+  assertDemoCanManage(actor, existing.email);
   return db.$transaction(async (tx) => {
     const user = await tx.user.update({ where: { id: userId }, data: input });
     await writeAudit(tx, { actorId: actor.id, action: "user.updated", entityType: "User", entityId: userId });
@@ -87,6 +90,7 @@ export async function setUserActive(actor: Actor, userId: string, active: boolea
   if (userId === actor.id && !active) throw new ConflictError("Kendi hesabınızı pasifleştiremezsiniz.");
   const user = await db.user.findUnique({ where: { id: userId }, include: { roles: true } });
   if (!user) throw new NotFoundError("Kullanıcı bulunamadı.");
+  assertDemoCanManage(actor, user.email);
   if (user.isActive === active) return user;
 
   return db.$transaction(async (tx) => {
@@ -112,8 +116,9 @@ async function assertAnotherActiveAdmin(tx: Parameters<typeof writeAudit>[0], ex
 export async function setSystemAdmin(actor: Actor, userId: string, grant: boolean) {
   requireSystemAdmin(actor);
   if (userId === actor.id && !grant) throw new ConflictError("Kendi yöneticilik rolünüzü kaldıramazsınız.");
-  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, isActive: true } });
+  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true, isActive: true } });
   if (!user) throw new NotFoundError("Kullanıcı bulunamadı.");
+  assertDemoCanManage(actor, user.email);
   if (grant && !user.isActive) throw new ConflictError("Pasif kullanıcıya rol verilemez.");
 
   await db.$transaction(async (tx) => {
@@ -141,6 +146,7 @@ export async function resendActivation(actor: Actor, userId: string) {
     select: { id: true, name: true, email: true, isActive: true, accounts: { where: { providerId: "credential" }, select: { id: true } } },
   });
   if (!user) throw new NotFoundError("Kullanıcı bulunamadı.");
+  assertDemoCanManage(actor, user.email);
   if (!user.isActive) throw new ConflictError("Pasif kullanıcıya aktivasyon bağlantısı gönderilemez.");
   if (user.accounts.length > 0) throw new ConflictError("Kullanıcı hesabını zaten etkinleştirmiş. Gerekirse şifre sıfırlama kullanılabilir.");
   return sendActivationEmail(actor, user);

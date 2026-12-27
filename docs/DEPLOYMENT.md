@@ -57,10 +57,22 @@ Teslimde demo rol hesapları ve üç örnek etkinlik istendiği için, **gerçek
 ALLOW_DEMO_SEED=true
 SEED_ADMIN_EMAIL=...        # sizin yönetici hesabınız
 SEED_ADMIN_PASSWORD=...     # yalnızca sizde kalır
-SEED_DEMO_PASSWORD=...      # rol hesapları (organizatör, eğitmen, jüri, katılımcı); teslimde paylaşılır, yönetici şifresinden farklı olmalı
+SEED_DEMO_PASSWORD=...      # rol hesaplarının şifresi; yönetici şifresinden farklı olmalı. DEMO_LOGIN açıkken paylaşmanız gerekmez
 
 npm run db:seed
 ```
+
+### Şifresiz deneme: "Demo hesaplar" kutusu
+
+`DEMO_LOGIN=true` iken giriş ekranında altı rol (yönetici, organizatör, eğitmen, yardımcı eğitmen, jüri, öğrenci) için kapalı duran bir "Demo hesaplar" başlığı çıkar; tıklayınca açılır ve role basınca giriş yapılır. Siteyi açan **herkes** bu hesapları kullanabilir; bu yüzden:
+
+- Yalnızca ödev/demo sunucusunda açın. Varsayılan `false`'tur.
+- Demo yöneticisi ayrı bir hesaptır (`yonetici.demo@kamp.test`, şifresi yoktur). Yalnızca `@kamp.test` ile biten örnek hesapları yönetir: sizin yönetici hesabınıza, demo giriş hesaplarına ve gerçek e-posta adreslerine dokunamaz, gerçek adresleri kullanıcı ekranında göremez.
+- Giriş kutusunda ve başvuru formunda "gerçek kişisel bilgi girme" uyarısı gösterilir.
+- Ziyaretçiler örnek içeriği değiştirebilir. Örnek veriyi baştan kurmak için boş bir veritabanıyla yeniden yükleyin; seed komutu eklenen içeriği silmez.
+- **Değerlendirme bitince** `DEMO_LOGIN` değerini `false` yapın (Vercel'de ardından Redeploy). Kutu kalkar, giriş adresi 404 döner, demo hesapları şifreyle de çalışmaz ve açık demo oturumları geçersiz olur.
+
+Örnek tarihler verinin yüklendiği güne göre hesaplanır: açık başvuru yüklemeden 20 gün sonra kapanır. Teslim gününe yakın yükleyin ya da `ALLOW_DEMO_SEED=true` ile yeniden yayınlayıp tarihleri tazeleyin.
 
 Bu sunucuda `npm run admin:create` gerekmez. Komut uygulamayla aynı sistem kullanıcısıyla çalıştırılmalıdır (dosyalar seçili depoya, varsayılan olarak `STORAGE_DIR` altına yazılır). `@kamp.test` adresleri gerçek değildir: onlara giden e-postalar ulaşmaz ve kuyrukta "başarısız" görünür. Gerçek etkinliğe geçerken boş bir veritabanıyla başlayın.
 
@@ -94,9 +106,9 @@ CRON_SECRET=<en az 16 karakterlik ayrı bir rastgele değer>
 SMTP_HOST=... SMTP_PORT=587 SMTP_SECURE=false SMTP_USER=... SMTP_PASSWORD=... MAIL_FROM="Game Jam <...>"
 ```
 
-   `NODE_ENV` eklemeyin: derleme araçları kurulmaz. Demo/teslim sitesi için yukarıdaki dört demo değişkenini de ekleyin; örnek veri derleme sırasında yüklenir.
+   `NODE_ENV` eklemeyin: derleme araçları kurulmaz. Demo/teslim sitesi için yukarıdaki dört demo değişkenini ve `DEMO_LOGIN=true` satırını da ekleyin; örnek veri derleme sırasında yüklenir.
 6. **Deployments → Redeploy**. Derleme önce migration'ları uygular (`npm run vercel-build`).
-7. Demo verisi yüklendiyse `ALLOW_DEMO_SEED` ve `SEED_*` değişkenlerini silin. Kalırsa her yayında demo hesapların şifreleri yeniden yazılır.
+7. Demo verisi yüklendiyse `ALLOW_DEMO_SEED` ve `SEED_*` değişkenlerini silin. Kalırsa her yayında demo hesapların şifreleri yeniden yazılır. `DEMO_LOGIN` değerlendirme bitene kadar kalır, sonra `false` yapılır.
 
 Bundan sonra `main` dalına birleştirilen her değişiklik kendiliğinden yayınlanır. Pull request'ler için önizleme derlemesi kapalıdır (`ignoreCommand`): önizleme canlı veritabanına bağlanmasın.
 
@@ -191,4 +203,4 @@ Oyun alan adına yalnızca `/play/` yönlendirilir. Uygulama bu istekleri de yal
 - [ ] `systemctl status gamejam-worker` çalışıyor; `/admin/email-templates` → Gönderim kuyruğunda başarısız kayıt yok
 - [ ] Bir test oyunu yüklendi; oyun `GAMES_ORIGIN` alan adında açılıyor
 - [ ] Yedekleme betiği kuruldu ve bir geri yükleme denendi (BACKUP.md)
-- [ ] `.env` izinleri 600; sunucuda `SEED_*` ve `ALLOW_DEMO_SEED` yok
+- [ ] `.env` izinleri 600; sunucuda `SEED_*` ve `ALLOW_DEMO_SEED` yok; gerçek etkinlikte `DEMO_LOGIN` yok veya `false`
