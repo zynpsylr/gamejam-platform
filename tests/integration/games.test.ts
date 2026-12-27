@@ -119,7 +119,7 @@ describe("oyun teslimi", () => {
     await reviewPublication(organizer, game.id, { status: "APPROVED", version: game.version });
     const pub = await getPublicGame(game.id);
     expect(pub.playUrl).toMatch(new RegExp(`/play/${v1.id}/\\d{10}\\.[\\w-]{32}/index\\.html$`));
-    expect(pub.sandbox).not.toContain("allow-same-origin");
+    expect((await getTeamGame(a, team.id)).sandbox).not.toContain("allow-same-origin");
     expect((await getGameImage(null, game.id, game.coverKey!)).isPublic).toBe(true);
     expect((await getPublicGames({ engine: "godot" })).games.map((g) => g.id)).toEqual([game.id]);
     expect((await getPublicGames({ q: "yok-boyle-oyun" })).games).toHaveLength(0);

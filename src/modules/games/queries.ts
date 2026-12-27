@@ -103,7 +103,7 @@ export async function getPublicGame(gameId: string) {
     },
   });
   if (!game) throw new NotFoundError("Oyun bulunamadı.");
-  return { ...game, playUrl: game.finalVersion ? playUrl(game.finalVersion, PUBLIC_TTL) : null, externalUrl: game.finalVersion?.externalUrl ?? null, sandbox: sandboxFor() };
+  return { ...game, playUrl: game.finalVersion ? playUrl(game.finalVersion, PUBLIC_TTL) : null, externalUrl: game.finalVersion?.externalUrl ?? null };
 }
 
 /**
