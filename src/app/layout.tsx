@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Sans, Jersey_10, Pixelify_Sans, Tiny5 } from "next/font/google";
+import { SITE_NAME } from "@/config/site";
 import "./globals.css";
 
 /** Piksel font: yalnızca marka kimliği ve özel başlıklar (docs/DESIGN_SYSTEM.md §4). */
@@ -15,7 +16,8 @@ const tiny = Tiny5({ variable: "--font-tiny", subsets: ["latin", "latin-ext"], w
 const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
-  title: { default: "Game Jam · Oyun Geliştirme Kampı", template: "%s · Game Jam" },
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  applicationName: SITE_NAME,
   description: "Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam etkinlik platformu.",
 };
 

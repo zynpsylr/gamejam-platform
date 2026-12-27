@@ -1,4 +1,5 @@
 import "server-only";
+import { SITE_NAME } from "@/config/site";
 import { db } from "@/lib/db";
 import { createActivationToken, ACCOUNT_ACTIVATION_TTL_SECONDS } from "@/lib/auth";
 import { type Actor, requireSystemAdmin } from "@/lib/authorization";
@@ -26,8 +27,8 @@ async function sendActivationEmail(actor: Actor, user: { id: string; name: strin
   try {
     const result = await sendMail({
       to: user.email,
-      subject: "Oyun Geliştirme Kampı hesabınızı etkinleştirin",
-      text: `Merhaba ${user.name},\n\nSizin için bir hesap oluşturuldu. Şifrenizi belirleyip hesabınızı etkinleştirmek için aşağıdaki bağlantıyı kullanın. Bağlantı ${hours} saat geçerlidir ve yalnızca bir kez kullanılabilir.\n\n${url}`,
+      subject: `${SITE_NAME} hesabınızı etkinleştirin`,
+      text: `Merhaba ${user.name},\n\n${SITE_NAME} sitesinde sizin için bir hesap oluşturuldu. Şifrenizi belirleyip hesabınızı etkinleştirmek için aşağıdaki bağlantıyı kullanın. Bağlantı ${hours} saat geçerlidir ve yalnızca bir kez kullanılabilir.\n\n${url}`,
     });
     const status: ActivationEmailStatus = result.delivered ? "sent" : result.reason === "SYNTHETIC_RECIPIENT" ? "synthetic" : "not_configured";
     await writeAudit(db, { actorId: actor.id, action: "user.activation_email_requested", entityType: "User", entityId: user.id, metadata: { status } });

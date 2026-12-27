@@ -25,7 +25,7 @@ GAMES_ORIGIN=https://oyna-gamejam.example.edu.tr
 DATABASE_URL=postgresql://gamejam_app:<parola>@db-host:5432/gamejam?sslmode=require
 STORAGE_DIR=/srv/gamejam/storage
 BETTER_AUTH_SECRET=<openssl rand -base64 32 çıktısı>
-SMTP_HOST=... SMTP_PORT=587 SMTP_SECURE=false SMTP_USER=... SMTP_PASSWORD=... MAIL_FROM="Game Jam <gamejam@example.edu.tr>"
+SMTP_HOST=... SMTP_PORT=587 SMTP_SECURE=false SMTP_USER=... SMTP_PASSWORD=... MAIL_FROM="Balıkesir Game Jam <gamejam@example.edu.tr>"
 ```
 
 `src/lib/env.ts` üretimde şunları reddeder: http adres, eksik veya `APP_URL` ile aynı `GAMES_ORIGIN`, eksik SMTP, örnek/zayıf `BETTER_AUTH_SECRET`. `SEED_ADMIN_*` üretimde tanımlanmaz; demo seed üretimde yalnızca açık izinle çalışır (aşağıda "Demo sunucusu").
@@ -103,7 +103,7 @@ GAMES_ORIGIN=https://<oyun adresi>.vercel.app
 STORAGE_DRIVER=vercel-blob
 BETTER_AUTH_SECRET=<openssl rand -base64 32 çıktısı>
 CRON_SECRET=<en az 16 karakterlik ayrı bir rastgele değer>
-SMTP_HOST=... SMTP_PORT=587 SMTP_SECURE=false SMTP_USER=... SMTP_PASSWORD=... MAIL_FROM="Game Jam <...>"
+SMTP_HOST=... SMTP_PORT=587 SMTP_SECURE=false SMTP_USER=... SMTP_PASSWORD=... MAIL_FROM="Balıkesir Game Jam <...>"
 ```
 
    `NODE_ENV` eklemeyin: derleme araçları kurulmaz. Demo/teslim sitesi için yukarıdaki dört demo değişkenini ve `DEMO_LOGIN=true` satırını da ekleyin; örnek veri derleme sırasında yüklenir.

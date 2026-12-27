@@ -1,4 +1,4 @@
-# Oyun Geliştirme Kampı ve Game Jam Yönetim Platformu
+# Balıkesir Game Jam
 
 Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam etkinliklerinin başvurudan arşive kadar yönetildiği web uygulaması.
 

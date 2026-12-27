@@ -240,7 +240,7 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 | `Container` | `components/layout/container.tsx` | İçerik genişliği (max 72rem) ve yatay boşluk |
 | `SectionHeader` | `components/shared/section-header.tsx` | Accent piksel karesi + başlık; `pixel` seçeneği |
 | `ThemeToggle` | `components/layout/theme-toggle.tsx` | Koyu / Açık / Sistem, seçili olan işaretli |
-| `BrandLogo` | `components/brand/brand-logo.tsx` | `full` (maskot + GAME JAM + BAUNTEK), `compact`, `mark` |
+| `BrandLogo` | `components/brand/brand-logo.tsx` | `full` (maskot + site adı + BAUNTEK), `compact`, `mark` |
 | `AnimatedDino` | `components/brand/animated-dino.tsx` | Tek maskot; genişlikle boyutlanır, oran sabit |
 | `PublicHeader`, `PublicNav`, `MobileNavigation` | `components/layout/` | Oturum durumu sunucuda okunur; aktif sayfa `aria-current` |
 | `PublicFooter` | `components/layout/public-footer.tsx` | Dinamik yıl; iletişim yalnızca yayındaki etkinliğin ayarından |
@@ -249,6 +249,8 @@ Aşama 2'de eklenecek yeni bileşenler (yalnızca ihtiyaç doğduğunda): `Event
 Menü ve footer bağlantıları `src/config/navigation.ts` içindedir. Yalnızca çalışan sayfalar eklenir.
 
 ### Bilinçli kararlar
+- Site adı "Balıkesir Game Jam" yalnızca `src/config/site.ts` içinde yazılır.
+- Sekme ve ana ekran simgesi (`src/app/favicon.ico`, `icon.png`, `apple-icon.png`) gece mavisi zeminde camgöbeği piksel oyun koludur; 16 pikselde dinozordan daha okunaklıdır.
 - BAUNTEK alanı resmi logo dosyası sağlanana kadar metindir.
 - Footer'da sosyal medya yok; doğrulanmış değer sağlanınca eklenecek. İletişim bilgisi yayındaki etkinliğin "Kontenjan ve iletişim" ayarından gelir, yoksa gösterilmez.
 - Posterler arka plan olarak kullanılmadı; kapak motifi özgün piksel karo alanıdır.

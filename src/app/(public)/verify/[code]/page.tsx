@@ -6,6 +6,7 @@ import { LoadingState } from "@/components/shared/states";
 import { Alert } from "@/components/ui/alert";
 import { verifyLookupSchema } from "@/modules/certificates/schemas";
 import { verifyCertificate } from "@/modules/certificates/queries";
+import { SITE_NAME } from "@/config/site";
 import { formatDate, formatDateTime } from "@/utils/format";
 
 export const metadata = { title: "Belge doğrulama", robots: { index: false } };
@@ -26,7 +27,7 @@ async function VerifyResult({ params }: Pick<PageProps<"/verify/[code]">, "param
           <Alert tone="danger" className="mt-6">Bu numara veya kodla kayıtlı bir belge bulunamadı. Numarayı kontrol edin.</Alert>
         ) : (
           <div className="mt-6 grid gap-4">
-            {cert.status === "VALID" ? <Alert tone="success">Bu belge geçerlidir ve Balıkesir Üniversitesi Oyun Geliştirme Kampı platformu tarafından verilmiştir.</Alert> : <Alert tone="danger">Bu belge {formatDateTime(cert.revokedAt)} tarihinde iptal edilmiştir.{cert.revokedReason ? ` Gerekçe: ${cert.revokedReason}` : ""}</Alert>}
+            {cert.status === "VALID" ? <Alert tone="success">Bu belge geçerlidir ve Balıkesir Üniversitesi {SITE_NAME} platformu tarafından verilmiştir.</Alert> : <Alert tone="danger">Bu belge {formatDateTime(cert.revokedAt)} tarihinde iptal edilmiştir.{cert.revokedReason ? ` Gerekçe: ${cert.revokedReason}` : ""}</Alert>}
             <dl className="grid gap-2 border-2 border-foreground bg-card p-5 text-sm sm:grid-cols-[10rem_1fr]">
               <dt className="text-muted-foreground">Belge no</dt><dd className="font-mono">{cert.number}</dd>
               <dt className="text-muted-foreground">Ad soyad</dt><dd className="font-semibold">{cert.recipientName}</dd>

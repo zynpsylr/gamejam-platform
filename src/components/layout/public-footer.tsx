@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Mail, Phone } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { SITE_NAME } from "@/config/site";
 import { Container } from "@/components/layout/container";
 import { DinoRunner } from "@/components/layout/dino-runner";
 import { FOOTER_LINKS } from "@/config/navigation";
@@ -79,7 +80,7 @@ export function PublicFooter() {
             <Suspense fallback={null}>
               <CopyrightYear />
             </Suspense>{" "}
-            Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam
+            Balıkesir Üniversitesi · {SITE_NAME}
           </p>
         </Container>
       </div>

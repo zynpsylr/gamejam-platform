@@ -37,6 +37,7 @@ describe("kullanıcı yönetimi ve hesap aktivasyonu", () => {
     const admin = await createActor({ globalRoles: ["SYSTEM_ADMIN"] });
     const { user, emailStatus } = await createUser(admin, { name: "Ece Jüri", email: "ece@kamp.test" });
     expect(emailStatus).toBe("failed");
+    expect(mail.sendMail).toHaveBeenCalledWith(expect.objectContaining({ subject: "Balıkesir Game Jam hesabınızı etkinleştirin" }));
     expect(await db.user.findUnique({ where: { id: user.id } })).not.toBeNull();
     expect(await db.auditLog.count({ where: { entityId: user.id, action: "user.activation_email_failed" } })).toBe(1);
   });
