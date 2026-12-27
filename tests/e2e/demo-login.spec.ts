@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { resetRateLimits } from "./helpers";
+import { ADMIN_EMAIL, login, resetRateLimits } from "./helpers";
 
 test.describe("demo hesaplar kutusu", () => {
   test.beforeEach(resetRateLimits);
@@ -33,6 +33,57 @@ test.describe("demo hesaplar kutusu", () => {
       }
     });
   }
+
+  // Next.js, ayrılınan sayfayı gizli tutup durumuyla geri getirir; giriş ekranı "Giriliyor…" hâlinde kilitli dönmemelidir.
+  test("çıkış yapıldıktan sonra başka rollerle art arda girilebilir", async ({ page }) => {
+    await page.goto("/login");
+    for (const { button, name } of [
+      { button: "Eğitmen", name: "Deniz Eğitmen" },
+      { button: "Jüri", name: "Ece Jüri" },
+      { button: "Eğitmen", name: "Deniz Eğitmen" },
+    ]) {
+      const role = page.getByRole("button", { name: new RegExp("^" + button) });
+      if (!(await role.isVisible())) await page.getByText("Demo hesaplar").filter({ visible: true }).click();
+      await role.click();
+      await expect(page).toHaveURL(/\/dashboard/);
+      await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible();
+      await page.getByRole("button", { name: "Kullanıcı menüsü" }).click();
+      await page.getByRole("menuitem", { name: "Çıkış yap" }).click();
+      await expect(page).toHaveURL(/\/login/);
+      await expect(page.getByText("Demo hesaplar").filter({ visible: true })).toBeVisible();
+      await expect(page.getByText("Giriliyor…").filter({ visible: true })).toHaveCount(0);
+    }
+  });
+
+  test("girişten sonra tarayıcının geri tuşuyla dönülünce roller yeniden seçilebilir", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByText("Demo hesaplar").filter({ visible: true }).click();
+    await page.getByRole("button", { name: /^Eğitmen/ }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByRole("button", { name: /^Eğitmen/ })).toBeEnabled();
+  });
+
+  test("bağlantı koparsa hata gösterilir ve yeniden denenebilir", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByText("Demo hesaplar").filter({ visible: true }).click();
+    await page.route("**/api/auth/demo/sign-in", (route) => route.abort());
+    await page.getByRole("button", { name: /^Eğitmen/ }).click();
+    await expect(page.getByText("Demo hesabı açılamadı.")).toBeVisible();
+    await page.unroute("**/api/auth/demo/sign-in");
+    await page.getByRole("button", { name: /^Eğitmen/ }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+  });
+
+  test("çıkıştan sonra giriş formunda önceki kullanıcının bilgileri kalmaz", async ({ page }) => {
+    await login(page, ADMIN_EMAIL);
+    await page.getByRole("button", { name: "Kullanıcı menüsü" }).click();
+    await page.getByRole("menuitem", { name: "Çıkış yap" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByRole("textbox", { name: "E-posta" })).toHaveValue("");
+    await expect(page.getByLabel("Şifre", { exact: true }).filter({ visible: true })).toHaveValue("");
+  });
 
   test("başvuru formu demo sitesinde gerçek bilgi girilmemesi için uyarır", async ({ page }) => {
     await page.goto("/events/oyun-gelistirme-kampi-2027/apply");

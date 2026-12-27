@@ -2,6 +2,7 @@
 
 ## Yayınlanmamış
 
+- Demo hesabından çıkıp başka role geçerken giriş kutusunun "Giriliyor…" yazısında kilitli kalması düzeltildi. Çıkış artık giriş ekranını baştan yükler; önceki kullanıcının ekranları ve forma yazdığı bilgiler sekmede kalmaz.
 - Bütün oyun sayfaları aynı düzende: küçük kapak ve yanında oyunu açan düğme. Sitede oynanan HTML5 oyunlar sayfaya gömülmez, "Oyunu oyna" ile yeni sekmede yalıtılmış açılır.
 - Örnek kişilere (`@kamp.test`) e-posta gönderilmez; gönderen hesaba "adrese ulaşılamadı" iletileri dönmez.
 - Altbilgideki dinozor şeridi oynanabilir: boşluk veya dokunmayla zıplama, engeller, skor ve yeniden başlatma.
