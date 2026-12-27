@@ -11,3 +11,32 @@ export const GAMEPAD = [
   "pppp..pp..pppp",
   ".ppp......ppp.",
 ];
+
+/** Altbilgideki dinozor oyununun engelleri (l: ışık rengi, k: koyu kontur). Her piksel ekranda 2px'tir. */
+export const CACTUS_SMALL = [
+  "..kkkk..",
+  "..kllk..",
+  "kkkllkkk",
+  "klkllklk",
+  "klkllklk",
+  "kllllllk",
+  "kkkllkkk",
+  "..kllk..",
+  "..kllk..",
+  "..kkkk..",
+];
+export const CACTUS_TALL = [
+  "...kkk...",
+  "...klk...",
+  "...klkkkk",
+  "kkkklkklk",
+  "klkklkklk",
+  "klkkllllk",
+  "kllllkkkk",
+  "kkkklk...",
+  "...klk...",
+  "...klk...",
+  "...klk...",
+  "...kkk...",
+];
+export const CACTUS_TWIN = CACTUS_SMALL.map((row) => `${row}.${row}`);

@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Mail, Phone } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { AnimatedDino } from "@/components/brand/animated-dino";
 import { Container } from "@/components/layout/container";
+import { DinoRunner } from "@/components/layout/dino-runner";
 import { FOOTER_LINKS } from "@/config/navigation";
 import { getPublicContact } from "@/modules/events/queries";
 
@@ -41,10 +41,7 @@ async function CopyrightYear() {
 export function PublicFooter() {
   return (
     <footer className="bg-surface">
-      {/* Dekoratif devre yolu: maskot sayfanın sonunda yürür (azaltılmış harekette durur). */}
-      <div aria-hidden className="camp-path">
-        <div className="footer-walk absolute bottom-4 left-0"><AnimatedDino facing="right" className="w-20" /></div>
-      </div>
+      <DinoRunner />
       <Container className="grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <BrandLogo variant="compact" />
