@@ -110,7 +110,7 @@ SMTP_HOST=... SMTP_PORT=587 SMTP_SECURE=false SMTP_USER=... SMTP_PASSWORD=... MA
 6. **Deployments → Redeploy**. Derleme önce migration'ları uygular (`npm run vercel-build`).
 7. Demo verisi yüklendiyse `ALLOW_DEMO_SEED` ve `SEED_*` değişkenlerini silin. Kalırsa her yayında demo hesapların şifreleri yeniden yazılır. `DEMO_LOGIN` değerlendirme bitene kadar kalır, sonra `false` yapılır.
 
-Bundan sonra `main` dalına birleştirilen her değişiklik kendiliğinden yayınlanır. Pull request'ler için önizleme derlemesi kapalıdır (`ignoreCommand`): önizleme canlı veritabanına bağlanmasın.
+Bundan sonra `main` dalına birleştirilen her değişiklik kendiliğinden yayınlanır. Pull request'ler için önizleme derlemesi kapalıdır (`vercel.json` içindeki `git.deploymentEnabled`): önizleme canlı veritabanına bağlanmasın.
 
 Demo verisi olmadan kurulan sitede ilk yönetici, canlı `DATABASE_URL` ile kendi bilgisayarınızdan `npm run admin:create` çalıştırılarak açılır.
 
