@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
+import { SYNTHETIC_EMAIL_DOMAIN } from "@/config/demo-accounts";
 import { env } from "@/lib/env";
 
 export type MailMessage = {
@@ -9,7 +10,7 @@ export type MailMessage = {
   html?: string;
 };
 
-export type MailResult = { delivered: true; messageId: string } | { delivered: false; reason: "NOT_CONFIGURED" };
+export type MailResult = { delivered: true; messageId: string } | { delivered: false; reason: "NOT_CONFIGURED" | "SYNTHETIC_RECIPIENT" };
 
 let transporter: Transporter | undefined;
 
@@ -32,6 +33,8 @@ function getTransporter(): Transporter | undefined {
  * Uygulamanın tek e-posta gönderim noktası.
  * SMTP yapılandırılmamışsa (yalnızca geliştirme/test; üretimde env doğrulaması engeller)
  * e-posta GÖNDERİLMEZ, içeriği sunucu konsoluna yazılır ve `delivered: false` döner.
+ * Örnek kişilerin adresleri (`@kamp.test`) gerçek değildir: onlara gönderim denenmez, yoksa gönderen
+ * hesaba "adrese ulaşılamadı" iletileri döner.
  * SMTP hatası çağırana fırlatılır; çağıran ana işlemi geri almamalıdır.
  */
 export async function sendMail(message: MailMessage): Promise<MailResult> {
@@ -42,6 +45,7 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
     );
     return { delivered: false, reason: "NOT_CONFIGURED" };
   }
+  if (message.to.toLowerCase().endsWith(SYNTHETIC_EMAIL_DOMAIN)) return { delivered: false, reason: "SYNTHETIC_RECIPIENT" };
   const info = await transport.sendMail({ from: env().MAIL_FROM, ...message });
   return { delivered: true, messageId: info.messageId };
 }

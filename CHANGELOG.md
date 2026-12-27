@@ -2,6 +2,7 @@
 
 ## Yayınlanmamış
 
+- Örnek kişilere (`@kamp.test`) e-posta gönderilmez; gönderen hesaba "adrese ulaşılamadı" iletileri dönmez.
 - Altbilgideki dinozor şeridi oynanabilir: boşluk veya dokunmayla zıplama, engeller, skor ve yeniden başlatma.
 - Giriş ekranında altı rol için şifresiz "Demo hesaplar" kutusu (`DEMO_LOGIN`, varsayılan kapalı). Ayrı ve sınırlı bir demo yöneticisi; kapatılınca üretimde bütün demo erişimi biter.
 - Vercel'de yayınlama desteği: özel Vercel Blob deposu, büyük dosyaların tarayıcıdan doğrudan yüklenmesi, işlem sonrası e-posta gönderimi ve zamanlanmış çağrılar (`/api/cron`), `vercel.json`.

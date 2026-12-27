@@ -12,7 +12,7 @@ export default async function EmailTemplatesPage() {
   const actor = await requireActor();
   systemAdminOr404(actor);
   const [templates, queue] = await Promise.all([getEmailTemplates(actor), getEmailQueueStatus(actor)]);
-  const statusLabels = { PENDING: "Kuyrukta", PROCESSING: "Gönderiliyor", SENT: "Gönderildi", DEVELOPMENT_LOGGED: "SMTP yok (günlüğe yazıldı)", FAILED: "Başarısız" } as const;
+  const statusLabels = { PENDING: "Kuyrukta", PROCESSING: "Gönderiliyor", SENT: "Gönderildi", DEVELOPMENT_LOGGED: "Gönderilmedi (SMTP yok veya örnek adres)", FAILED: "Başarısız" } as const;
   return (
     <>
       <PageHeader title="E-posta şablonları" description="Otomatik e-postaların konu ve metinleri. Tek kullanımlık bağlantı içeren güvenlik e-postaları (şifre sıfırlama, doğrulama) şablonla değiştirilemez." />
