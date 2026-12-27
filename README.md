@@ -86,12 +86,15 @@ Her rol için bir hesap vardır; hepsi sentetiktir ve `SEED_ADMIN_PASSWORD` ile 
 
 | E-posta | Rol |
 |---|---|
-| `SEED_ADMIN_EMAIL` | Sistem yöneticisi |
+| `SEED_ADMIN_EMAIL` | Sistem yöneticisi (site sahibi) |
+| `yonetici.demo@kamp.test` | Demo yöneticisi: şifresi yoktur, yalnızca "Demo hesaplar" kutusuyla girilir ve yalnızca örnek hesapları yönetir |
 | `organizator.ayse@kamp.test` | 2027 Kampı ve Kış Game Jam 2026 organizatörü |
 | `egitmen.deniz@kamp.test` | Eğitmen (2027 Kampı, Kış Game Jam) |
 | `juri.ece@kamp.test` | Jüri (2025 Kampı sonuçları ve Kış Game Jam) |
 | `yardimci.can@kamp.test` | Yardımcı eğitmen (Kış Game Jam) |
 | `katilimci1@kamp.test` | Katılımcı (Kış Game Jam'de takımda; 2025 Kampı'ndan sertifikalı) |
+
+`DEMO_LOGIN="true"` yazılırsa giriş ekranında bu rollere tek tıkla, şifresiz giriş kutusu çıkar (varsayılan kapalı; docs/DEPLOYMENT.md → Demo sunucusu).
 
 Ziyaretçi ve başvuru sahibi için hesap gerekmez. Başvuru sahibi olarak denemek için seed sonunda yazılan kişisel takip bağlantısını açın.
 

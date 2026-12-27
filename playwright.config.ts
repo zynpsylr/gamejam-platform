@@ -36,6 +36,7 @@ export default defineConfig({
     url: `${process.env.APP_URL}/login`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: process.env as Record<string, string>,
+    // Demo hesapları kutusu testlerde açıktır (tests/e2e/demo-login.spec.ts); kapalı hâli entegrasyon testindedir.
+    env: { ...process.env, DEMO_LOGIN: "true" } as Record<string, string>,
   },
 });

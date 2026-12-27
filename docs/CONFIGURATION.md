@@ -42,3 +42,5 @@ Gereksinim (REQUIREMENTS §7): etkinliğe göre değişen değerler kaynak koda 
 Yalnızca `src/lib/env.ts` üzerinden okunur ve ilk kullanımda doğrulanır. Üretimde (`APP_ENV=production`) şunlar zorunludur ve test edilir (`tests/integration/env.test.ts`): https `APP_URL`, ondan farklı https `GAMES_ORIGIN`, `SMTP_HOST`, örnek değer olmayan rastgele `BETTER_AUTH_SECRET`. `STORAGE_DRIVER=s3` seçilirse kova adı ve anahtarlar zorunludur. `DATA_RETENTION_MONTHS` isteğe bağlıdır; boşken otomatik silme kapalıdır, 6 aydan kısa süre kabul edilmez. `CLAMAV_HOST`/`CLAMAV_PORT` isteğe bağlıdır; tanımlanırsa transkript, materyal ve oyun ZIP'leri taranır. Demo verisi (`npm run db:seed`) üretimde yalnızca `ALLOW_DEMO_SEED=true` ve yönetici şifresinden farklı bir `SEED_DEMO_PASSWORD` ile çalışır (DEPLOYMENT.md).
 
 Vercel için: `STORAGE_DRIVER=vercel-blob` (`BLOB_READ_WRITE_TOKEN` zorunlu), `CRON_SECRET` (en az 16 karakter) ve varsa migration için `DATABASE_URL_UNPOOLED`. Adımlar: `docs/DEPLOYMENT.md`.
+
+Demo/ödev sunucusu için: `DEMO_LOGIN=true` giriş ekranında şifresiz demo rol girişini açar (varsayılan `false`).

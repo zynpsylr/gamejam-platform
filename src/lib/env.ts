@@ -26,6 +26,11 @@ const envSchema = z
      * kuyruktaki e-postalar her işlemden hemen sonra gönderilir. Boşsa bu işleri `npm run mail:worker` yapar.
      */
     CRON_SECRET: z.preprocess(emptyToUndefined, z.string().min(16, "CRON_SECRET en az 16 karakter olmalı").optional()),
+    /**
+     * Giriş ekranında herkese açık, tek tıkla demo girişi (ödev/teslim sunucusu). Varsayılan KAPALI. Üretimde kapalıyken
+     * demo hesapları hiçbir yolla kullanılamaz. Gerçek başvuru alınan sunucuda açılmaz.
+     */
+    DEMO_LOGIN: z.preprocess(emptyToUndefined, z.enum(["true", "false"]).default("false")).transform((value) => value === "true"),
     /** Etkinlik bittikten kaç ay sonra başvurulardaki kişisel veriler silinsin? Boşsa otomatik silme KAPALIDIR. */
     DATA_RETENTION_MONTHS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(6, "En az 6 ay olmalı").max(240).optional()),
     /** HTML5 oyunların sunulduğu ayrı origin (ör. https://oyna.example.edu.tr). Boşsa APP_URL kullanılır ve oyun çerçevesi opak origin'le izole edilir. */

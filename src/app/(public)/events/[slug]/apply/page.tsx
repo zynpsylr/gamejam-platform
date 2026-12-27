@@ -14,6 +14,7 @@ import { accessCookieName, isApplicationOpen, publicApplicationEvent } from "@/m
 import { leaveApplicationAction } from "@/modules/applications/actions";
 import { ADMISSION_STATUS_LABELS, APPLICATION_STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/config/application-fields";
 import { AdmissionResponse } from "@/components/forms/admission-forms";
+import { env } from "@/lib/env";
 import { or404 } from "@/lib/route";
 import { formatDateTime } from "@/utils/format";
 
@@ -38,6 +39,7 @@ async function ApplicationContent({ params }: Pick<PageProps<"/events/[slug]/app
       <ol className="application-step-list"><li data-current={!application}>Formu doldur ve gönder</li><li data-current={!!application && !resultVisible}>Ekip başvurunu incelesin</li><li data-current={resultVisible}>Sonucunu gör ve yerini onayla</li></ol>
       </aside>
       <div className="application-panel">
+        {env().DEMO_LOGIN ? <Alert tone="warning" className="mb-6">Bu bir demo sitesidir: başvuruları demo hesabıyla giren herkes görebilir. Gerçek kişisel bilgi veya belge girme.</Alert> : null}
         {!application && !open ? <>
           <h2 className="mb-3 font-display text-3xl">Başvurular kapalı.</h2>
           <p className="mb-7 leading-relaxed text-muted-foreground">Şu anda yeni başvuru alınmıyor. Daha önce başvurduysan takip bağlantınla başvurunu ve sonucunu görebilirsin.</p>
