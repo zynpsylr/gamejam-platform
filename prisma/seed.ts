@@ -11,6 +11,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { seedAcademicCatalog, seedApplicationForm } from "./application-defaults";
 import { seedArchiveContent, writeArtworkPhoto } from "./seed-archive";
+import { DEMO_ACCOUNTS, type DemoRole } from "../src/config/demo-accounts";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { storage } from "../src/lib/storage-backend";
@@ -69,6 +70,15 @@ async function upsertUser(email: string, name: string, password: string, globalR
   for (const role of globalRoles) {
     await db.userRole.upsert({ where: { userId_role: { userId: user.id, role } }, update: {}, create: { userId: user.id, role } });
   }
+  return user;
+}
+
+/** Giriş ekranındaki demo hesabı (src/config/demo-accounts.ts). Yöneticinin şifresi yoktur: yalnızca DEMO_LOGIN açıkken tek tıkla girilir. */
+async function upsertDemoAccount(role: DemoRole) {
+  const { email, name } = DEMO_ACCOUNTS.find((account) => account.role === role)!;
+  if (role !== "SYSTEM_ADMIN") return upsertUser(email, name, DEMO_PASSWORD);
+  const user = await upsertPerson(email, name);
+  await db.userRole.upsert({ where: { userId_role: { userId: user.id, role } }, update: {}, create: { userId: user.id, role } });
   return user;
 }
 
@@ -431,11 +441,12 @@ async function seedOpenApplications(event: { id: string; slug: string }) {
 
 async function main() {
   const admin = await upsertUser(SEED_ADMIN_EMAIL!.toLowerCase(), "Sistem Yöneticisi", SEED_ADMIN_PASSWORD!, ["SYSTEM_ADMIN"]);
+  await upsertDemoAccount("SYSTEM_ADMIN");
   // Demo kullanıcıları sentetiktir ve .test alan adını kullanır. Rol başına tek hesap giriş yapabilir (ortak demo şifresiyle); diğer kişiler yalnızca içerikte görünür.
-  const organizerA = await upsertUser("organizator.ayse@kamp.test", "Ayşe Organizatör", DEMO_PASSWORD);
+  const organizerA = await upsertDemoAccount("ORGANIZER");
   const organizerB = await upsertPerson("organizator.mert@kamp.test", "Mert Organizatör");
-  const instructor = await upsertUser("egitmen.deniz@kamp.test", "Deniz Eğitmen", DEMO_PASSWORD);
-  const jury = await upsertUser("juri.ece@kamp.test", "Ece Jüri", DEMO_PASSWORD);
+  const instructor = await upsertDemoAccount("INSTRUCTOR");
+  const jury = await upsertDemoAccount("JURY");
 
   const open = await upsertEvent(
     {
@@ -498,12 +509,12 @@ async function main() {
   await member(open.id, instructor.id, "INSTRUCTOR", true);
   await member(running.id, jury.id, "JURY");
 
-  const assistant = await upsertUser("yardimci.can@kamp.test", "Can Yardımcı Eğitmen", DEMO_PASSWORD);
+  const assistant = await upsertDemoAccount("ASSISTANT_INSTRUCTOR");
   await member(running.id, assistant.id, "ASSISTANT_INSTRUCTOR");
   await member(archived.id, assistant.id, "ASSISTANT_INSTRUCTOR", true);
   const participants = [];
   for (const [i, { name, category }] of PARTICIPANTS.entries()) {
-    const user = i === 0 ? await upsertUser("katilimci1@kamp.test", name, DEMO_PASSWORD) : await upsertPerson(`katilimci${i + 1}@kamp.test`, name);
+    const user = i === 0 ? await upsertDemoAccount("PARTICIPANT") : await upsertPerson(`katilimci${i + 1}@kamp.test`, name);
     await member(running.id, user.id, "PARTICIPANT");
     await db.eventMembership.update({ where: { eventId_userId_role: { eventId: running.id, userId: user.id, role: "PARTICIPANT" } }, data: { category } });
     participants.push(user);

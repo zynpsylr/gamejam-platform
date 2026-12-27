@@ -2,6 +2,8 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { type Actor, requireSystemAdmin } from "@/lib/authorization";
+import { emailVisibleTo } from "@/lib/demo";
+import { SYNTHETIC_EMAIL_DOMAIN, isDemoEmail } from "@/config/demo-accounts";
 import { NotFoundError } from "@/lib/errors";
 import type { UserListFilter } from "@/modules/users/schemas";
 
@@ -15,7 +17,7 @@ export async function listUsers(actor: Actor, filter: UserListFilter) {
     AND: [
       filter.status ? { isActive: filter.status === "active" } : {},
       filter.q
-        ? { OR: [{ name: { contains: filter.q, mode: "insensitive" } }, { email: { contains: filter.q, mode: "insensitive" } }] }
+        ? { OR: [{ name: { contains: filter.q, mode: "insensitive" } }, { email: { contains: filter.q, mode: "insensitive", ...(isDemoEmail(actor.email) ? { endsWith: SYNTHETIC_EMAIL_DOMAIN } : {}) } }] }
         : {},
     ],
   };
@@ -39,7 +41,7 @@ export async function listUsers(actor: Actor, filter: UserListFilter) {
     }),
   ]);
   return {
-    rows: rows.map(({ accounts, ...row }) => ({ ...row, activated: accounts.length > 0 })),
+    rows: rows.map(({ accounts, ...row }) => ({ ...row, email: emailVisibleTo(actor, row.email), activated: accounts.length > 0 })),
     total,
     page: filter.page,
     pageCount: Math.max(1, Math.ceil(total / USER_PAGE_SIZE)),
@@ -68,7 +70,7 @@ export async function getUserDetail(actor: Actor, userId: string) {
   });
   if (!user) throw new NotFoundError("Kullanıcı bulunamadı.");
   const { accounts, ...rest } = user;
-  return { ...rest, activated: accounts.length > 0 };
+  return { ...rest, email: emailVisibleTo(actor, rest.email), activated: accounts.length > 0 };
 }
 
 /** Profil sayfası: yalnızca oturumdaki kullanıcının kendi bilgileri. */

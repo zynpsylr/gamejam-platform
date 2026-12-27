@@ -48,9 +48,11 @@ STRIDE yaklaşımıyla, varlıklar ve güven sınırları üzerinden hazırlanm�
 | Yetki yükseltme | Zamanlanmış iş adreslerinin dışarıdan çağrılması | `CRON_SECRET` sabit süreli karşılaştırılır; yoksa ya da yanlışsa 404 | `tests/integration/cron.test.ts` |
 | Yetki yükseltme | Menü gizli ama aksiyon açık | Yetki menüde değil servis katmanında; her `"use server"` aksiyonu oturumu doğrular (başvuru akışı hariç: o akış imzalı başvuru çerezini doğrular) | kod taraması (bkz. güvenlik raporu) |
 | Yetki yükseltme | Açık yönlendirme ile oturum avı | `next` parametresi yalnızca uygulama içi yol; `//` ve `/\` reddedilir | `tests/unit/safe-redirect.test.ts` |
+| Yetki yükseltme | Herkese açık demo yöneticisinin kötüye kullanılması (`DEMO_LOGIN`) | Varsayılan kapalı; ayrı hesap; yalnızca `@kamp.test` hesaplarını yönetir (site sahibini pasifleştiremez, kalıcı yönetici açamaz, yabancı adrese aktivasyon e-postası gönderemez), gerçek adresler gizlenir; giriş 30/dk ile sınırlı ve denetim kaydına yazılır. Kapatılınca açık demo oturumları da geçersiz | `tests/integration/demo-login.test.ts`, `tests/e2e/demo-login.spec.ts` |
 
 ## Kalan riskler
 
+- `DEMO_LOGIN` açıkken siteye giren herkes örnek etkinliklerin içeriğini değiştirebilir, forma yazılan başvuruları görebilir ve başvurusu olan adreslere etkinlik e-postası gönderilmesine yol açabilir. Bu yüzden yalnızca demo sunucusunda ve değerlendirme süresince açılır; giriş kutusu ve başvuru formu uyarır.
 - CSP'de `script-src 'unsafe-inline'` (bkz. güvenlik raporu, kabul edilen risk).
 - Kötü niyetli bir organizatör kendi etkinliğinin verilerini değiştirebilir; denetim kaydı ile izlenir, sistem yöneticisi geri alabilir.
 - SMTP ve yedekleme dış servislerdir; yapılandırmaları kurumun sorumluluğundadır.
