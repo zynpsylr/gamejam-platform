@@ -10,7 +10,7 @@ import { writeAudit } from "@/modules/audit/service";
 import { releaseUpload, storeUpload } from "@/modules/uploads/service";
 import { createUserSchema, profileSchema, updateUserSchema } from "@/modules/users/schemas";
 
-export type ActivationEmailStatus = "sent" | "not_configured" | "failed";
+export type ActivationEmailStatus = "sent" | "not_configured" | "synthetic" | "failed";
 
 async function createActivationUrl(userId: string) {
   return `${env().APP_URL}/reset-password?token=${encodeURIComponent(await createActivationToken(userId))}&activate=1`;
@@ -29,7 +29,7 @@ async function sendActivationEmail(actor: Actor, user: { id: string; name: strin
       subject: "Oyun Geliştirme Kampı hesabınızı etkinleştirin",
       text: `Merhaba ${user.name},\n\nSizin için bir hesap oluşturuldu. Şifrenizi belirleyip hesabınızı etkinleştirmek için aşağıdaki bağlantıyı kullanın. Bağlantı ${hours} saat geçerlidir ve yalnızca bir kez kullanılabilir.\n\n${url}`,
     });
-    const status: ActivationEmailStatus = result.delivered ? "sent" : "not_configured";
+    const status: ActivationEmailStatus = result.delivered ? "sent" : result.reason === "SYNTHETIC_RECIPIENT" ? "synthetic" : "not_configured";
     await writeAudit(db, { actorId: actor.id, action: "user.activation_email_requested", entityType: "User", entityId: user.id, metadata: { status } });
     return status;
   } catch (error) {

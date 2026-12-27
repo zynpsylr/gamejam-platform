@@ -67,7 +67,7 @@ export async function processEmailBatch(limit = 10) {
     const job = await db.emailOutbox.findUniqueOrThrow({ where: { id } });
     try {
       const result = await sendMail({ to: job.to, subject: job.subject, text: job.text });
-      await db.emailOutbox.update({ where: { id }, data: { status: result.delivered ? "SENT" : "DEVELOPMENT_LOGGED", sentAt: result.delivered ? new Date() : null, lockedAt: null, lastError: result.delivered ? null : "SMTP yapılandırılmadı; yalnızca geliştirme günlüğüne yazıldı." } });
+      await db.emailOutbox.update({ where: { id }, data: { status: result.delivered ? "SENT" : "DEVELOPMENT_LOGGED", sentAt: result.delivered ? new Date() : null, lockedAt: null, lastError: result.delivered ? null : result.reason === "SYNTHETIC_RECIPIENT" ? "Örnek adres; e-posta gönderilmedi." : "SMTP yapılandırılmadı; yalnızca geliştirme günlüğüne yazıldı." } });
     } catch {
       await db.emailOutbox.update({ where: { id }, data: { status: job.attempts >= 5 ? "FAILED" : "PENDING", lockedAt: null, lastError: "E-posta gönderimi başarısız.", availableAt: new Date(Date.now() + Math.min(3600, 30 * 2 ** job.attempts) * 1000) } });
     }

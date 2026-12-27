@@ -74,7 +74,7 @@ npm run db:seed
 
 Örnek tarihler verinin yüklendiği güne göre hesaplanır: açık başvuru yüklemeden 20 gün sonra kapanır. Teslim gününe yakın yükleyin ya da `ALLOW_DEMO_SEED=true` ile yeniden yayınlayıp tarihleri tazeleyin.
 
-Bu sunucuda `npm run admin:create` gerekmez. Komut uygulamayla aynı sistem kullanıcısıyla çalıştırılmalıdır (dosyalar seçili depoya, varsayılan olarak `STORAGE_DIR` altına yazılır). `@kamp.test` adresleri gerçek değildir: onlara giden e-postalar ulaşmaz ve kuyrukta "başarısız" görünür. Gerçek etkinliğe geçerken boş bir veritabanıyla başlayın.
+Bu sunucuda `npm run admin:create` gerekmez. Komut uygulamayla aynı sistem kullanıcısıyla çalıştırılmalıdır (dosyalar seçili depoya, varsayılan olarak `STORAGE_DIR` altına yazılır). `@kamp.test` adresleri gerçek değildir: onlara e-posta gönderilmez, kuyrukta "gönderilmedi" görünür. Gerçek etkinliğe geçerken boş bir veritabanıyla başlayın.
 
 ## Vercel'e kurulum
 

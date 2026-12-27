@@ -1,6 +1,6 @@
 import type { Role } from "@/generated/prisma/enums";
 
-/** Sentetik kişilerin alan adı. `.test` gerçek bir alan adı olamaz; bu adreslere giden e-posta kimseye ulaşmaz. */
+/** Sentetik kişilerin alan adı. `.test` gerçek bir alan adı olamaz; bu adreslere e-posta gönderilmez (src/lib/mail.ts). */
 export const SYNTHETIC_EMAIL_DOMAIN = "@kamp.test";
 
 export type DemoRole = Exclude<Role, "APPLICANT">;

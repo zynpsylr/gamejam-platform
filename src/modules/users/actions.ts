@@ -16,6 +16,7 @@ const id = z.uuid();
 const EMAIL_MESSAGES: Record<service.ActivationEmailStatus, string> = {
   sent: "Aktivasyon e-postası gönderildi.",
   not_configured: "SMTP yapılandırılmadığı için e-posta gönderilmedi; bağlantı sunucu günlüğüne yazıldı.",
+  synthetic: "Bu bir örnek adres olduğu için e-posta gönderilmedi.",
   failed: "Aktivasyon e-postası gönderilemedi. Daha sonra yeniden gönderebilirsiniz.",
 };
 
